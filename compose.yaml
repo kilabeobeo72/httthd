@@ -1,0 +1,33 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: httthd
+      POSTGRES_USER: httthd
+      POSTGRES_PASSWORD: httthd_dev
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U httthd -d httthd"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_HTTP_PORTS: "8080"
+      ConnectionStrings__Postgres: Host=db;Port=5432;Database=httthd;Username=httthd;Password=httthd_dev
+      Agent__ApiKey: ${AGENT_API_KEY:-}
+      Agent__Model: ${AGENT_MODEL:-}
+      Agent__BaseUrl: ${AGENT_BASE_URL:-https://api.openai.com/v1}
+    ports:
+      - "5080:8080"
+
+volumes:
+  pgdata:

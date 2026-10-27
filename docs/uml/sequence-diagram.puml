@@ -1,0 +1,19 @@
+@startuml
+actor "Người dùng" as User
+participant "Web API" as Api
+participant "ConversationService" as Service
+database "PostgreSQL" as Db
+participant "AI Provider" as AI
+User -> Api: POST /api/agent/chat
+Api -> Service: ChatAsync(id?, message)
+opt Có conversationId
+  Service -> Db: Đọc hội thoại và lịch sử
+  Db --> Service: Messages theo thời gian
+end
+Service -> AI: Gửi system prompt + lịch sử + tin nhắn
+AI --> Service: Phản hồi
+Service -> Db: Lưu user + assistant trong một lần SaveChanges
+Db --> Service: Đã lưu
+Service --> Api: conversationId, reply
+Api --> User: HTTP 200
+@enduml

@@ -1,0 +1,10 @@
+stages:
+  - verify
+
+verify:
+  stage: verify
+  image: mcr.microsoft.com/dotnet/sdk:10.0
+  script:
+    - dotnet restore HTTTHD.slnx
+    - dotnet build HTTTHD.slnx --configuration Release --no-restore
+    - dotnet test HTTTHD.slnx --configuration Release --no-build --no-restore

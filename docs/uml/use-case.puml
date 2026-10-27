@@ -1,0 +1,17 @@
+@startuml
+left to right direction
+actor "Người dùng" as User
+actor "Nhà cung cấp AI" as Provider
+rectangle "HTTTHD API" {
+  usecase "Gửi tin nhắn mới" as NewChat
+  usecase "Tiếp tục hội thoại" as ContinueChat
+  usecase "Xem lịch sử" as History
+  usecase "Tạo phản hồi AI" as Generate
+}
+User --> NewChat
+User --> ContinueChat
+User --> History
+NewChat ..> Generate : <<include>>
+ContinueChat ..> Generate : <<include>>
+Provider --> Generate
+@enduml

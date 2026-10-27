@@ -1,0 +1,34 @@
+@startuml
+class Conversation {
+  +Guid Id
+  +DateTimeOffset CreatedAtUtc
+  +List<ChatMessage> Messages
+}
+class ChatMessage {
+  +Guid Id
+  +Guid ConversationId
+  +int Position
+  +string Role
+  +string Content
+  +DateTimeOffset CreatedAtUtc
+}
+class ConversationService {
+  +ChatAsync(conversationId, content, ct): ChatResult
+}
+interface IConversationRepository {
+  +GetAsync(id, ct): Conversation
+  +SaveExchangeAsync(conversation, user, assistant, ct)
+}
+interface IAgentClient {
+  +ReplyAsync(messages, ct): string
+}
+class EfConversationRepository
+class OpenAiCompatibleAgentClient
+class AppDbContext
+Conversation "1" *-- "0..*" ChatMessage
+ConversationService --> IConversationRepository
+ConversationService --> IAgentClient
+EfConversationRepository ..|> IConversationRepository
+OpenAiCompatibleAgentClient ..|> IAgentClient
+EfConversationRepository --> AppDbContext
+@enduml

@@ -1,0 +1,72 @@
+using HTTTHD.Api.Agent;
+using HTTTHD.Api.Conversations;
+using HTTTHD.Api.Data;
+using Microsoft.EntityFrameworkCore;
+
+var builder = WebApplication.CreateBuilder(args);
+
+var connectionString = builder.Configuration.GetConnectionString("Postgres")
+    ?? throw new InvalidOperationException("ConnectionStrings:Postgres is required.");
+builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
+builder.Services.AddScoped<IConversationRepository, EfConversationRepository>();
+builder.Services.AddScoped<ConversationService>();
+builder.Services.AddSingleton(new AgentOptions(
+    builder.Configuration["Agent:BaseUrl"] ?? "https://api.openai.com/v1",
+    builder.Configuration["Agent:ApiKey"] ?? string.Empty,
+    builder.Configuration["Agent:Model"] ?? string.Empty,
+    builder.Configuration["Agent:SystemPrompt"] ?? "You are a helpful assistant. Reply in the user's language."));
+builder.Services.AddHttpClient<IAgentClient, OpenAiCompatibleAgentClient>(client =>
+    client.Timeout = TimeSpan.FromSeconds(60));
+builder.Services.AddOpenApi();
+
+var app = builder.Build();
+
+using (var scope = app.Services.CreateScope())
+{
+    await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
+}
+
+if (app.Environment.IsDevelopment()) app.MapOpenApi();
+
+app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
+
+app.MapPost("/api/agent/chat", async (ChatRequest request, ConversationService service, CancellationToken cancellationToken) =>
+{
+    try
+    {
+        var result = await service.ChatAsync(request.ConversationId, request.Message, cancellationToken);
+        return Results.Ok(result);
+    }
+    catch (ArgumentException exception)
+    {
+        return Results.BadRequest(new { error = exception.Message });
+    }
+    catch (KeyNotFoundException)
+    {
+        return Results.NotFound(new { error = "Conversation not found." });
+    }
+    catch (AgentUnavailableException exception)
+    {
+        return Results.Problem(exception.Message, statusCode: StatusCodes.Status503ServiceUnavailable);
+    }
+});
+
+app.MapGet("/api/conversations/{id:guid}", async (Guid id, IConversationRepository repository, CancellationToken cancellationToken) =>
+{
+    var conversation = await repository.GetAsync(id, cancellationToken);
+    return conversation is null
+        ? Results.NotFound()
+        : Results.Ok(new ConversationResponse(
+            conversation.Id,
+            conversation.CreatedAtUtc,
+            conversation.Messages.OrderBy(message => message.Position)
+                .Select(message => new MessageResponse(message.Role, message.Content, message.CreatedAtUtc))));
+});
+
+app.Run();
+
+public sealed record ChatRequest(Guid? ConversationId, string? Message);
+public sealed record MessageResponse(string Role, string Content, DateTimeOffset CreatedAtUtc);
+public sealed record ConversationResponse(Guid Id, DateTimeOffset CreatedAtUtc, IEnumerable<MessageResponse> Messages);
+
+public partial class Program;
