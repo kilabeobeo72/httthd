@@ -71,3 +71,17 @@ TV1 chốt phạm vi và các quyết định chung với TV2. TV2 dùng bản �
 - [Đề bài quản trị kinh doanh](QTKD_DATH.pdf): mục 2, 4.7, 4.10 và quy tắc APR-01 ở mục 5.4.
 - [Kế hoạch nhóm](QTKD_DATH.xlsm): sheet `Phân công` và `Công việc`, các task T01.1, T01.2, T01.3, T02, T03.1 cùng nhóm triển khai Sprint 2.
 - Mã nguồn hiện tại: `src/HTTTHD.Api/Program.cs`, `Data/AppDbContext.cs` và migrations mới chứa luồng hội thoại mẫu, chưa có mô hình tài khoản/vai trò/quyền.
+
+## Ghi chú WS2 đã xác nhận (tham chiếu cho phân quyền)
+
+Nguồn: ảnh ghi chú WS2 do nhóm cung cấp và các điểm được xác nhận ngày 28/10/2026. BTT là bảng thanh toán. Đây là bối cảnh của các phân hệ hợp đồng, sản lượng và thanh toán; T01.1 chỉ ghi nhận những ràng buộc cần được xét khi đặc tả quyền ở T02.
+
+- Chỉ người phụ trách được tạo BTT. Quyền chức năng cần được kiểm tra cùng việc người đó có phụ trách hồ sơ tương ứng hay không.
+- Một hợp đồng có thể có nhiều kỳ thanh toán; khi tạo hợp đồng cho phép chọn số kỳ.
+- Sản lượng phải được đối soát và chốt trước khi dùng để lập BTT.
+- Áp dụng VAT 10% và làm tròn 2 số. Ghi chú chưa chỉ rõ đại lượng/khâu làm tròn; đặc tả thanh toán cần xác định điều này.
+- Bộ phận Khai thác thực hiện bước gửi duyệt đối soát.
+- Luồng prototype: từ Hợp đồng, liệt kê các hợp đồng đến kỳ thanh toán; chọn hợp đồng để vào BTT. BTT liệt kê chi tiết và chỉ ra sản lượng nào cần rà soát.
+- Phần demo tập trung vào một US; ghi chú chưa chỉ rõ US được chọn.
+
+T02 cần thể hiện quyền tạo BTT và quyền gửi duyệt đối soát cùng điều kiện người phụ trách/bộ phận Khai thác. Việc tính tiền, chốt sản lượng và triển khai giao diện BTT thuộc các phần việc ngoài US.
