@@ -42,7 +42,7 @@ Các chức năng trên là phạm vi nghiệp vụ. T01.2 sẽ mô tả tiền 
 
 | Nhóm thông tin | Nội dung tối thiểu ở mức nghiệp vụ |
 | --- | --- |
-| Tài khoản | Mã định danh, thông tin đăng nhập, tên hiển thị/liên hệ nếu cần, trạng thái hoạt động hoặc bị khóa, thời điểm tạo và cập nhật. Thông tin bí mật xác thực không được lưu dưới dạng mật khẩu rõ. |
+| Tài khoản | Mã định danh; bắt buộc có tên đăng nhập, địa chỉ @gmail.com, họ tên, CCCD, số điện thoại và mật khẩu; trạng thái hoạt động/bị khóa, thời điểm tạo và cập nhật. Mật khẩu không được lưu dưới dạng rõ. |
 | Vai trò | Mã định danh, tên, mô tả và trạng thái sử dụng nếu nhóm cần. |
 | Quyền | Mã quyền, ý nghĩa/chức năng được phép thực hiện; danh mục quyền được T02 và thiết kế API thống nhất. |
 | Gán quyền | Quan hệ người dùng–vai trò và vai trò–quyền, gồm dữ liệu cần thiết để xác định quyền có hiệu lực. |
@@ -56,13 +56,14 @@ Các chức năng trên là phạm vi nghiệp vụ. T01.2 sẽ mô tả tiền 
 - Các chức năng khôi phục mật khẩu, đăng nhập một lần, xác thực nhiều yếu tố và tích hợp hệ thống danh tính ngoài chưa có trong kế hoạch US; chỉ thêm khi nhóm chốt yêu cầu riêng.
 - API hội thoại/AI hiện có là bộ khung kỹ thuật, chưa phải chức năng quản lý người dùng hay phân quyền. Việc áp dụng xác thực cho API mẫu này cần quyết định ở hợp đồng API, không tự giả định trong T01.1.
 
-## Điểm cần chốt để bàn giao sang T01.2, T02 và T01.3
+## Quyết định đã xác nhận và điểm còn mở để bàn giao
 
-1. Dùng tên đăng nhập, email hay cả hai để đăng nhập; thông tin liên hệ nào là bắt buộc khi tạo tài khoản.
-2. Vai trò ban đầu và danh mục quyền cụ thể; cách tổng hợp quyền khi một tài khoản có nhiều vai trò.
-3. Cách khởi tạo tài khoản quản trị đầu tiên và ai được phép quản lý các tài khoản quản trị khác.
-4. Thời điểm có hiệu lực của khóa tài khoản, gán/gỡ vai trò và cấp/thu hồi quyền đối với phiên đang hoạt động.
-5. Phạm vi API nào ngoài US sẽ bắt đầu dùng xác thực ở đợt triển khai này.
+- **Đã chốt:** Cho phép đăng nhập bằng tên đăng nhập hoặc email.
+- **Đã chốt:** Có tài khoản Admin được khởi tạo ban đầu. Cách cấp thông tin đăng nhập ban đầu và người được phép quản lý các Admin khác cần đặc tả thêm.
+- **Đã chốt:** Khóa/mở tài khoản, gán/gỡ vai trò và cấp/thu hồi quyền có hiệu lực ngay lập tức, kể cả với phiên đang hoạt động. T01.3 xác định cách kiểm tra hiệu lực này.
+- **Đã chốt:** Vai trò ban đầu gồm Admin, Kinh doanh, Khai thác, Kế toán, Pháp chế và Ban Giám đốc. Một tài khoản có thể có nhiều vai trò; T02 xác định quyền cụ thể và cách tổng hợp quyền.
+- **Đã chốt:** Khi tạo tài khoản, bắt buộc có địa chỉ @gmail.com, họ tên, CCCD, số điện thoại, tên đăng nhập và mật khẩu.
+- **Còn mở:** Phạm vi API ngoài US cần dùng xác thực ở đợt đầu. Tạm ghi là chưa xác định; từng phân hệ sẽ chốt khi đặc tả API, không tự coi API mẫu hiện có là API nghiệp vụ của US.
 
 TV1 chốt phạm vi và các quyết định chung với TV2. TV2 dùng bản đã thống nhất để đặc tả Use Case, ma trận quyền và sơ đồ; TV5 đối chiếu tiêu chí chấp nhận. Chỉ đánh dấu T01.1 hoàn thành khi nhóm xác nhận phạm vi, không chỉ khi tài liệu được đưa lên GitLab.
 
