@@ -32,10 +32,10 @@ Các mã quyền chức năng được đặt theo quy ước `MODULE_ACTION`. C
 | :--- | :--- | :--- |
 | `AUTH_CHANGE_PASSWORD` | Đổi mật khẩu cá nhân | Cho phép người dùng đang đăng nhập tự đổi mật khẩu của chính mình. |
 | `USER_VIEW` | Xem danh sách người dùng | Xem danh sách phân trang, tìm kiếm, lọc và xem thông tin cơ bản của tài khoản người dùng nội bộ. |
-| `USER_CREATE` | Thêm mới tài khoản | Tạo tài khoản thường với đầy đủ thông tin định danh (CCCD 12 số, SĐT 10 số, email hợp lệ, username, mật khẩu khởi tạo); không tạo Admin qua US. |
+| `USER_CREATE` | Thêm mới tài khoản | Tạo tài khoản thường với đầy đủ thông tin định danh (CCCD 12 số, SĐT 10 số, email hợp lệ, username, mật khẩu khởi tạo); bắt buộc đổi mật khẩu ở lần đăng nhập đầu tiên; không tạo Admin qua US. |
 | `USER_UPDATE` | Chỉnh sửa tài khoản | Cập nhật thông tin tài khoản thường (họ tên, SĐT, email); bảo vệ tính bất biến của username và CCCD. |
 | `USER_LOCK` | Khóa / Mở khóa tài khoản | Khóa tài khoản thường kèm lý do (ngắt phiên tức thì) hoặc mở khóa cho phép đăng nhập lại. |
-| `USER_RESET_PASSWORD` | Đặt lại mật khẩu | Quản trị viên cấp lại mật khẩu tạm thời cho tài khoản thường khi bị kẹt/quên mật khẩu; chính sách bắt buộc đổi mật khẩu sau reset chờ T01.3 chốt. |
+| `USER_RESET_PASSWORD` | Đặt lại mật khẩu | Quản trị viên cấp lại mật khẩu tạm thời cho tài khoản thường khi bị kẹt/quên mật khẩu; người dùng bắt buộc đổi mật khẩu ở lần đăng nhập tiếp theo. |
 | `ROLE_VIEW` | Xem danh mục vai trò | Xem danh sách vai trò hệ thống và các quyền chức năng thuộc về từng vai trò. |
 | `ROLE_MANAGE` | Tạo / Sửa vai trò tùy biến | Tạo mới hoặc cập nhật thông tin vai trò tùy biến (không cho phép sửa mã định danh của 6 vai trò gốc). |
 | `ROLE_ASSIGN` | Gán vai trò cho người dùng | Gán hoặc thu hồi vai trò không phải `ADMIN` của tài khoản thường (cho phép gán nhiều vai trò, hiệu lực tức thì). |
@@ -118,23 +118,23 @@ Các mã quyền chức năng được đặt theo quy ước `MODULE_ACTION`. C
 | **Nhật ký kiểm toán (US-20)** | `AUDIT_VIEW` | ✔ | - | - | - | - | - |
 | **Cấu hình hệ thống** | `WORKFLOW_CONFIG` | ✔ | - | - | - | - | - |
 | **Thông báo** | `NOTIFICATION_VIEW` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
-| **Quản lý Khách hàng** | `CUSTOMER_VIEW` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
+| **Quản lý Khách hàng** | `CUSTOMER_VIEW` | ✔ | ✔ `(*)` | ✔ `(*)` | ✔ `(*)` | ✔ `(*)` | ✔ `(*)` |
 | | `CUSTOMER_MANAGE` | - | ✔ `(*)` | - | - | - | - |
-| **Quản lý Hợp đồng & Phụ lục** | `CONTRACT_VIEW` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
+| **Quản lý Hợp đồng & Phụ lục** | `CONTRACT_VIEW` | ✔ | ✔ `(*)` | ✔ `(*)` | ✔ `(*)` | ✔ `(*)` | ✔ `(*)` |
 | | `CONTRACT_CREATE` | - | ✔ | - | - | - | - |
 | | `CONTRACT_UPDATE` | - | ✔ `(*)` | - | - | - | - |
 | | `CONTRACT_SUBMIT` | - | ✔ `(*)` | - | - | - | - |
 | | `ANNEX_CREATE` | - | ✔ `(*)` | - | - | - | - |
 | | `CONTRACT_CANCEL` | - | ✔ `(*)` | - | - | - | - |
-| **Quản lý Bảng giá** | `PRICELIST_VIEW` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
+| **Quản lý Bảng giá** | `PRICELIST_VIEW` | ✔ | ✔ `(*)` | ✔ `(*)` | ✔ `(*)` | ✔ `(*)` | ✔ `(*)` |
 | | `PRICELIST_CREATE` | - | ✔ | - | - | - | - |
 | | `PRICELIST_UPDATE` | - | ✔ `(*)` | - | - | - | - |
 | | `PRICELIST_SUBMIT` | - | ✔ `(*)` | - | - | - | - |
-| **Quản lý Sản lượng** | `VOLUME_VIEW` | ✔ | ✔ | ✔ | ✔ | - | ✔ |
+| **Quản lý Sản lượng** | `VOLUME_VIEW` | ✔ | ✔ `(*)` | ✔ `(*)` | ✔ `(*)` | - | ✔ `(*)` |
 | | `VOLUME_INPUT` | - | - | ✔ `(*)` | - | - | - |
 | | `VOLUME_LOCK` | - | - | ✔ `(*)` | - | - | - |
 | | `VOLUME_CONFIRM_SUBMIT` | - | - | ✔ `(*)` | - | - | - |
-| **Quản lý Bảng thanh toán (BTT)** | `PAYMENT_VIEW` | ✔ | ✔ | ✔ | ✔ | - | ✔ |
+| **Quản lý Bảng thanh toán (BTT)** | `PAYMENT_VIEW` | ✔ | ✔ `(*)` | ✔ `(*)` | ✔ `(*)` | - | ✔ `(*)` |
 | | `PAYMENT_CREATE` | - | - | - | ✔ `(*)` | - | - |
 | | `PAYMENT_UPDATE` | - | - | - | ✔ `(*)` | - | - |
 | | `PAYMENT_SUBMIT` | - | - | - | ✔ `(*)` | - | - |
@@ -143,14 +143,16 @@ Các mã quyền chức năng được đặt theo quy ước `MODULE_ACTION`. C
 | **Ký điện tử** | `ESIGN_REQUEST` | - | - | - | ✔ `(*)` | - | ✔ `(*)` |
 
 > ### 📌 Nguyên tắc Tổng hợp Quyền và Hiệu lực:
-> 1. **Tổng hợp đa vai trò (Union):** Khi một tài khoản được gán nhiều vai trò, tập quyền có hiệu lực bằng hợp (Union) của toàn bộ các quyền thuộc các vai trò được gán.
+> 1. **Tổng hợp đa vai trò (Union — đã xác nhận ở T01.3):** Khi một tài khoản được gán nhiều vai trò, tập quyền có hiệu lực bằng hợp (Union) của toàn bộ các quyền thuộc các vai trò được gán.
 > 2. **Phủ quyết khi bị khóa (Absolute Deny):** Khi tài khoản ở trạng thái `Locked`, toàn bộ quyền bị vô hiệu hóa ngay lập tức; phiên làm việc bị ngắt và token bị thu hồi tức thì.
 > 3. **Hiệu lực tức thì:** Khi Quản trị viên thay đổi phân quyền (User–Role hoặc Role–Permission), request kế tiếp phải kiểm tra tập quyền hiện hành, kể cả với phiên đang hoạt động. Thiết kế xác thực/API xác định cách đồng bộ token hoặc cache.
 > 4. **Đổi mật khẩu cá nhân:** `AUTH_CHANGE_PASSWORD` là khả năng nền của mọi tài khoản đã xác thực, kể cả tài khoản chưa có vai trò và phiên tạm bắt buộc đổi mật khẩu. Không phụ thuộc vào hợp quyền các vai trò trong trường hợp này.
 
-Các ô quyền của phân hệ logistics là **đề xuất phân bổ ban đầu** để TV1 và các bộ phận nghiệp vụ xác nhận; đề bài chỉ nêu trách nhiệm tổng quát, chưa chốt mọi quyền xem, gửi ký hoặc thao tác theo từng vai trò. Nhóm quyền này là dữ liệu tham chiếu cho các phân hệ sau, không đồng nghĩa US-20 triển khai các luồng hồ sơ đó.
+Các ô quyền thao tác của phân hệ logistics là **đề xuất phân bổ ban đầu** để TV1 và các bộ phận nghiệp vụ xác nhận; đề bài chưa chốt mọi quyền gửi ký hoặc thao tác theo từng vai trò. Quy tắc xem hồ sơ của Admin và nhân sự phụ trách đã được xác nhận ở T01.3. Nhóm quyền này là dữ liệu tham chiếu cho các phân hệ sau, không đồng nghĩa US-20 triển khai các luồng hồ sơ đó.
 
-**Ranh giới Admin theo quyết định T01.3:** Tài khoản Admin ban đầu được đưa trực tiếp vào DB với mật khẩu băm; Admin có thể tự đổi mật khẩu. Các quyền `USER_*` và `ROLE_ASSIGN` trong ma trận chỉ áp dụng cho tài khoản thường, không dùng để tạo/quản lý tài khoản Admin khác hoặc cấp/gỡ vai trò `ADMIN` qua US. Kiểm tra quyền chức năng phải kết hợp kiểm tra đối tượng đích. Đổi/reset mật khẩu đã được xác nhận là thu hồi mọi phiên cũ; việc luôn bắt buộc đổi mật khẩu sau tạo/reset vẫn chờ chốt.
+**Ranh giới Admin theo quyết định T01.3:** Tài khoản Admin ban đầu được đưa trực tiếp vào DB với mật khẩu băm; Admin có thể tự đổi mật khẩu. Các quyền `USER_*` và `ROLE_ASSIGN` trong ma trận chỉ áp dụng cho tài khoản thường, không dùng để tạo/quản lý tài khoản Admin khác hoặc cấp/gỡ vai trò `ADMIN` qua US. Kiểm tra quyền chức năng phải kết hợp kiểm tra đối tượng đích. Đổi/reset mật khẩu thu hồi mọi phiên cũ; tài khoản mới hoặc vừa được reset đều phải đổi mật khẩu ở lần đăng nhập tiếp theo.
+
+**Quyền xem hồ sơ:** Admin được xem dữ liệu của từng phân hệ. Dấu `(*)` ở các quyền `*_VIEW` của vai trò nghiệp vụ yêu cầu người dùng là nhân sự phụ trách hoặc được giao xử lý hồ sơ tương ứng; danh sách và chi tiết đều phải lọc/kiểm tra theo điều kiện này. Từng phân hệ chốt trường phân công cụ thể khi đặc tả API. Quyền `NOTIFICATION_VIEW` chỉ xem thông báo của chính người dùng.
 
 ---
 
