@@ -18,8 +18,8 @@ US cung cấp danh tính người dùng và quyền truy cập chức năng cho 
 | Tác nhân | Nhu cầu trong US |
 | --- | --- |
 | Người chưa đăng nhập | Gửi thông tin đăng nhập; nhận kết quả thành công hoặc lỗi phù hợp. Không sử dụng API cần xác thực. |
-| Người dùng nội bộ | Đăng nhập, xác định tài khoản hiện hành và sử dụng chức năng được cấp quyền. |
-| Quản trị hệ thống | Tạo/sửa/khóa/mở tài khoản; quản lý vai trò, quyền và việc gán vai trò; tra cứu dấu vết thay đổi thuộc US. |
+| Người dùng nội bộ | Đăng nhập, xác định tài khoản hiện hành, tự đổi mật khẩu và sử dụng chức năng được cấp quyền. |
+| Quản trị hệ thống | Tạo/sửa/khóa/mở tài khoản, đặt lại mật khẩu cho người dùng; quản lý vai trò, quyền và việc gán vai trò; tra cứu dấu vết thay đổi thuộc US. |
 | Người được giao xử lý hồ sơ | Vẫn là người dùng nội bộ, nhưng quyền thực hiện **bước phê duyệt hiện tại** còn phụ thuộc vào người được giao ở workflow, không chỉ vào vai trò. |
 
 Đề bài nêu các bộ phận Kinh doanh, Khai thác, Kế toán, Pháp chế, Ban Giám đốc và Quản trị hệ thống. Đây là các nhóm người dùng tham chiếu để T02 lập ma trận quyền; không mặc định mỗi bộ phận tương ứng đúng một vai trò kỹ thuật.
@@ -29,12 +29,13 @@ US cung cấp danh tính người dùng và quyền truy cập chức năng cho 
 | Nhóm chức năng | Kết quả mong đợi |
 | --- | --- |
 | Đăng nhập và tài khoản hiện hành | Kiểm tra thông tin đăng nhập, xử lý sai thông tin/tài khoản khóa, trả kết quả xác thực và xác định người đang thao tác. |
+| Đổi/đặt lại mật khẩu (đề xuất) | Người dùng đã đăng nhập tự đổi mật khẩu; Admin đặt lại mật khẩu khi cấp mới hoặc người dùng quên mật khẩu. Không có luồng tự gửi email quên mật khẩu. |
 | Quản lý tài khoản | Danh sách, tìm kiếm, tạo, sửa và khóa/mở khóa tài khoản; kiểm tra dữ liệu đầu vào và quyền của người thao tác. |
 | Quản lý vai trò | Danh sách, tạo, sửa và xem vai trò để nhóm có thể quản lý quyền theo vai trò. |
 | Gán vai trò | Gán hoặc gỡ vai trò của người dùng; phản ánh quyền hiện hành theo quy tắc được chốt ở T02/T01.3. |
 | Quản lý quyền | Xem quyền, cấp hoặc thu hồi quyền theo vai trò; dùng cơ chế kiểm tra quyền chung ở các API thuộc US. |
 | Nhật ký | Ghi người thực hiện, thời điểm và thay đổi quan trọng với tài khoản, vai trò, quyền và quan hệ gán vai trò. |
-| Giao diện và kiểm thử | Màn đăng nhập, người dùng, vai trò, phân quyền; kiểm thử luồng thành công, lỗi, thiếu xác thực và thiếu quyền. |
+| Giao diện và kiểm thử | Màn đăng nhập, người dùng, vai trò, phân quyền và đổi/đặt lại mật khẩu; kiểm thử luồng thành công, lỗi, thiếu xác thực và thiếu quyền. |
 
 Các chức năng trên là phạm vi nghiệp vụ. T01.2 sẽ mô tả tiền điều kiện, luồng chính và ngoại lệ của từng Use Case; T02 chốt từng quyền cụ thể; T03.3 chốt hợp đồng API. Tài liệu này không cố định endpoint, bảng dữ liệu hay công nghệ phiên đăng nhập.
 
@@ -42,7 +43,7 @@ Các chức năng trên là phạm vi nghiệp vụ. T01.2 sẽ mô tả tiền 
 
 | Nhóm thông tin | Nội dung tối thiểu ở mức nghiệp vụ |
 | --- | --- |
-| Tài khoản | Mã định danh; bắt buộc có tên đăng nhập, địa chỉ @gmail.com, họ tên, CCCD, số điện thoại và mật khẩu; trạng thái hoạt động/bị khóa, thời điểm tạo và cập nhật. Mật khẩu không được lưu dưới dạng rõ. |
+| Tài khoản | Mã định danh; bắt buộc có tên đăng nhập, địa chỉ email hợp lệ, họ tên, CCCD, số điện thoại và mật khẩu; trạng thái hoạt động/bị khóa, thời điểm tạo và cập nhật. Mật khẩu không được lưu dưới dạng rõ. |
 | Vai trò | Mã định danh, tên, mô tả và trạng thái sử dụng nếu nhóm cần. |
 | Quyền | Mã quyền, ý nghĩa/chức năng được phép thực hiện; danh mục quyền được T02 và thiết kế API thống nhất. |
 | Gán quyền | Quan hệ người dùng–vai trò và vai trò–quyền, gồm dữ liệu cần thiết để xác định quyền có hiệu lực. |
@@ -53,7 +54,7 @@ Các chức năng trên là phạm vi nghiệp vụ. T01.2 sẽ mô tả tiền 
 - Tài khoản bị khóa không đăng nhập thành công. API cần xác thực phải từ chối người chưa đăng nhập; API cần quyền phải từ chối người thiếu quyền. T01.3 xác định chi tiết hành vi và tiêu chí nghiệm thu.
 - Quyền chức năng và quyền xử lý một bước phê duyệt là hai điều kiện khác nhau. Theo APR-01 của đề bài, người có vai trò phù hợp nhưng không được giao ở bước hiện tại vẫn không được duyệt hồ sơ. US quản lý quyền chức năng; workflow quản lý người được giao và thứ tự bước.
 - US không triển khai CRUD khách hàng, hợp đồng, phụ lục, bảng giá, sản lượng hay thanh toán; cũng không triển khai luồng phê duyệt, ký điện tử và thông báo của các hồ sơ đó.
-- Các chức năng khôi phục mật khẩu, đăng nhập một lần, xác thực nhiều yếu tố và tích hợp hệ thống danh tính ngoài chưa có trong kế hoạch US; chỉ thêm khi nhóm chốt yêu cầu riêng.
+- Luồng tự khôi phục/quên mật khẩu qua email, đăng nhập một lần, xác thực nhiều yếu tố và tích hợp hệ thống danh tính ngoài chưa có trong kế hoạch US. Đề xuất thêm tự đổi mật khẩu và Admin đặt lại mật khẩu trong phạm vi US.
 - API hội thoại/AI hiện có là bộ khung kỹ thuật, chưa phải chức năng quản lý người dùng hay phân quyền. Việc áp dụng xác thực cho API mẫu này cần quyết định ở hợp đồng API, không tự giả định trong T01.1.
 
 ## Quyết định đã xác nhận và điểm còn mở để bàn giao
@@ -62,7 +63,9 @@ Các chức năng trên là phạm vi nghiệp vụ. T01.2 sẽ mô tả tiền 
 - **Đã chốt:** Có tài khoản Admin được khởi tạo ban đầu. Cách cấp thông tin đăng nhập ban đầu và người được phép quản lý các Admin khác cần đặc tả thêm.
 - **Đã chốt:** Khóa/mở tài khoản, gán/gỡ vai trò và cấp/thu hồi quyền có hiệu lực ngay lập tức, kể cả với phiên đang hoạt động. T01.3 xác định cách kiểm tra hiệu lực này.
 - **Đã chốt:** Vai trò ban đầu gồm Admin, Kinh doanh, Khai thác, Kế toán, Pháp chế và Ban Giám đốc. Một tài khoản có thể có nhiều vai trò; T02 xác định quyền cụ thể và cách tổng hợp quyền.
-- **Đã chốt:** Khi tạo tài khoản, bắt buộc có địa chỉ @gmail.com, họ tên, CCCD, số điện thoại, tên đăng nhập và mật khẩu.
+- **Đã chốt:** Khi tạo tài khoản, bắt buộc có email, họ tên, CCCD, số điện thoại, tên đăng nhập và mật khẩu.
+- **Đề xuất điều chỉnh:** Chấp nhận mọi địa chỉ email hợp lệ, gồm domain doanh nghiệp và Gmail dùng khi demo, thay cho giới hạn @gmail.com.
+- **Đề xuất bổ sung:** Người dùng tự đổi mật khẩu, Admin đặt lại mật khẩu. T01.2/T01.3 đặc tả cách xác minh, cấp lại và xử lý phiên đăng nhập cũ.
 - **Còn mở:** Phạm vi API ngoài US cần dùng xác thực ở đợt đầu. Tạm ghi là chưa xác định; từng phân hệ sẽ chốt khi đặc tả API, không tự coi API mẫu hiện có là API nghiệp vụ của US.
 
 TV1 chốt phạm vi và các quyết định chung với TV2. TV2 dùng bản đã thống nhất để đặc tả Use Case, ma trận quyền và sơ đồ; TV5 đối chiếu tiêu chí chấp nhận. Chỉ đánh dấu T01.1 hoàn thành khi nhóm xác nhận phạm vi, không chỉ khi tài liệu được đưa lên GitLab.
