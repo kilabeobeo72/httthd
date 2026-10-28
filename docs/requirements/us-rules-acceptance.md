@@ -1,8 +1,8 @@
-# Quy tắc chung và tiêu chí nghiệm thu US-20 (T01.3)
+# Quy tắc chung và tiêu chí nghiệm thu US (T01.3)
 
 **Công việc:** T01.3 — Quản lý người dùng và phân quyền
 **Trạng thái:** Bản rà soát để TV1, TV2 và TV5 chốt; các quyết định ở cuối tài liệu chưa được coi là đã xác nhận.
-**Phạm vi:** Tài khoản, xác thực, vai trò, quyền chức năng và nhật ký thuộc US-20. Quy tắc của hồ sơ logistics chỉ được dùng để xác định ranh giới phân quyền.
+**Phạm vi:** Tài khoản, xác thực, vai trò, quyền chức năng và nhật ký thuộc US. Quy tắc của hồ sơ logistics chỉ được dùng để xác định ranh giới phân quyền.
 
 ## Căn cứ và phụ thuộc
 
@@ -38,7 +38,7 @@ Quyết định mới cho T01.3 giới hạn **quản lý tài khoản** của A
 | `US-VIEW-01` | Admin được xem hồ sơ của từng phân hệ. Nhân sự nghiệp vụ chỉ được xem hồ sơ mình phụ trách hoặc được giao xử lý; danh sách và chi tiết đều phải áp dụng điều kiện này. | Quyết định người dùng xác nhận cho T01.3; trường phân công cụ thể do phân hệ sở hữu hồ sơ chốt |
 | `US-AUDIT-01` | Tạo/reset/khóa/mở khóa tài khoản và thay đổi quan trọng với vai trò, quyền, gán vai trò phải truy vết được người thực hiện, thời điểm, đối tượng và nội dung trước/sau phù hợp. | T01.1, mục “Nhật ký”; đề bài mục 4.10; phạm vi tài khoản theo quyết định T01.3 |
 
-Quyền xem/sửa hồ sơ khách hàng, hợp đồng, bảng giá, sản lượng, BTT, phê duyệt và ký điện tử trong T02 là dữ liệu phân quyền tham chiếu. US-20 không triển khai nghiệp vụ của các phân hệ này. Phạm vi API ngoài US phải dùng xác thực ở đợt đầu vẫn là quyết định mở của T01.1.
+Quyền xem/sửa hồ sơ khách hàng, hợp đồng, bảng giá, sản lượng, BTT, phê duyệt và ký điện tử trong T02 là dữ liệu phân quyền tham chiếu. US không triển khai nghiệp vụ của các phân hệ này. Phạm vi API ngoài US phải dùng xác thực ở đợt đầu vẫn là quyết định mở của T01.1.
 
 ## Tiêu chí nghiệm thu chức năng
 
@@ -69,13 +69,13 @@ Các ca dưới đây dùng dữ liệu mẫu có ít nhất một Admin hoạt 
 | `AC-21` | Tạo/reset tài khoản hoặc tự đổi mật khẩu với chuỗi dưới 8 ký tự, thiếu chữ hoa, thiếu chữ thường hoặc thiếu chữ số. | Từng trường hợp bị từ chối; mật khẩu hiện hành và phiên hợp lệ không bị thay đổi bởi yêu cầu thất bại. | `US-PWD-05` |
 | `AC-22` | Admin tìm thao tác sửa thông tin tài khoản trong UI/API của US. | UI không cung cấp thao tác; yêu cầu trực tiếp tương ứng không được xử lý và thông tin tài khoản giữ nguyên. | `US-ACC-02` |
 
-`AC-15` là tiêu chí tích hợp với workflow; US-20 chỉ cung cấp điều kiện quyền chức năng. Test của workflow phải xác nhận thêm assignee và trạng thái bước theo APR-01/APR-02, không dùng vai trò làm điều kiện duy nhất.
+`AC-15` là tiêu chí tích hợp với workflow; US chỉ cung cấp điều kiện quyền chức năng. Test của workflow phải xác nhận thêm assignee và trạng thái bước theo APR-01/APR-02, không dùng vai trò làm điều kiện duy nhất.
 
 ## Quyết định chuyển sang phân hệ tương ứng
 
 | Mã | Điểm cần chốt | Nơi chốt |
 | --- | --- | --- |
 | `D-04` | Người phụ trách tạo BTT có bắt buộc thuộc Kế toán không; ai được gửi ký điện tử. Quyền xem của Admin và nhân sự phụ trách đã được xác nhận ở `US-VIEW-01`. | Hợp đồng API và kiểm thử của phân hệ thanh toán/ký điện tử; T02 giữ ô quyền thao tác ở trạng thái đề xuất. |
-| `D-05` | Những API ngoài US-20 cần xác thực ở đợt đầu. | Hợp đồng API từng phân hệ ở T03.3; API hội thoại/AI hiện tại chỉ là luồng mẫu kỹ thuật. |
+| `D-05` | Những API ngoài US cần xác thực ở đợt đầu. | Hợp đồng API từng phân hệ ở T03.3; API hội thoại/AI hiện tại chỉ là luồng mẫu kỹ thuật. |
 
-Các quy tắc và tiêu chí US-20 ở trên đã có quyết định nghiệp vụ để TV2/TV5 rà soát và dùng cho schema, hợp đồng API và kiểm thử. `D-04`/`D-05` không chặn các tiêu chí thuộc US-20. Chỉ đánh dấu T01.3 hoàn thành khi MR được merge và kết quả bàn giao được người rà soát xác nhận.
+Các quy tắc và tiêu chí US ở trên đã có quyết định nghiệp vụ để TV2/TV5 rà soát và dùng cho schema, hợp đồng API và kiểm thử. `D-04`/`D-05` không chặn các tiêu chí thuộc US. Chỉ đánh dấu T01.3 hoàn thành khi MR được merge và kết quả bàn giao được người rà soát xác nhận.
