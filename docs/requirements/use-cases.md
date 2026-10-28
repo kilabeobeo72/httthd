@@ -248,13 +248,16 @@ Mã `UC-06` và `UC-07` được giữ trống sau khi loại thao tác sửa v�
 #### Luồng sự kiện chính (Basic Flow)
 1. Quản trị viên nhấn nút "Đặt lại mật khẩu" tại dòng tài khoản trên UC-04.
 2. Hệ thống kiểm tra quyền `USER_RESET_PASSWORD` và hiển thị popup "Đặt lại mật khẩu":
-   - Quản trị viên có thể nhập mật khẩu mới tạm thời HOẶC nhấn nút "Tạo mật khẩu ngẫu nhiên".
+   - Quản trị viên tự đặt và nhập mật khẩu tạm thời, sau đó bàn giao cho người dùng.
    - Thông báo bắt buộc đổi mật khẩu ở lần đăng nhập tiếp theo theo BR-ACC-05.
 3. Quản trị viên nhấn "Xác nhận đặt lại".
-4. Hệ thống băm mật khẩu mới bằng thuật toán an toàn và lưu vào CSDL.
+4. Hệ thống kiểm tra mật khẩu tạm có ít nhất 8 ký tự, gồm chữ hoa, chữ thường và chữ số; nếu hợp lệ thì băm bằng thuật toán an toàn và lưu vào CSDL.
 5. Hệ thống cập nhật cờ `require_password_change = true`.
 6. Hệ thống tự động ghi nhật ký kiểm toán hành động `USER_PASSWORD_RESET`.
-7. Hệ thống vô hiệu hóa các phiên đã cấp cho tài khoản trước khi reset mật khẩu. Hệ thống hiển thị thông báo thành công và cung cấp mật khẩu tạm thời để Quản trị viên bàn giao cho nhân sự.
+7. Hệ thống vô hiệu hóa các phiên đã cấp cho tài khoản trước khi reset mật khẩu. Hệ thống thông báo thành công để Quản trị viên bàn giao mật khẩu tạm đã tự đặt cho người dùng; không gửi mật khẩu qua email tự động.
+
+#### Luồng ngoại lệ (Exception Flows)
+- **4a. Mật khẩu tạm không đạt chuẩn:** Không thay đổi mật khẩu hoặc phiên hiện tại; báo quy tắc độ mạnh để Quản trị viên nhập lại.
 
 ---
 
@@ -427,6 +430,7 @@ Mã `UC-06` và `UC-07` được giữ trống sau khi loại thao tác sửa v�
 | **BR-ACC-04** | **Bảo mật mật khẩu** | Mật khẩu không bao giờ được lưu trữ dưới dạng văn bản rõ; bắt buộc băm bằng thuật toán bảo mật cao có muối (Salted Hash: Bcrypt / Argon2 / PBKDF2). |
 | **BR-ACC-05** | **Đổi mật khẩu sau cấp mới/reset** | Tài khoản thường mới tạo hoặc vừa được Admin reset luôn mang `require_password_change = true` và phải đổi mật khẩu ở lần đăng nhập tiếp theo trước khi dùng chức năng khác. |
 | **BR-ACC-06** | **Admin ban đầu** | Tài khoản Admin ban đầu được đưa trực tiếp vào DB với mật khẩu băm. US không tạo, sửa, khóa, reset mật khẩu hoặc gán/gỡ vai trò `ADMIN` cho tài khoản Admin; Admin được tự đổi mật khẩu. Thay đổi quyền theo vai trò không được làm mất toàn bộ khả năng quản trị của Admin ban đầu. |
+| **BR-ACC-07** | **Mật khẩu tạm và độ mạnh** | Admin tự đặt rồi bàn giao mật khẩu tạm khi tạo/reset tài khoản thường. Mật khẩu cấp mới, reset và tự đổi có ít nhất 8 ký tự, gồm chữ hoa, chữ thường và chữ số; không gửi mật khẩu qua email tự động. |
 | **BR-PERM-01** | **Tổng hợp quyền đa vai trò (Union)** | Một tài khoản có thể có nhiều vai trò. Danh sách quyền có hiệu lực bằng hợp (Union) của tất cả quyền thuộc các vai trò được gán. |
 | **BR-PERM-02** | **Hiệu lực phân quyền tức thì** | Mọi thay đổi về Gán/gỡ vai trò hoặc Cấp/thu hồi quyền phải có hiệu lực ngay lập tức đối với các request tiếp theo, không đợi phiên đăng nhập tự hết hạn. Tài khoản có trạng thái `Locked` sẵn không được đăng nhập hoặc dùng API được bảo vệ. |
 | **BR-PERM-03** | **Phân biệt quyền chức năng và APR-01** | Phân hệ US-20 chỉ quản lý và cấp phát **Quyền chức năng** (ví dụ: quyền duyệt hồ sơ `APPROVAL_ACTION`). Để được duyệt một hồ sơ cụ thể trong nghiệp vụ, người dùng bắt buộc phải thỏa mãn thêm điều kiện **Assignee của bước hiện tại** theo quy tắc `APR-01`. |
