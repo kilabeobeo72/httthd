@@ -23,8 +23,10 @@ T01.1, T01.2 và T02 chưa có trên `main` tại thời điểm viết tài li�
 | `US-AUTH-02` | API cần xác thực từ chối người chưa đăng nhập; API cần quyền từ chối người đã đăng nhập nhưng thiếu quyền. Tài khoản đang khóa không được tiếp tục sử dụng API được bảo vệ. | T01.1, mục “Quy tắc nền” |
 | `US-PWD-01` | Người dùng đã đăng nhập được tự đổi mật khẩu; Admin được đặt lại mật khẩu cho người dùng. US không có luồng tự khôi phục qua email. | T01.1, mục “Phạm vi” và “Quyết định đã xác nhận” |
 | `US-PWD-02` | Sau khi đổi hoặc Admin reset mật khẩu, tất cả phiên xác thực đã cấp trước đó cho tài khoản bị thu hồi; người dùng cần đăng nhập lại bằng mật khẩu mới. | Quyết định người dùng xác nhận cho T01.3 |
+| `US-PWD-03` | Tài khoản thường mới được cấp phải đổi mật khẩu ở lần đăng nhập đầu tiên trước khi sử dụng các chức năng khác. | Quyết định người dùng xác nhận cho T01.3 |
 | `US-ADMIN-01` | Tài khoản Admin ban đầu được đưa trực tiếp vào DB với mật khẩu băm và các trường bắt buộc. US không cung cấp chức năng tạo, sửa, khóa, reset mật khẩu hoặc gán/gỡ vai trò `ADMIN` cho các tài khoản Admin khác; Admin ban đầu vẫn được tự đổi mật khẩu của mình. | Quyết định người dùng xác nhận cho T01.3; T01.1 yêu cầu có Admin ban đầu và không lưu mật khẩu dạng rõ |
 | `US-ROLE-01` | Vai trò ban đầu gồm Admin, Kinh doanh, Khai thác, Kế toán, Pháp chế và Ban Giám đốc. Một tài khoản có thể có nhiều vai trò. US hỗ trợ xem, tạo, sửa vai trò; gán/gỡ vai trò không phải `ADMIN` cho tài khoản thường và cấp/thu hồi quyền theo vai trò. | T01.1, mục “Chức năng nằm trong phạm vi”; giới hạn Admin theo quyết định T01.3 |
+| `US-ROLE-02` | Quyền chức năng có hiệu lực của tài khoản nhiều vai trò là hợp của quyền thuộc các vai trò đó; trạng thái khóa vẫn phủ quyết toàn bộ quyền. | Quyết định người dùng chấp nhận đề xuất D-06/T02 |
 | `US-PERM-01` | Khóa/mở tài khoản, gán/gỡ vai trò và cấp/thu hồi quyền có hiệu lực ngay, kể cả với phiên đang hoạt động. Kiểm tra quyền trên request tiếp theo phải dùng trạng thái tài khoản và tập quyền hiện hành. | T01.1, mục “Quyết định đã xác nhận” |
 | `US-PERM-02` | Quyền chức năng không tự cấp quyền xử lý một hồ sơ cụ thể. Người approve/reject/request revision còn phải là người được giao ở bước hiện tại; không được duyệt nhảy bước hoặc duyệt lại bước đã hoàn thành. | T01.1 và APR-01/APR-02 của đề bài |
 | `US-AUDIT-01` | Thay đổi quan trọng với tài khoản, vai trò, quyền và gán vai trò phải truy vết được người thực hiện, thời điểm, đối tượng và nội dung trước/sau phù hợp. | T01.1, mục “Nhật ký”; đề bài mục 4.10 |
@@ -49,12 +51,13 @@ Các ca dưới đây dùng dữ liệu mẫu có ít nhất một Admin hoạt 
 | `AC-10` | Admin đặt lại mật khẩu tài khoản thường; người dùng thử phiên cũ và đăng nhập bằng thông tin mới. | Mọi phiên cũ bị từ chối; thông tin cũ không còn xác thực được; không phát sinh luồng tự gửi email khôi phục. Quy tắc đổi mật khẩu bắt buộc theo mục quyết định mở. | `US-PWD-01`, `US-PWD-02` |
 | `AC-11` | Admin khóa tài khoản đang có phiên; tài khoản đó gửi request tiếp theo rồi Admin mở khóa. | Request sau khi khóa bị từ chối ngay; mở khóa cho phép đăng nhập lại theo thông tin hợp lệ. | `US-AUTH-02`, `US-PERM-01` |
 | `AC-12` | Admin xem, tạo và sửa vai trò; người thiếu quyền thực hiện các thao tác tương tự. | Admin thấy thông tin vai trò đã lưu; người thiếu quyền bị từ chối. Thay đổi được ghi audit. | `US-ROLE-01`, `US-AUDIT-01` |
-| `AC-13` | Gán hai vai trò không phải `ADMIN` có quyền khác nhau cho cùng tài khoản thường, sau đó gỡ một vai trò. | Theo đề xuất T02, trước khi gỡ tài khoản có hợp các quyền được gán; request tiếp theo sau khi gỡ không còn quyền chỉ đến từ vai trò đã gỡ. | `US-ROLE-01`, `US-PERM-01`, `D-06` |
+| `AC-13` | Gán hai vai trò không phải `ADMIN` có quyền khác nhau cho cùng tài khoản thường, sau đó gỡ một vai trò. | Trước khi gỡ tài khoản có hợp các quyền được gán; request tiếp theo sau khi gỡ không còn quyền chỉ đến từ vai trò đã gỡ. | `US-ROLE-01`, `US-ROLE-02`, `US-PERM-01` |
 | `AC-14` | Admin cấp rồi thu hồi một quyền của vai trò khi người giữ vai trò đang đăng nhập. | Request kế tiếp của người đó được phép sau khi cấp và bị từ chối sau khi thu hồi; không cần chờ phiên hết hạn. | `US-PERM-01` |
 | `AC-15` | Người có quyền chức năng phê duyệt nhưng không phải assignee bước hiện tại gửi approve/reject/request revision. | Bị từ chối; hồ sơ và bước duyệt không đổi. Người được giao đúng bước mới có thể tiếp tục theo quy tắc workflow. | `US-PERM-02` |
 | `AC-16` | Thực hiện tạo/sửa/khóa tài khoản, tạo/sửa vai trò, gán/gỡ vai trò, cấp/thu hồi quyền. | Tra cứu được người thao tác, thời điểm, đối tượng và thay đổi tương ứng; bản ghi lịch sử không bị mất khi dữ liệu hiện tại thay đổi. | `US-AUDIT-01` |
 | `AC-17` | Tra cứu audit của thao tác đổi/đặt lại mật khẩu. | Không có mật khẩu cũ/mới, mật khẩu tạm, hash hay token trong nội dung trước/sau hoặc dữ liệu trả về. | Đề xuất bảo mật từ MR !4 |
 | `AC-18` | Khởi tạo DB từ dữ liệu ban đầu, đăng nhập bằng tài khoản Admin đó; thử tạo/quản lý Admin khác hoặc gán vai trò `ADMIN` qua chức năng US. | Admin ban đầu tồn tại với mật khẩu băm và đăng nhập được; các thao tác quản lý Admin khác không được cung cấp hoặc bị từ chối. Admin ban đầu tự đổi mật khẩu được. | `US-ADMIN-01` |
+| `AC-19` | Tạo tài khoản thường mới và đăng nhập lần đầu bằng mật khẩu được cấp. | Chỉ được vào luồng đổi mật khẩu; sau khi đổi thành công và đăng nhập lại mới sử dụng được chức năng khác. | `US-PWD-03`, `US-PWD-02` |
 
 `AC-15` là tiêu chí tích hợp với workflow; US-20 chỉ cung cấp điều kiện quyền chức năng. Test của workflow phải xác nhận thêm assignee và trạng thái bước theo APR-01/APR-02, không dùng vai trò làm điều kiện duy nhất.
 
@@ -62,10 +65,9 @@ Các ca dưới đây dùng dữ liệu mẫu có ít nhất một Admin hoạt 
 
 | Mã | Điểm cần chốt | Ảnh hưởng |
 | --- | --- | --- |
-| `D-02` | Có luôn buộc đổi mật khẩu khi tạo/reset tài khoản thường hay không; cách bàn giao mật khẩu tạm cho người dùng. | `AC-10`, UI và API xác thực. MR !4 đang đề xuất bắt buộc đổi, nhưng người dùng chưa xác nhận điểm này. |
+| `D-02` | Sau khi Admin reset mật khẩu tài khoản thường, có bắt buộc đổi mật khẩu ở lần đăng nhập tiếp theo không; cách bàn giao mật khẩu tạm cho người dùng. | `AC-10`, UI và API xác thực. Việc bắt buộc đổi sau **tạo mới** đã được xác nhận ở `US-PWD-03`. |
 | `D-03` | Chuẩn độ mạnh mật khẩu, tính duy nhất của CCCD/số điện thoại, username/CCCD có được sửa không. | Validation và ca dữ liệu sai. T01.2 nêu giá trị cụ thể nhưng T01.1/PDF chưa chốt. |
 | `D-04` | Phân bổ quyền nghiệp vụ ngoài US-20, gồm người phụ trách tạo BTT có bắt buộc thuộc Kế toán không; quyền gửi ký và quyền xem của từng bộ phận. | Ma trận T02 và test của phân hệ tương ứng; MR !3 đang ghi rõ đây là đề xuất để TV1 xác nhận. |
 | `D-05` | Những API ngoài US-20 cần xác thực ở đợt đầu. | Phạm vi T09.1/T03.3; API hội thoại/AI hiện tại chỉ là luồng mẫu kỹ thuật. |
-| `D-06` | Xác nhận cách tổng hợp quyền của tài khoản có nhiều vai trò là phép hợp như T02 đề xuất. | `AC-13`, thiết kế kiểm tra quyền dùng chung và dữ liệu kiểm thử. T01.1 giao T02 xác định chi tiết này. |
 
 TV1 chốt các quyết định trên cùng TV2/TV5 và cập nhật tiêu chí liên quan trước khi coi T01.3 là đầu vào cuối cho schema, hợp đồng API và kiểm thử. Không đánh dấu T01.3 hoàn thành chỉ vì tài liệu đã được commit hoặc có MR.
