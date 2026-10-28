@@ -29,7 +29,7 @@ US cung cấp danh tính người dùng và quyền truy cập chức năng cho 
 | Nhóm chức năng | Kết quả mong đợi |
 | --- | --- |
 | Đăng nhập và tài khoản hiện hành | Kiểm tra thông tin đăng nhập, xử lý sai thông tin/tài khoản khóa, trả kết quả xác thực và xác định người đang thao tác. |
-| Đổi/đặt lại mật khẩu | Người dùng đã đăng nhập tự đổi mật khẩu; Admin đặt lại mật khẩu tài khoản thường khi người dùng quên. Tài khoản mới hoặc vừa reset phải đổi mật khẩu ở lần đăng nhập tiếp theo; đổi/reset thu hồi mọi phiên cũ. Không có luồng tự gửi email quên mật khẩu. |
+| Đổi/đặt lại mật khẩu | Người dùng đã đăng nhập tự đổi mật khẩu; Admin tự đặt và bàn giao mật khẩu tạm khi tạo/reset tài khoản thường. Tài khoản mới hoặc vừa reset phải đổi mật khẩu ở lần đăng nhập tiếp theo; đổi/reset thu hồi mọi phiên cũ. Không có luồng tự gửi email quên mật khẩu. |
 | Quản lý tài khoản | Danh sách, tìm kiếm và tạo tài khoản thường; kiểm tra dữ liệu đầu vào và quyền của người thao tác. Không có sửa thông tin hoặc khóa/mở tài khoản qua US. |
 | Quản lý vai trò | Danh sách, tạo, sửa và xem vai trò để nhóm có thể quản lý quyền theo vai trò. |
 | Gán vai trò | Gán hoặc gỡ vai trò không phải `ADMIN` của tài khoản thường; phản ánh quyền hiện hành theo quy tắc được chốt ở T02/T01.3. |
@@ -67,8 +67,9 @@ Các chức năng trên là phạm vi nghiệp vụ. T01.2 sẽ mô tả tiền 
 - **Đã chốt:** Chấp nhận mọi địa chỉ email hợp lệ, gồm domain doanh nghiệp và Gmail dùng khi demo, thay cho giới hạn @gmail.com.
 - **Đã chốt:** Người dùng tự đổi mật khẩu, Admin đặt lại mật khẩu. T01.2/T01.3 đặc tả cách xác minh, cấp lại và xử lý phiên đăng nhập cũ.
 - **Đã chốt:** Tài khoản mới hoặc vừa được Admin reset phải đổi mật khẩu ở lần đăng nhập tiếp theo; đổi/reset mật khẩu thu hồi mọi phiên đã cấp trước đó.
+- **Đã chốt:** Admin tự đặt rồi bàn giao mật khẩu tạm khi tạo/reset tài khoản thường. Mật khẩu cấp mới, reset và tự đổi phải có ít nhất 8 ký tự, gồm chữ hoa, chữ thường và chữ số.
 - **Đã chốt:** Admin được xem hồ sơ của từng phân hệ; nhân sự nghiệp vụ chỉ xem hồ sơ mình phụ trách hoặc được giao xử lý. Phân hệ sở hữu hồ sơ xác định trường phân công cụ thể.
-- **Còn mở:** Chuẩn độ mạnh mật khẩu, cách bàn giao mật khẩu tạm và phân bổ quyền gửi ký/tạo BTT.
+- **Còn mở:** Phân bổ quyền gửi ký/tạo BTT thuộc các phân hệ nghiệp vụ liên quan.
 - **Còn mở:** Phạm vi API ngoài US cần dùng xác thực ở đợt đầu. Tạm ghi là chưa xác định; từng phân hệ sẽ chốt khi đặc tả API, không tự coi API mẫu hiện có là API nghiệp vụ của US.
 
 TV1 chốt phạm vi và các quyết định chung để bàn giao cho TV2 đặc tả Use Case, ma trận quyền và sơ đồ; TV5 đối chiếu tiêu chí chấp nhận. T01.1 hoàn thành khi tài liệu được merge vào `main` và Issue #1 được đóng.
