@@ -2,7 +2,7 @@
 
 - **Mã công việc:** T01.2
 - **Tên công việc:** Đặc tả Use Case và luồng nghiệp vụ
-- **Thuộc US:** US-20 — Quản lý người dùng và phân quyền
+- **Thuộc US:** US — Quản lý người dùng và phân quyền
 - **Sprint:** Sprint 1 (27/10/2026 – 28/10/2026)
 - **Người thực hiện chính:** TV2 (Quy)
 - **Người phối hợp / Rà soát:** TV1 (Cường — Nghiệp vụ chung), TV5 (Quỳnh — Kiểm thử & Figma)
@@ -15,10 +15,10 @@
 
 ---
 
-> ### 🎯 User Story cốt lõi (US-20):
+> ### 🎯 User Story cốt lõi (US):
 > *"Là **Quản trị hệ thống**, tôi muốn **quản lý người dùng và phân quyền** để **từng người thực hiện được các chức năng phù hợp với trách nhiệm được giao**."*
 
-### Phân định ranh giới phạm vi US-20:
+### Phân định ranh giới phạm vi US:
 1. **Chức năng Quản trị (Trọng tâm cốt lõi):** Quản trị viên xem danh sách, tạo, đặt lại mật khẩu, khóa và mở khóa tài khoản thường, cấu hình vai trò, phân quyền chức năng và tra cứu lịch sử thay đổi để đảm bảo an toàn vận hành.
 2. **Chức năng Xác thực & Định danh (Hạ tầng phụ trợ bắt buộc):** Người dùng nội bộ đăng nhập, đăng xuất và đổi mật khẩu nhằm xác lập danh tính đang thao tác trong phiên làm việc, làm căn cứ cho hệ thống nhận diện và kích hoạt đúng các quyền hạn mà Quản trị viên đã thiết lập.
 
@@ -28,7 +28,7 @@
 
 ### 1.1. Danh mục tác nhân (Actors)
 
-| Tác nhân (Actor) | Phân loại | Mô tả vai trò trong US-20 |
+| Tác nhân (Actor) | Phân loại | Mô tả vai trò trong US |
 | :--- | :--- | :--- |
 | **Quản trị hệ thống (System Administrator)** | Tác nhân chính (Primary) | Người quản trị toàn quyền; thực hiện toàn bộ các chức năng quản lý người dùng, vai trò, phân quyền và tra cứu nhật ký kiểm toán. |
 | **Người dùng nội bộ (Authenticated User)** | Tác nhân phụ trợ | Nhân viên các phòng ban (Kinh doanh, Khai thác, Kế toán, Pháp chế, Ban Giám đốc...); thực hiện đăng nhập, đăng xuất và đổi mật khẩu để định danh vào hệ thống. |
@@ -462,5 +462,5 @@ Mã `UC-06` được giữ trống sau khi loại thao tác sửa thông tin tà
 | **BR-ACC-07** | **Mật khẩu tạm và độ mạnh** | Admin tự đặt rồi bàn giao mật khẩu tạm khi tạo/reset tài khoản thường. Mật khẩu cấp mới, reset và tự đổi có ít nhất 8 ký tự, gồm chữ hoa, chữ thường và chữ số; không gửi mật khẩu qua email tự động. |
 | **BR-PERM-01** | **Tổng hợp quyền đa vai trò (Union)** | Một tài khoản có thể có nhiều vai trò. Danh sách quyền có hiệu lực bằng hợp (Union) của tất cả quyền thuộc các vai trò được gán. |
 | **BR-PERM-02** | **Hiệu lực trạng thái và quyền tức thì** | Khóa/mở khóa tài khoản, Gán/gỡ vai trò hoặc Cấp/thu hồi quyền có hiệu lực ngay đối với request tiếp theo, không đợi phiên đăng nhập tự hết hạn. Sau khi khóa, phiên cũ bị vô hiệu hóa; mở khóa chỉ cho phép đăng nhập mới, không khôi phục phiên cũ. |
-| **BR-PERM-03** | **Phân biệt quyền chức năng và APR-01** | Phân hệ US-20 chỉ quản lý và cấp phát **Quyền chức năng** (ví dụ: quyền duyệt hồ sơ `APPROVAL_ACTION`). Để được duyệt một hồ sơ cụ thể trong nghiệp vụ, người dùng bắt buộc phải thỏa mãn thêm điều kiện **Assignee của bước hiện tại** theo quy tắc `APR-01`. |
+| **BR-PERM-03** | **Phân biệt quyền chức năng và APR-01** | Phân hệ US chỉ quản lý và cấp phát **Quyền chức năng** (ví dụ: quyền duyệt hồ sơ `APPROVAL_ACTION`). Để được duyệt một hồ sơ cụ thể trong nghiệp vụ, người dùng bắt buộc phải thỏa mãn thêm điều kiện **Assignee của bước hiện tại** theo quy tắc `APR-01`. |
 | **BR-AUDIT-01** | **Bắt buộc ghi vết kiểm toán (Append-Only)** | Bảng nhật ký kiểm toán chỉ cho phép ghi mới (`INSERT`) và đọc (`SELECT`). Nghiêm cấm hoàn toàn các thao tác sửa (`UPDATE`) hoặc xóa (`DELETE`), kể cả đối với Quản trị viên cấp cao. Không ghi mật khẩu, mật khẩu tạm, hash hoặc token trong dữ liệu trước/sau. |
