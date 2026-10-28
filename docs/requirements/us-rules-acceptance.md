@@ -8,20 +8,20 @@
 
 - Đề bài `QTKD_DATH.pdf`: mục 2, 4.7, 4.10 và APR-01 ở mục 5.4.
 - Kế hoạch `QTKD_DATH.xlsm`, sheet `Công việc` và `Phân công`: T01.3 do TV1 phụ trách, TV2/TV5 phối hợp; đầu vào là T01.1, T01.2 và T02.
-- Phạm vi T01.1: `us-scope.md` tại commit `76862f5`.
+- Phạm vi T01.1: `us-scope.md` tại commit `cd471a7` (MR !1).
 - Use Case T01.2: `use-cases.md` tại commit `e607360`; bản sửa đang rà soát ở MR !4 (`1532142`).
 - Ma trận T02: `role-permission-matrix.md` tại commit `bd14fb8`; bản sửa đang rà soát ở MR !3 (`7cac060`).
 
 T01.1, T01.2 và T02 chưa có trên `main` tại thời điểm viết tài liệu này. Các tiêu chí phụ thuộc MR !3/!4 cần được đối chiếu lại sau khi hai MR đó được rà soát.
 
-Quyết định mới cho T01.3 giới hạn **quản lý tài khoản** của Admin ở xem danh sách, tạo tài khoản thường và reset mật khẩu. T01.1 và sheet `Công việc` hiện còn mô tả sửa/khóa/mở tài khoản; các tài liệu và Issue liên quan cần được đồng bộ trước khi chốt kế hoạch triển khai.
+Quyết định mới cho T01.3 giới hạn **quản lý tài khoản** của Admin ở xem danh sách, tạo tài khoản thường và reset mật khẩu. T01.1 đã được cập nhật trên MR !1; sheet `Công việc` và các Issue triển khai còn mô tả sửa/khóa/mở tài khoản, cần đối chiếu lại trước khi chốt kế hoạch.
 
 ## Quy tắc đã xác nhận từ T01.1 và đề bài
 
 | Mã | Quy tắc | Nguồn |
 | --- | --- | --- |
 | `US-ACC-01` | Tài khoản mới có tên đăng nhập, email hợp lệ, họ tên, CCCD, số điện thoại và mật khẩu. Email hợp lệ không bị giới hạn ở `@gmail.com`; mật khẩu không lưu dạng rõ. | T01.1, mục “Thông tin cần quản lý” và “Quyết định đã xác nhận” |
-| `US-ACC-02` | Trong phân hệ quản lý tài khoản, Admin được xem danh sách, tạo tài khoản thường và reset mật khẩu của tài khoản thường. Không có thao tác sửa thông tin, khóa hoặc mở khóa tài khoản qua US. | Quyết định người dùng xác nhận cho T01.3; thay thế phạm vi thao tác tài khoản trong bản T01.1 cũ |
+| `US-ACC-02` | Trong phân hệ quản lý tài khoản, Admin được xem danh sách, tạo tài khoản thường và reset mật khẩu của tài khoản thường. Không có thao tác sửa thông tin, khóa hoặc mở khóa tài khoản qua US. | Quyết định người dùng xác nhận cho T01.3; T01.1 đã cập nhật ở MR !1 |
 | `US-ACC-03` | Khi tạo tài khoản, tên đăng nhập, email, CCCD và số điện thoại phải duy nhất. Không đặt quy tắc “mật khẩu duy nhất giữa các tài khoản”; mật khẩu chỉ được kiểm tra theo chính sách độ mạnh khi cấp/đổi/reset. | Quyết định người dùng về CCCD/số điện thoại duy nhất; định danh đăng nhập không được mơ hồ |
 | `US-AUTH-01` | Người dùng đăng nhập bằng tên đăng nhập **hoặc** email và mật khẩu. Sai thông tin hoặc tài khoản bị khóa không được đăng nhập thành công. | T01.1, mục “Quyết định đã xác nhận” |
 | `US-AUTH-02` | API cần xác thực từ chối người chưa đăng nhập; API cần quyền từ chối người đã đăng nhập nhưng thiếu quyền. Tài khoản đang khóa không được tiếp tục sử dụng API được bảo vệ. | T01.1, mục “Quy tắc nền” |
@@ -31,7 +31,7 @@ Quyết định mới cho T01.3 giới hạn **quản lý tài khoản** của A
 | `US-ADMIN-01` | Tài khoản Admin ban đầu được đưa trực tiếp vào DB với mật khẩu băm và các trường bắt buộc. US không cung cấp chức năng tạo, sửa, khóa, reset mật khẩu hoặc gán/gỡ vai trò `ADMIN` cho các tài khoản Admin khác; Admin ban đầu vẫn được tự đổi mật khẩu của mình. | Quyết định người dùng xác nhận cho T01.3; T01.1 yêu cầu có Admin ban đầu và không lưu mật khẩu dạng rõ |
 | `US-ROLE-01` | Vai trò ban đầu gồm Admin, Kinh doanh, Khai thác, Kế toán, Pháp chế và Ban Giám đốc. Một tài khoản có thể có nhiều vai trò. US hỗ trợ xem, tạo, sửa vai trò; gán/gỡ vai trò không phải `ADMIN` cho tài khoản thường và cấp/thu hồi quyền theo vai trò. | T01.1, mục “Chức năng nằm trong phạm vi”; giới hạn Admin theo quyết định T01.3 |
 | `US-ROLE-02` | Quyền chức năng có hiệu lực của tài khoản nhiều vai trò là hợp của quyền thuộc các vai trò đó; trạng thái khóa vẫn phủ quyết toàn bộ quyền. | Quyết định người dùng chấp nhận đề xuất D-06/T02 |
-| `US-PERM-01` | Gán/gỡ vai trò và cấp/thu hồi quyền có hiệu lực ngay, kể cả với phiên đang hoạt động. Kiểm tra quyền trên request tiếp theo phải dùng trạng thái tài khoản và tập quyền hiện hành. | T01.1, mục “Quyết định đã xác nhận”, trừ thao tác khóa/mở đã được người dùng loại khỏi US |
+| `US-PERM-01` | Gán/gỡ vai trò và cấp/thu hồi quyền có hiệu lực ngay, kể cả với phiên đang hoạt động. Kiểm tra quyền trên request tiếp theo phải dùng trạng thái tài khoản và tập quyền hiện hành. | T01.1, mục “Quyết định đã xác nhận” |
 | `US-PERM-02` | Quyền chức năng không tự cấp quyền xử lý một hồ sơ cụ thể. Người approve/reject/request revision còn phải là người được giao ở bước hiện tại; không được duyệt nhảy bước hoặc duyệt lại bước đã hoàn thành. | T01.1 và APR-01/APR-02 của đề bài |
 | `US-VIEW-01` | Admin được xem hồ sơ của từng phân hệ. Nhân sự nghiệp vụ chỉ được xem hồ sơ mình phụ trách hoặc được giao xử lý; danh sách và chi tiết đều phải áp dụng điều kiện này. | Quyết định người dùng xác nhận cho T01.3; trường phân công cụ thể do phân hệ sở hữu hồ sơ chốt |
 | `US-AUDIT-01` | Tạo/reset tài khoản và thay đổi quan trọng với vai trò, quyền, gán vai trò phải truy vết được người thực hiện, thời điểm, đối tượng và nội dung trước/sau phù hợp. | T01.1, mục “Nhật ký”; đề bài mục 4.10; phạm vi tài khoản theo quyết định T01.3 |
