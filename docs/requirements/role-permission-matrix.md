@@ -2,7 +2,7 @@
 
 - **Mã công việc:** T02
 - **Tên công việc:** Lập ma trận vai trò và quyền
-- **Thuộc US:** US-20 — Quản lý người dùng và phân quyền
+- **Thuộc US:** US — Quản lý người dùng và phân quyền
 - **Sprint:** Sprint 1 (27/10/2026 – 28/10/2026)
 - **Người thực hiện chính:** TV2 (Quy)
 - **Người phối hợp / Rà soát:** TV1 (Cường)
@@ -10,14 +10,14 @@
   - `docs/requirements/QTKD_DATH.pdf` (Đề bài tổng thể hệ thống QTKD logistics, mục 2, 4, quy tắc CTR, PRC, PAY, APR-01)
   - `docs/requirements/QTKD_DATH.xlsm` (Kế hoạch phân công Sprint 1, 2, 3)
   - `docs/requirements/us-scope.md` (Phạm vi nghiệp vụ T01.1 đã chốt, ghi chú WS2)
-  - `docs/requirements/use-cases.md` (Đặc tả Use Case của US-20 ở task T01.2)
+  - `docs/requirements/use-cases.md` (Đặc tả Use Case của US ở task T01.2)
 
 ---
 
 > ### Mục tiêu của tài liệu:
 > 1. Thiết lập bảng danh mục quyền chức năng chuẩn hóa và phân bổ quyền cho **6 vai trò nền tảng** trong doanh nghiệp logistics.
 > 2. Định nghĩa quy tắc **tổng hợp quyền khi một tài khoản có nhiều vai trò** và cơ chế **hiệu lực tức thì**.
-> 3. Làm rõ ranh giới cốt lõi giữa **Quyền chức năng (Functional Permission)** của US-20 và **Quyền theo ngữ cảnh quy trình (Contextual Workflow Authorization - APR-01, WS2)**.
+> 3. Làm rõ ranh giới cốt lõi giữa **Quyền chức năng (Functional Permission)** của US và **Quyền theo ngữ cảnh quy trình (Contextual Workflow Authorization - APR-01, WS2)**.
 
 ---
 
@@ -25,8 +25,8 @@
 
 Các mã quyền chức năng được đặt theo quy ước `MODULE_ACTION`. Cách lưu và kiểm tra quyền hiện hành được chốt cùng thiết kế xác thực/API, bảo đảm thay đổi quyền có hiệu lực với phiên đang hoạt động theo T01.1:
 
-### 1.1. Nhóm quyền Phân hệ Quản lý người dùng và Phân quyền (US-20)
-*(Nhóm quyền thuộc phạm vi phát triển trực tiếp của US-20)*
+### 1.1. Nhóm quyền Phân hệ Quản lý người dùng và Phân quyền (US)
+*(Nhóm quyền thuộc phạm vi phát triển trực tiếp của US)*
 
 | Mã quyền (Permission Code) | Tên quyền chức năng | Mô tả chi tiết |
 | :--- | :--- | :--- |
@@ -105,15 +105,15 @@ Các mã quyền chức năng được đặt theo quy ước `MODULE_ACTION`. C
 | Nhóm chức năng | Mã quyền chức năng (Permission Code) | `ADMIN` (Quản trị) | `SALES` (Kinh doanh) | `OPERATIONS` (Khai thác) | `ACCOUNTING` (Kế toán) | `LEGAL` (Pháp chế) | `BOD` (Ban Giám đốc) |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Xác thực cá nhân** | `AUTH_CHANGE_PASSWORD` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
-| **Quản lý tài khoản (US-20)** | `USER_VIEW` | ✔ | - | - | - | - | - |
+| **Quản lý tài khoản (US)** | `USER_VIEW` | ✔ | - | - | - | - | - |
 | | `USER_CREATE` | ✔ | - | - | - | - | - |
 | | `USER_RESET_PASSWORD` | ✔ | - | - | - | - | - |
 | | `USER_LOCK` | ✔ | - | - | - | - | - |
-| **Quản lý vai trò & quyền (US-20)** | `ROLE_VIEW` | ✔ | - | - | - | - | - |
+| **Quản lý vai trò & quyền (US)** | `ROLE_VIEW` | ✔ | - | - | - | - | - |
 | | `ROLE_MANAGE` | ✔ | - | - | - | - | - |
 | | `ROLE_ASSIGN` | ✔ | - | - | - | - | - |
 | | `PERM_ASSIGN` | ✔ | - | - | - | - | - |
-| **Nhật ký kiểm toán (US-20)** | `AUDIT_VIEW` | ✔ | - | - | - | - | - |
+| **Nhật ký kiểm toán (US)** | `AUDIT_VIEW` | ✔ | - | - | - | - | - |
 | **Cấu hình hệ thống** | `WORKFLOW_CONFIG` | ✔ | - | - | - | - | - |
 | **Thông báo** | `NOTIFICATION_VIEW` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
 | **Quản lý Khách hàng** | `CUSTOMER_VIEW` | ✔ | ✔ `(*)` | ✔ `(*)` | ✔ `(*)` | ✔ `(*)` | ✔ `(*)` |
@@ -146,7 +146,7 @@ Các mã quyền chức năng được đặt theo quy ước `MODULE_ACTION`. C
 > 3. **Hiệu lực tức thì:** Khi Quản trị viên thay đổi phân quyền (User–Role hoặc Role–Permission), request kế tiếp phải kiểm tra tập quyền hiện hành, kể cả với phiên đang hoạt động. Thiết kế xác thực/API xác định cách đồng bộ token hoặc cache.
 > 4. **Đổi mật khẩu cá nhân:** `AUTH_CHANGE_PASSWORD` là khả năng nền của mọi tài khoản đã xác thực, kể cả tài khoản chưa có vai trò và phiên tạm bắt buộc đổi mật khẩu. Không phụ thuộc vào hợp quyền các vai trò trong trường hợp này.
 
-Các ô quyền thao tác của phân hệ logistics là **đề xuất phân bổ ban đầu** để TV1 và các bộ phận nghiệp vụ xác nhận; đề bài chưa chốt mọi quyền gửi ký hoặc thao tác theo từng vai trò. Quy tắc xem hồ sơ của Admin và nhân sự phụ trách đã được xác nhận ở T01.3. Nhóm quyền này là dữ liệu tham chiếu cho các phân hệ sau, không đồng nghĩa US-20 triển khai các luồng hồ sơ đó.
+Các ô quyền thao tác của phân hệ logistics là **đề xuất phân bổ ban đầu** để TV1 và các bộ phận nghiệp vụ xác nhận; đề bài chưa chốt mọi quyền gửi ký hoặc thao tác theo từng vai trò. Quy tắc xem hồ sơ của Admin và nhân sự phụ trách đã được xác nhận ở T01.3. Nhóm quyền này là dữ liệu tham chiếu cho các phân hệ sau, không đồng nghĩa US triển khai các luồng hồ sơ đó.
 
 **Ranh giới Admin theo quyết định T01.3:** Trong quản lý tài khoản, Admin được xem danh sách, tạo, reset mật khẩu, khóa và mở khóa tài khoản thường; US không có thao tác sửa thông tin tài khoản. Tài khoản Admin ban đầu được đưa trực tiếp vào DB với mật khẩu băm; Admin có thể tự đổi mật khẩu. Các quyền `USER_CREATE`, `USER_RESET_PASSWORD`, `USER_LOCK` và `ROLE_ASSIGN` chỉ áp dụng cho tài khoản thường, không dùng để tạo/quản lý tài khoản Admin khác hoặc cấp/gỡ vai trò `ADMIN` qua US. Kiểm tra quyền chức năng phải kết hợp kiểm tra đối tượng đích. Đổi/reset mật khẩu thu hồi mọi phiên cũ; tài khoản mới hoặc vừa được reset đều phải đổi mật khẩu ở lần đăng nhập tiếp theo. Khóa tài khoản vô hiệu hóa phiên ngay; mở khóa chỉ cho phép đăng nhập mới.
 
@@ -159,31 +159,31 @@ Các ô quyền thao tác của phân hệ logistics là **đề xuất phân b�
 ### 3.1. Quy tắc APR-01: Phê duyệt hồ sơ (Approval Workflow)
 - **Quy tắc đề bài:** *"Chỉ người được giao ở bước hiện tại mới được approve/reject/request revision. Kiểm tra role là chưa đủ. Manager A không được duyệt hồ sơ của Manager B nếu không phải assignee của bước hiện tại."*
 - **Xử lý:**
-  - **Tầng 1 (US-20):** Kiểm tra người dùng có quyền chức năng `APPROVAL_ACTION` hay không.
+  - **Tầng 1 (US):** Kiểm tra người dùng có quyền chức năng `APPROVAL_ACTION` hay không.
   - **Tầng 2 (Workflow Engine):** Kiểm tra xem mã định danh của người dùng có trùng với `Assignee` của bước duyệt hiện tại trên phiên hồ sơ đó hay không (`CurrentUser.Id == WorkflowStep.AssigneeId`).
 
 ### 3.2. Quy tắc Bảng thanh toán BTT (Ghi chú WS2 & PAY-01..05)
 - **Quy tắc WS2:** *"Chỉ người phụ trách được tạo BTT. Quyền chức năng cần được kiểm tra cùng việc người đó có phụ trách hồ sơ tương ứng hay không."* WS2 chưa xác nhận người phụ trách hợp đồng luôn thuộc Kế toán; ô `PAYMENT_CREATE` chỉ cấp cho Kế toán trong ma trận là đề xuất cần TV1 chốt.
 - **Xử lý:**
-  - **Tầng 1 (US-20):** Kiểm tra quyền `PAYMENT_CREATE`, `PAYMENT_UPDATE`, `PAYMENT_SUBMIT`, `PAYMENT_ADJUST` (thuộc vai trò Kế toán).
+  - **Tầng 1 (US):** Kiểm tra quyền `PAYMENT_CREATE`, `PAYMENT_UPDATE`, `PAYMENT_SUBMIT`, `PAYMENT_ADJUST` (thuộc vai trò Kế toán).
   - **Tầng 2 (Payment Service):** Kiểm tra người dùng có phải là nhân sự được phân công phụ trách hồ sơ hợp đồng tương ứng hay không (`CurrentUser.Id == Contract.PersonInChargeId`) và kiểm tra điều kiện trạng thái BTT (chưa duyệt, chưa khóa kỳ).
 
 ### 3.3. Quy tắc Hợp đồng & Phụ lục (CTR-01, CTR-02, CTR-06, CTR-07)
 - **Quy tắc đề bài:** Chỉ được sửa hợp đồng ở trạng thái `Draft` hoặc `Revision Requested` (CTR-01); chỉ submit khi hợp đồng đủ điều kiện (CTR-02); hợp đồng `Approved` hoặc `Active` thay đổi điều khoản quan trọng phải tạo phụ lục (CTR-07).
 - **Xử lý:**
-  - **Tầng 1 (US-20):** Kiểm tra quyền `CONTRACT_UPDATE`, `CONTRACT_SUBMIT`, `ANNEX_CREATE`, `CONTRACT_CANCEL` (thuộc vai trò Kinh doanh).
+  - **Tầng 1 (US):** Kiểm tra quyền `CONTRACT_UPDATE`, `CONTRACT_SUBMIT`, `ANNEX_CREATE`, `CONTRACT_CANCEL` (thuộc vai trò Kinh doanh).
   - **Tầng 2 (Contract Service):** Kiểm tra người thực hiện là chuyên viên Kinh doanh phụ trách khách hàng/hợp đồng đó (`CurrentUser.Id == Contract.CreatedBy / PersonInChargeId`) VÀ hợp đồng đang ở đúng trạng thái cho phép thao tác.
 
 ### 3.4. Quy tắc Bảng giá (PRC-01..06)
 - **Quy tắc đề bài:** Bảng giá đã dùng sinh BTT không được sửa trực tiếp mà phải tạo version mới (PRC-05); bảng giá Rejected chỉ được sửa và submit lại nếu nhóm thiết kế chốt cho phép (PRC-06).
 - **Xử lý:**
-  - **Tầng 1 (US-20):** Kiểm tra quyền `PRICELIST_UPDATE`, `PRICELIST_SUBMIT`.
+  - **Tầng 1 (US):** Kiểm tra quyền `PRICELIST_UPDATE`, `PRICELIST_SUBMIT`.
   - **Tầng 2 (Pricing Service):** Kiểm tra người thực hiện là nhân sự Kinh doanh phụ trách bảng giá đó VÀ bảng giá ở trạng thái `Draft`; với `Rejected`, chỉ cho phép sau khi nhóm xác nhận lựa chọn theo PRC-06.
 
 ### 3.5. Quy tắc Sản lượng thực hiện (Mục 4.5 & Ghi chú WS2)
 - **Quy tắc đề bài & WS2:** Khai thác ghi nhận sản lượng; chỉ được sửa trước khi khóa kỳ; bộ phận Khai thác thực hiện gửi duyệt đối soát.
 - **Xử lý:**
-  - **Tầng 1 (US-20):** Kiểm tra quyền `VOLUME_INPUT`, `VOLUME_LOCK`, `VOLUME_CONFIRM_SUBMIT` (thuộc vai trò Khai thác).
+  - **Tầng 1 (US):** Kiểm tra quyền `VOLUME_INPUT`, `VOLUME_LOCK`, `VOLUME_CONFIRM_SUBMIT` (thuộc vai trò Khai thác).
   - **Tầng 2 (Operations Service):** 
     - Với `VOLUME_INPUT`: Kiểm tra kỳ sản lượng chưa bị khóa (`Period.IsLocked == false`).
     - Với `VOLUME_LOCK`: Kiểm tra người thực hiện là Quản lý/Trưởng bộ phận Khai thác phụ trách kỳ đó.
@@ -192,7 +192,7 @@ Các ô quyền thao tác của phân hệ logistics là **đề xuất phân b�
 ### 3.6. Quy tắc Ký điện tử (PAY-06)
 - **Quy tắc đề bài:** Hồ sơ chỉ được gửi ký điện tử sau khi đã được phê duyệt nội bộ (`Approved`).
 - **Xử lý:**
-  - **Tầng 1 (US-20):** Kiểm tra quyền `ESIGN_REQUEST` (Kế toán hoặc Ban Giám đốc).
+  - **Tầng 1 (US):** Kiểm tra quyền `ESIGN_REQUEST` (Kế toán hoặc Ban Giám đốc).
   - **Tầng 2 (E-Sign Service):** Kiểm tra trạng thái hồ sơ bắt buộc là `Approved` nội bộ và người gửi ký là người phụ trách hồ sơ hoặc đại diện có thẩm quyền ký kết.
 
 ---
