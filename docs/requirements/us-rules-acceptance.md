@@ -8,7 +8,7 @@
 
 - Đề bài `QTKD_DATH.pdf`: mục 2, 4.7, 4.10 và APR-01 ở mục 5.4.
 - Kế hoạch `QTKD_DATH.xlsm`, sheet `Công việc` và `Phân công`: T01.3 do TV1 phụ trách, TV2/TV5 phối hợp; đầu vào là T01.1, T01.2 và T02.
-- Phạm vi T01.1: `us-scope.md` tại commit `cd471a7` (MR !1).
+- Phạm vi T01.1: `us-scope.md` tại commit `68746c8` (MR !1).
 - Use Case T01.2: `use-cases.md` tại commit `e607360`; bản sửa đang rà soát ở MR !4 (`1532142`).
 - Ma trận T02: `role-permission-matrix.md` tại commit `bd14fb8`; bản sửa đang rà soát ở MR !3 (`7cac060`).
 
