@@ -10,7 +10,7 @@
   - `docs/requirements/QTKD_DATH.pdf` (Đề bài tổng thể hệ thống QTKD logistics, mục 2, 4, quy tắc CTR, PRC, PAY, APR-01)
   - `docs/requirements/QTKD_DATH.xlsm` (Kế hoạch phân công Sprint 1, 2, 3)
   - `docs/requirements/us-scope.md` (Phạm vi nghiệp vụ T01.1 đã chốt, ghi chú WS2)
-  - `docs/requirements/use-cases.md` (Đặc tả chi tiết 12 Use Case của US-20 ở task T01.2)
+  - `docs/requirements/use-cases.md` (Đặc tả Use Case của US-20 ở task T01.2)
 
 ---
 
@@ -23,7 +23,7 @@
 
 # PHẦN 1: DANH MỤC QUYỀN CHỨC NĂNG CHUẨN HÓA (PERMISSION DICTIONARY)
 
-Tất cả các quyền chức năng trong hệ thống được chuẩn hóa theo quy ước quốc tế `MODULE_ACTION` (phù hợp với cơ chế Claims-based Authorization trong ASP.NET Core và bảng `Permissions` trong PostgreSQL):
+Các mã quyền chức năng được đặt theo quy ước `MODULE_ACTION`. Cách lưu và kiểm tra quyền hiện hành được chốt cùng thiết kế xác thực/API, bảo đảm thay đổi quyền có hiệu lực với phiên đang hoạt động theo T01.1:
 
 ### 1.1. Nhóm quyền Phân hệ Quản lý người dùng và Phân quyền (US-20)
 *(Nhóm quyền thuộc phạm vi phát triển trực tiếp của US-20)*
@@ -57,12 +57,12 @@ Tất cả các quyền chức năng trong hệ thống được chuẩn hóa th
 | `CONTRACT_CREATE` | Hợp đồng | Tạo mới hồ sơ hợp đồng dịch vụ logistics. | Mục 4.2: Nghiệp vụ phòng Kinh doanh. |
 | `CONTRACT_UPDATE` | Hợp đồng | Chỉnh sửa hợp đồng khi còn ở trạng thái `Draft` hoặc `Revision Requested`. | Quy tắc CTR-01. |
 | `CONTRACT_SUBMIT` | Hợp đồng | Gửi hồ sơ hợp đồng vào quy trình phê duyệt rà soát. | Quy tắc CTR-02, CTR-03. |
-| `ANNEX_CREATE` | Hợp đồng | Tạo phụ lục gắn với hợp đồng đã Active khi đổi điều khoản/đơn giá. | Mục 4.3 & Quy tắc CTR-07. |
+| `ANNEX_CREATE` | Hợp đồng | Tạo phụ lục khi thay đổi điều khoản quan trọng của hợp đồng Approved hoặc Active. | Mục 4.3 & Quy tắc CTR-07. |
 | `CONTRACT_CANCEL` | Hợp đồng | Chuyển trạng thái hợp đồng thành Cancelled hoặc Expired khi không sử dụng. | Quy tắc CTR-06. |
 | **Quản lý Bảng giá** | | | |
 | `PRICELIST_VIEW` | Bảng giá | Xem danh mục, chi tiết các phiên bản bảng giá dịch vụ. | Mục 4.4. |
 | `PRICELIST_CREATE` | Bảng giá | Tạo bảng giá mới hoặc tạo phiên bản mới (Version). | Mục 4.4 & Quy tắc PRC-01, PRC-04. |
-| `PRICELIST_UPDATE` | Bảng giá | Chỉnh sửa bảng giá khi ở trạng thái Draft hoặc bị Rejected. | Quy tắc PRC-06. |
+| `PRICELIST_UPDATE` | Bảng giá | Chỉnh sửa bảng giá Draft; việc sửa bảng giá Rejected chỉ áp dụng nếu nhóm chốt cho phép. | Quy tắc PRC-06. |
 | `PRICELIST_SUBMIT` | Bảng giá | Gửi bảng giá trình phê duyệt hiệu lực. | Mục 4.4. |
 | **Quản lý Sản lượng** | | | |
 | `VOLUME_VIEW` | Sản lượng | Xem bảng ghi nhận sản lượng thực tế (container, tấn, chuyến, lưu kho). | Mục 4.5. |
@@ -145,7 +145,10 @@ Tất cả các quyền chức năng trong hệ thống được chuẩn hóa th
 > ### 📌 Nguyên tắc Tổng hợp Quyền và Hiệu lực:
 > 1. **Tổng hợp đa vai trò (Union):** Khi một tài khoản được gán nhiều vai trò, tập quyền có hiệu lực bằng hợp (Union) của toàn bộ các quyền thuộc các vai trò được gán.
 > 2. **Phủ quyết khi bị khóa (Absolute Deny):** Khi tài khoản ở trạng thái `Locked`, toàn bộ quyền bị vô hiệu hóa ngay lập tức; phiên làm việc bị ngắt và token bị thu hồi tức thì.
-> 3. **Hiệu lực tức thì:** Khi Quản trị viên thay đổi phân quyền (User–Role hoặc Role–Permission), cache quyền của người dùng bị xóa ngay để áp dụng quyền mới ở request kế tiếp.
+> 3. **Hiệu lực tức thì:** Khi Quản trị viên thay đổi phân quyền (User–Role hoặc Role–Permission), request kế tiếp phải kiểm tra tập quyền hiện hành, kể cả với phiên đang hoạt động. Thiết kế xác thực/API xác định cách đồng bộ token hoặc cache.
+> 4. **Đổi mật khẩu cá nhân:** `AUTH_CHANGE_PASSWORD` là khả năng nền của mọi tài khoản đã xác thực, kể cả tài khoản chưa có vai trò và phiên tạm bắt buộc đổi mật khẩu. Không phụ thuộc vào hợp quyền các vai trò trong trường hợp này.
+
+Các ô quyền của phân hệ logistics là **đề xuất phân bổ ban đầu** để TV1 và các bộ phận nghiệp vụ xác nhận; đề bài chỉ nêu trách nhiệm tổng quát, chưa chốt mọi quyền xem, gửi ký hoặc thao tác theo từng vai trò. Nhóm quyền này là dữ liệu tham chiếu cho các phân hệ sau, không đồng nghĩa US-20 triển khai các luồng hồ sơ đó.
 
 ---
 
@@ -158,22 +161,22 @@ Tất cả các quyền chức năng trong hệ thống được chuẩn hóa th
   - **Tầng 2 (Workflow Engine):** Kiểm tra xem mã định danh của người dùng có trùng với `Assignee` của bước duyệt hiện tại trên phiên hồ sơ đó hay không (`CurrentUser.Id == WorkflowStep.AssigneeId`).
 
 ### 3.2. Quy tắc Bảng thanh toán BTT (Ghi chú WS2 & PAY-01..05)
-- **Quy tắc WS2:** *"Chỉ người phụ trách được tạo BTT. Quyền chức năng cần được kiểm tra cùng việc người đó có phụ trách hồ sơ tương ứng hay không."*
+- **Quy tắc WS2:** *"Chỉ người phụ trách được tạo BTT. Quyền chức năng cần được kiểm tra cùng việc người đó có phụ trách hồ sơ tương ứng hay không."* WS2 chưa xác nhận người phụ trách hợp đồng luôn thuộc Kế toán; ô `PAYMENT_CREATE` chỉ cấp cho Kế toán trong ma trận là đề xuất cần TV1 chốt.
 - **Xử lý:**
   - **Tầng 1 (US-20):** Kiểm tra quyền `PAYMENT_CREATE`, `PAYMENT_UPDATE`, `PAYMENT_SUBMIT`, `PAYMENT_ADJUST` (thuộc vai trò Kế toán).
   - **Tầng 2 (Payment Service):** Kiểm tra người dùng có phải là nhân sự được phân công phụ trách hồ sơ hợp đồng tương ứng hay không (`CurrentUser.Id == Contract.PersonInChargeId`) và kiểm tra điều kiện trạng thái BTT (chưa duyệt, chưa khóa kỳ).
 
 ### 3.3. Quy tắc Hợp đồng & Phụ lục (CTR-01, CTR-02, CTR-06, CTR-07)
-- **Quy tắc đề bài:** Chỉ được sửa hợp đồng ở trạng thái `Draft` hoặc `Revision Requested` (CTR-01); chỉ submit khi hợp đồng đủ điều kiện (CTR-02); chỉ tạo phụ lục khi hợp đồng đã `Active` (CTR-07).
+- **Quy tắc đề bài:** Chỉ được sửa hợp đồng ở trạng thái `Draft` hoặc `Revision Requested` (CTR-01); chỉ submit khi hợp đồng đủ điều kiện (CTR-02); hợp đồng `Approved` hoặc `Active` thay đổi điều khoản quan trọng phải tạo phụ lục (CTR-07).
 - **Xử lý:**
   - **Tầng 1 (US-20):** Kiểm tra quyền `CONTRACT_UPDATE`, `CONTRACT_SUBMIT`, `ANNEX_CREATE`, `CONTRACT_CANCEL` (thuộc vai trò Kinh doanh).
   - **Tầng 2 (Contract Service):** Kiểm tra người thực hiện là chuyên viên Kinh doanh phụ trách khách hàng/hợp đồng đó (`CurrentUser.Id == Contract.CreatedBy / PersonInChargeId`) VÀ hợp đồng đang ở đúng trạng thái cho phép thao tác.
 
 ### 3.4. Quy tắc Bảng giá (PRC-01..06)
-- **Quy tắc đề bài:** Bảng giá đã dùng sinh BTT không được sửa trực tiếp mà phải tạo version mới (PRC-05); bảng giá Rejected có thể sửa và submit lại (PRC-06).
+- **Quy tắc đề bài:** Bảng giá đã dùng sinh BTT không được sửa trực tiếp mà phải tạo version mới (PRC-05); bảng giá Rejected chỉ được sửa và submit lại nếu nhóm thiết kế chốt cho phép (PRC-06).
 - **Xử lý:**
   - **Tầng 1 (US-20):** Kiểm tra quyền `PRICELIST_UPDATE`, `PRICELIST_SUBMIT`.
-  - **Tầng 2 (Pricing Service):** Kiểm tra người thực hiện là nhân sự Kinh doanh phụ trách bảng giá đó VÀ bảng giá đang ở trạng thái `Draft` hoặc `Rejected`.
+  - **Tầng 2 (Pricing Service):** Kiểm tra người thực hiện là nhân sự Kinh doanh phụ trách bảng giá đó VÀ bảng giá ở trạng thái `Draft`; với `Rejected`, chỉ cho phép sau khi nhóm xác nhận lựa chọn theo PRC-06.
 
 ### 3.5. Quy tắc Sản lượng thực hiện (Mục 4.5 & Ghi chú WS2)
 - **Quy tắc đề bài & WS2:** Khai thác ghi nhận sản lượng; chỉ được sửa trước khi khóa kỳ; bộ phận Khai thác thực hiện gửi duyệt đối soát.
