@@ -11,7 +11,7 @@
   - `docs/requirements/QTKD_DATH.xlsm` (Kế hoạch nhóm và phân công task)
   - `docs/requirements/us-scope.md` (Phạm vi nghiệp vụ T01.1 đã chốt)
   - Các quyết định Sprint 1: Nới lỏng định dạng email (hỗ trợ email domain công ty và gmail), Bổ sung Đổi/Đặt lại mật khẩu.
-  - Quyết định T01.3: Admin ban đầu được đưa trực tiếp vào DB; US không quản lý các tài khoản Admin khác; đổi/reset mật khẩu thu hồi mọi phiên cũ; tài khoản thường mới cấp hoặc vừa được Admin reset bắt buộc đổi mật khẩu ở lần đăng nhập tiếp theo; quyền đa vai trò là hợp các quyền.
+  - Quyết định T01.3: Trong quản lý tài khoản, Admin chỉ xem danh sách, tạo tài khoản thường và reset mật khẩu; không sửa/khóa/mở tài khoản qua US. Admin ban đầu được đưa trực tiếp vào DB; đổi/reset mật khẩu thu hồi mọi phiên cũ; tài khoản thường mới cấp hoặc vừa được reset bắt buộc đổi mật khẩu ở lần đăng nhập tiếp theo; quyền đa vai trò là hợp các quyền.
 
 ---
 
@@ -19,7 +19,7 @@
 > *"Là **Quản trị hệ thống**, tôi muốn **quản lý người dùng và phân quyền** để **từng người thực hiện được các chức năng phù hợp với trách nhiệm được giao**."*
 
 ### Phân định ranh giới phạm vi US-20:
-1. **Chức năng Quản trị (Trọng tâm cốt lõi):** Quản trị viên khởi tạo, cập nhật, khóa/mở tài khoản, đặt lại mật khẩu, cấu hình vai trò, phân quyền chức năng và tra cứu lịch sử thay đổi để đảm bảo an toàn vận hành.
+1. **Chức năng Quản trị (Trọng tâm cốt lõi):** Quản trị viên xem danh sách, tạo tài khoản thường, đặt lại mật khẩu, cấu hình vai trò, phân quyền chức năng và tra cứu lịch sử thay đổi để đảm bảo an toàn vận hành.
 2. **Chức năng Xác thực & Định danh (Hạ tầng phụ trợ bắt buộc):** Người dùng nội bộ đăng nhập, đăng xuất và đổi mật khẩu nhằm xác lập danh tính đang thao tác trong phiên làm việc, làm căn cứ cho hệ thống nhận diện và kích hoạt đúng các quyền hạn mà Quản trị viên đã thiết lập.
 
 ---
@@ -33,23 +33,21 @@
 | **Quản trị hệ thống (System Administrator)** | Tác nhân chính (Primary) | Người quản trị toàn quyền; thực hiện toàn bộ các chức năng quản lý người dùng, vai trò, phân quyền và tra cứu nhật ký kiểm toán. |
 | **Người dùng nội bộ (Authenticated User)** | Tác nhân phụ trợ | Nhân viên các phòng ban (Kinh doanh, Khai thác, Kế toán, Pháp chế, Ban Giám đốc...); thực hiện đăng nhập, đăng xuất và đổi mật khẩu để định danh vào hệ thống. |
 | **Khách vãng lai (Unauthenticated User)** | Tác nhân phụ trợ | Người chưa đăng nhập; chỉ được phép truy cập màn hình đăng nhập để gửi thông tin xác thực. |
-| **Hệ thống (System Engine)** | Tác nhân hỗ trợ tự động | Tự động thực thi băm mật khẩu, kiểm tra quyền hạn (401/403), thu hồi token tức thì khi khóa tài khoản và lưu vết nhật ký kiểm toán. |
+| **Hệ thống (System Engine)** | Tác nhân hỗ trợ tự động | Tự động thực thi băm mật khẩu, kiểm tra quyền hạn (401/403), thu hồi phiên sau đổi/reset mật khẩu và lưu vết nhật ký kiểm toán. |
 
 ---
 
 ### 1.2. Bảng tổng hợp quan hệ giữa Use Case chính và Use Case mở rộng
 
-Hệ thống được tổ chức thành **4 nhóm chức năng** tinh gọn, khớp với các nhóm màn hình Figma (`T04.1` – `T04.4`) và API triển khai (`T06` – `T12`):
+Hệ thống được tổ chức thành **4 nhóm chức năng**. Kế hoạch Figma/API cũ còn liệt kê sửa và khóa/mở tài khoản, cần cập nhật theo quyết định T01.3:
 
 | Nhóm chức năng | Mã UC | Tên Use Case | Tác nhân chính | Mối quan hệ UML (`<<extend>>`) | Mục đích & Điểm mở rộng (Extension Point) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Nhóm 1: Xác thực & Định danh** | **UC-01** | **Đăng nhập hệ thống** *(Base UC)* | Khách vãng lai | Bị `<<extend>>` bởi **UC-03** | Xác thực danh tính bằng Username/Email. Mở rộng sang UC-03 khi tài khoản có cờ bắt buộc đổi mật khẩu lần đầu. |
 | | **UC-02** | **Đăng xuất hệ thống** | Người dùng nội bộ | Độc lập | Thu hồi token và hủy phiên làm việc an toàn. |
 | | **UC-03** | **Đổi mật khẩu cá nhân** | Người dùng nội bộ | `<<extend>>` **UC-01** | Người dùng chủ động đổi mật khẩu định kỳ HOẶC bị bắt buộc đổi ngay sau khi đăng nhập từ UC-01. |
-| **Nhóm 2: Quản lý tài khoản người dùng** | **UC-04** | **Xem danh sách và tìm kiếm người dùng** *(Base UC)* | Quản trị hệ thống | Bị `<<extend>>` bởi **UC-05, 06, 07, 08** | Màn hình trung tâm: Phân trang, tìm kiếm, lọc. Là điểm xuất phát kích hoạt các thao tác quản trị người dùng. |
+| **Nhóm 2: Quản lý tài khoản người dùng** | **UC-04** | **Xem danh sách và tìm kiếm người dùng** *(Base UC)* | Quản trị hệ thống | Bị `<<extend>>` bởi **UC-05, 08** | Màn hình trung tâm: Phân trang, tìm kiếm, lọc. Là điểm xuất phát kích hoạt tạo/reset tài khoản. |
 | | **UC-05** | **Thêm mới tài khoản người dùng** | Quản trị hệ thống | `<<extend>>` **UC-04** | Mở rộng từ UC-04 khi nhấn "Thêm tài khoản mới"; tạo tài khoản với đầy đủ thông tin định danh và băm mật khẩu. |
-| | **UC-06** | **Cập nhật thông tin tài khoản** | Quản trị hệ thống | `<<extend>>` **UC-04** | Mở rộng từ UC-04 khi nhấn "Chỉnh sửa"; cập nhật họ tên, SĐT, email; bảo toàn tính bất biến của Username và CCCD. |
-| | **UC-07** | **Khóa / Mở khóa tài khoản** | Quản trị hệ thống | `<<extend>>` **UC-04** | Mở rộng từ UC-04 khi nhấn "Khóa/Mở"; bắt buộc nhập lý do khóa và kích hoạt thu hồi token/ngắt phiên tức thì. |
 | | **UC-08** | **Đặt lại (Reset) mật khẩu người dùng** | Quản trị hệ thống | `<<extend>>` **UC-04** | Mở rộng từ UC-04 khi nhấn "Reset mật khẩu"; cấp mật khẩu tạm và gắn cờ yêu cầu đổi mật khẩu ở lần đăng nhập tới. |
 | **Nhóm 3: Quản lý vai trò & Phân quyền** | **UC-09** | **Xem danh mục vai trò hệ thống** *(Base UC)* | Quản trị hệ thống | Độc lập | Xem 6 vai trò gốc (`ADMIN`, `SALES`, `OPERATIONS`, `ACCOUNTING`, `LEGAL`, `BOD`) cùng danh mục quyền tương ứng. |
 | | **UC-10** | **Cấu hình cấp / thu hồi quyền cho vai trò** | Quản trị hệ thống | Độc lập | Điều chỉnh danh mục quyền của vai trò, có hiệu lực ngay với phiên đang hoạt động. |
@@ -57,6 +55,8 @@ Hệ thống được tổ chức thành **4 nhóm chức năng** tinh gọn, kh
 | | **UC-13** | **Tạo vai trò** | Quản trị hệ thống | Độc lập | Tạo vai trò mới để nhóm quyền theo trách nhiệm công việc. |
 | | **UC-14** | **Cập nhật vai trò** | Quản trị hệ thống | Độc lập | Sửa thông tin vai trò; không thay đổi mã định danh của vai trò. |
 | **Nhóm 4: Nhật ký kiểm toán** | **UC-12** | **Tra cứu nhật ký thay đổi tài khoản và phân quyền** | Quản trị hệ thống | Độc lập | Xem lịch sử biến động, lọc theo thời gian/hành động, xem dữ liệu trước/sau (Before/After) dạng bất biến (Append-Only). |
+
+Mã `UC-06` và `UC-07` được giữ trống sau khi loại thao tác sửa và khóa/mở tài khoản khỏi phạm vi; không tái sử dụng để tránh làm sai tham chiếu trong các bản sơ đồ đã phác thảo.
 
 ---
 
@@ -168,7 +168,7 @@ Hệ thống được tổ chức thành **4 nhóm chức năng** tinh gọn, kh
 - **Tên Use Case:** Xem danh sách và tìm kiếm người dùng
 - **Tác nhân chính:** Quản trị hệ thống
 - **Tác nhân hỗ trợ:** Hệ thống
-- **Mối quan hệ Use Case:** Màn hình trung tâm, là Use Case cơ sở bị `<<extend>>` bởi **UC-05, UC-06, UC-07, UC-08**.
+- **Mối quan hệ Use Case:** Màn hình trung tâm, là Use Case cơ sở bị `<<extend>>` bởi **UC-05 và UC-08**.
 - **Mục tiêu:** Cung cấp giao diện tra cứu, tìm kiếm và phân trang danh sách tài khoản người dùng nội bộ.
 - **Tiền điều kiện:** Quản trị viên đã đăng nhập và tài khoản có quyền `USER_VIEW`.
 - **Hậu điều kiện:** Bảng danh sách người dùng được hiển thị đúng tiêu chuẩn lọc/tìm kiếm.
@@ -178,7 +178,7 @@ Hệ thống được tổ chức thành **4 nhóm chức năng** tinh gọn, kh
 2. Hệ thống kiểm tra quyền `USER_VIEW`. Nếu hợp lệ, hệ thống truy vấn CSDL.
 3. Hệ thống hiển thị bảng danh sách tài khoản:
    - Thanh công cụ: Ô tìm kiếm từ khóa, Bộ lọc Trạng thái (`Active`/`Locked`), Bộ lọc Vai trò, Nút "Thêm tài khoản mới".
-   - Bảng dữ liệu: Tên đăng nhập, Họ và tên, Email, Số điện thoại, CCCD (ẩn một phần số dạng `******1234`), Danh sách vai trò, Trạng thái, Cột thao tác (Sửa, Khóa/Mở, Reset mật khẩu).
+   - Bảng dữ liệu: Tên đăng nhập, Họ và tên, Email, Số điện thoại, CCCD (ẩn một phần số dạng `******1234`), Danh sách vai trò, Trạng thái, Cột thao tác (Reset mật khẩu cho tài khoản thường).
    - Thanh phân trang: Mặc định 10 dòng/trang.
 4. Quản trị viên nhập từ khóa tìm kiếm (họ tên, username, email, CCCD, SĐT) hoặc chọn điều kiện lọc.
 5. Hệ thống lọc dữ liệu và làm mới bảng hiển thị tương ứng.
@@ -231,67 +231,6 @@ Hệ thống được tổ chức thành **4 nhóm chức năng** tinh gọn, kh
   - Trùng Email: *"Địa chỉ Email này đã được sử dụng"*.
   - Trùng Số điện thoại: *"Số điện thoại này đã được sử dụng"*.
 - **7a. Tạo tài khoản Admin:** Nếu yêu cầu tạo tài khoản mang vai trò `ADMIN`, hệ thống từ chối; Admin ban đầu được đưa trực tiếp vào DB theo quyết định T01.3.
-
----
-
-### UC-06: Cập nhật thông tin tài khoản
-
-- **Mã Use Case:** `UC-06`
-- **Tên Use Case:** Cập nhật thông tin tài khoản
-- **Tác nhân chính:** Quản trị hệ thống
-- **Tác nhân hỗ trợ:** Hệ thống
-- **Mối quan hệ Use Case:** `<<extend>>` **UC-04: Xem danh sách và tìm kiếm người dùng** *(Điểm mở rộng: Khi Quản trị viên nhấn nút "Chỉnh sửa" tại một dòng tài khoản)*.
-- **Mục tiêu:** Cập nhật thông tin nhân thân (Họ tên, SĐT, Email); đảm bảo tính bất biến của Username và CCCD.
-- **Tiền điều kiện:** Quản trị viên có quyền `USER_UPDATE`; tài khoản đích không phải Admin.
-- **Hậu điều kiện:** Dữ liệu mới được lưu vào CSDL, tự động ghi vết thay đổi Before/After vào nhật ký kiểm toán.
-
-#### Luồng sự kiện chính (Basic Flow)
-1. Quản trị viên nhấn nút "Chỉnh sửa" tại dòng tài khoản trên UC-04.
-2. Hệ thống kiểm tra quyền `USER_UPDATE` và mở form Chỉnh sửa nạp sẵn dữ liệu cũ:
-   - Tên đăng nhập: Chỉ đọc (`read-only`), không được phép sửa.
-   - CCCD: Chỉ đọc (`read-only`), không được phép sửa.
-   - Họ và tên: Cho phép sửa.
-   - Số điện thoại: Cho phép sửa.
-   - Email: Cho phép sửa.
-3. Quản trị viên sửa đổi thông tin mong muốn và nhấn "Lưu thay đổi".
-4. Hệ thống kiểm tra tính hợp lệ và kiểm tra trùng lặp Email/SĐT (nếu có thay đổi, phải đảm bảo không trùng với tài khoản khác).
-5. Hệ thống cập nhật dữ liệu mới vào CSDL.
-6. Hệ thống tự động ghi nhật ký kiểm toán hành động `USER_UPDATE` (lưu vết giá trị cũ và mới).
-7. Hệ thống thông báo thành công và làm mới bảng dữ liệu UC-04.
-
-#### Luồng ngoại lệ (Exception Flows)
-- **4a. Trùng Email hoặc Số điện thoại:** Báo lỗi: *"Địa chỉ Email hoặc Số điện thoại mới đã được sử dụng bởi một tài khoản khác"*.
-
----
-
-### UC-07: Khóa / Mở khóa tài khoản
-
-- **Mã Use Case:** `UC-07`
-- **Tên Use Case:** Khóa / Mở khóa tài khoản
-- **Tác nhân chính:** Quản trị hệ thống
-- **Tác nhân hỗ trợ:** Hệ thống
-- **Mối quan hệ Use Case:** `<<extend>>` **UC-04: Xem danh sách và tìm kiếm người dùng** *(Điểm mở rộng: Khi Quản trị viên nhấn nút "Khóa" hoặc "Mở khóa")*.
-- **Mục tiêu:** Đình chỉ tạm thời hoạt động của tài khoản (bắt buộc nhập lý do, ngắt phiên tức thì) hoặc khôi phục quyền truy cập.
-- **Tiền điều kiện:** Quản trị viên có quyền `USER_LOCK`; tài khoản đích không phải Admin.
-- **Hậu điều kiện:** Trạng thái tài khoản chuyển thành `Locked` hoặc `Active`. Nếu Khóa: mọi phiên/token hiện tại của người dùng bị ngắt ngay lập tức.
-
-#### Luồng sự kiện chính (Basic Flow)
-1. Quản trị viên nhấn nút "Khóa tài khoản" (hoặc "Mở khóa") tại dòng tài khoản trên UC-04.
-2. Hệ thống kiểm tra quyền `USER_LOCK`.
-3. Hệ thống kiểm tra quy tắc an toàn: Không cho phép Quản trị viên tự khóa tài khoản của chính mình.
-4. Hệ thống hiển thị hộp thoại xác nhận:
-   - Nếu Khóa: Bắt buộc Quản trị viên nhập **Lý do khóa** (tối thiểu 10 ký tự). Cảnh báo: *"Tài khoản sẽ bị ngắt kết nối ngay lập tức khỏi hệ thống"*.
-   - Nếu Mở khóa: Hiển thị thông báo xác nhận mở khóa tài khoản.
-5. Quản trị viên nhập lý do và bấm "Xác nhận".
-6. Hệ thống cập nhật trạng thái tài khoản sang `Locked` (hoặc `Active`).
-7. **Cơ chế thu hồi phiên tức thì (Real-time Invalidation):** Nếu là thao tác Khóa, hệ thống gửi thông điệp đưa token của tài khoản bị khóa vào danh sách thu hồi (Token Blacklist / Invalidation Cache). Mọi request tiếp theo của người dùng này từ client/mobile sẽ bị từ chối với mã lỗi `401 Unauthorized`.
-8. Hệ thống tự động ghi nhật ký kiểm toán hành động `USER_LOCK` hoặc `USER_UNLOCK` kèm lý do.
-9. Hệ thống thông báo thành công và cập nhật trạng thái hiển thị trên UC-04.
-
-#### Luồng ngoại lệ (Exception Flows)
-- **3a. Tự khóa tài khoản Admin của chính mình:** Hệ thống chặn và báo lỗi: *"Bạn không thể tự khóa tài khoản của chính mình để tránh mất quyền quản trị hệ thống"*.
-- **3b. Khóa/mở tài khoản Admin khác:** Hệ thống từ chối vì US không quản lý tài khoản Admin.
-- **5a. Bỏ trống lý do khóa:** Hệ thống báo lỗi: *"Vui lòng nhập lý do khóa tài khoản (tối thiểu 10 ký tự)"*.
 
 ---
 
@@ -462,7 +401,7 @@ Hệ thống được tổ chức thành **4 nhóm chức năng** tinh gọn, kh
 3. Hệ thống truy vấn kho dữ liệu kiểm toán và hiển thị bảng nhật ký gồm:
    - Thời điểm thực hiện (Timestamp)
    - Người thực hiện (Username, Họ tên)
-   - Loại hành động (Tạo tài khoản, Sửa tài khoản, Khóa, Mở khóa, Đổi mật khẩu, Reset mật khẩu, Gán vai trò, Thu hồi quyền)
+   - Loại hành động (Tạo tài khoản, Đổi mật khẩu, Reset mật khẩu, Tạo/sửa vai trò, Gán vai trò, Cấp/thu hồi quyền)
    - Đối tượng bị tác động (Tên tài khoản hoặc Tên vai trò)
    - Tóm tắt nội dung thay đổi
 4. Quản trị viên có thể:
@@ -472,7 +411,7 @@ Hệ thống được tổ chức thành **4 nhóm chức năng** tinh gọn, kh
 5. Khi Quản trị viên nhấn vào một dòng bản ghi, hệ thống hiển thị chi tiết:
    - Toàn bộ thông tin ngữ cảnh.
    - Bảng so sánh dữ liệu Trước (Before) và Sau (After) dạng JSON/bảng so sánh.
-   - Lý do thao tác (đặc biệt là lý do khóa tài khoản).
+   - Ghi chú/lý do thao tác nếu có.
    - Với đổi/reset mật khẩu, chỉ hiển thị loại hành động và metadata; không ghi hoặc hiển thị mật khẩu cũ/mới, mật khẩu tạm, hash hay token trong Before/After.
 6. Quản trị viên xem thông tin đối soát và đóng cửa sổ.
 
@@ -489,6 +428,6 @@ Hệ thống được tổ chức thành **4 nhóm chức năng** tinh gọn, kh
 | **BR-ACC-05** | **Đổi mật khẩu sau cấp mới/reset** | Tài khoản thường mới tạo hoặc vừa được Admin reset luôn mang `require_password_change = true` và phải đổi mật khẩu ở lần đăng nhập tiếp theo trước khi dùng chức năng khác. |
 | **BR-ACC-06** | **Admin ban đầu** | Tài khoản Admin ban đầu được đưa trực tiếp vào DB với mật khẩu băm. US không tạo, sửa, khóa, reset mật khẩu hoặc gán/gỡ vai trò `ADMIN` cho tài khoản Admin; Admin được tự đổi mật khẩu. Thay đổi quyền theo vai trò không được làm mất toàn bộ khả năng quản trị của Admin ban đầu. |
 | **BR-PERM-01** | **Tổng hợp quyền đa vai trò (Union)** | Một tài khoản có thể có nhiều vai trò. Danh sách quyền có hiệu lực bằng hợp (Union) của tất cả quyền thuộc các vai trò được gán. |
-| **BR-PERM-02** | **Hiệu lực phân quyền tức thì** | Mọi thay đổi về Khóa tài khoản, Gán/gỡ vai trò hoặc Cấp/thu hồi quyền phải có hiệu lực ngay lập tức đối với các request tiếp theo, không đợi phiên đăng nhập tự hết hạn. |
+| **BR-PERM-02** | **Hiệu lực phân quyền tức thì** | Mọi thay đổi về Gán/gỡ vai trò hoặc Cấp/thu hồi quyền phải có hiệu lực ngay lập tức đối với các request tiếp theo, không đợi phiên đăng nhập tự hết hạn. Tài khoản có trạng thái `Locked` sẵn không được đăng nhập hoặc dùng API được bảo vệ. |
 | **BR-PERM-03** | **Phân biệt quyền chức năng và APR-01** | Phân hệ US-20 chỉ quản lý và cấp phát **Quyền chức năng** (ví dụ: quyền duyệt hồ sơ `APPROVAL_ACTION`). Để được duyệt một hồ sơ cụ thể trong nghiệp vụ, người dùng bắt buộc phải thỏa mãn thêm điều kiện **Assignee của bước hiện tại** theo quy tắc `APR-01`. |
 | **BR-AUDIT-01** | **Bắt buộc ghi vết kiểm toán (Append-Only)** | Bảng nhật ký kiểm toán chỉ cho phép ghi mới (`INSERT`) và đọc (`SELECT`). Nghiêm cấm hoàn toàn các thao tác sửa (`UPDATE`) hoặc xóa (`DELETE`), kể cả đối với Quản trị viên cấp cao. Không ghi mật khẩu, mật khẩu tạm, hash hoặc token trong dữ liệu trước/sau. |
