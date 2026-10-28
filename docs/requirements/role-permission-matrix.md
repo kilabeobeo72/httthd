@@ -34,6 +34,7 @@ Các mã quyền chức năng được đặt theo quy ước `MODULE_ACTION`. C
 | `USER_VIEW` | Xem danh sách người dùng | Xem danh sách phân trang, tìm kiếm, lọc và xem thông tin cơ bản của tài khoản người dùng nội bộ. |
 | `USER_CREATE` | Thêm mới tài khoản | Tạo tài khoản thường với đầy đủ thông tin định danh (CCCD 12 số, SĐT 10 số, email hợp lệ, username, mật khẩu khởi tạo); bắt buộc đổi mật khẩu ở lần đăng nhập đầu tiên; không tạo Admin qua US. |
 | `USER_RESET_PASSWORD` | Đặt lại mật khẩu | Quản trị viên cấp lại mật khẩu tạm thời cho tài khoản thường khi bị kẹt/quên mật khẩu; người dùng bắt buộc đổi mật khẩu ở lần đăng nhập tiếp theo. |
+| `USER_LOCK` | Khóa / Mở khóa tài khoản | Khóa tài khoản thường với lý do, vô hiệu hóa mọi phiên ngay; mở khóa cho phép đăng nhập mới nhưng không khôi phục phiên cũ. Không áp dụng cho tài khoản Admin. |
 | `ROLE_VIEW` | Xem danh mục vai trò | Xem danh sách vai trò hệ thống và các quyền chức năng thuộc về từng vai trò. |
 | `ROLE_MANAGE` | Tạo / Sửa vai trò tùy biến | Tạo mới hoặc cập nhật thông tin vai trò tùy biến (không cho phép sửa mã định danh của 6 vai trò gốc). |
 | `ROLE_ASSIGN` | Gán vai trò cho người dùng | Gán hoặc thu hồi vai trò không phải `ADMIN` của tài khoản thường (cho phép gán nhiều vai trò, hiệu lực tức thì). |
@@ -107,6 +108,7 @@ Các mã quyền chức năng được đặt theo quy ước `MODULE_ACTION`. C
 | **Quản lý tài khoản (US-20)** | `USER_VIEW` | ✔ | - | - | - | - | - |
 | | `USER_CREATE` | ✔ | - | - | - | - | - |
 | | `USER_RESET_PASSWORD` | ✔ | - | - | - | - | - |
+| | `USER_LOCK` | ✔ | - | - | - | - | - |
 | **Quản lý vai trò & quyền (US-20)** | `ROLE_VIEW` | ✔ | - | - | - | - | - |
 | | `ROLE_MANAGE` | ✔ | - | - | - | - | - |
 | | `ROLE_ASSIGN` | ✔ | - | - | - | - | - |
@@ -146,7 +148,7 @@ Các mã quyền chức năng được đặt theo quy ước `MODULE_ACTION`. C
 
 Các ô quyền thao tác của phân hệ logistics là **đề xuất phân bổ ban đầu** để TV1 và các bộ phận nghiệp vụ xác nhận; đề bài chưa chốt mọi quyền gửi ký hoặc thao tác theo từng vai trò. Quy tắc xem hồ sơ của Admin và nhân sự phụ trách đã được xác nhận ở T01.3. Nhóm quyền này là dữ liệu tham chiếu cho các phân hệ sau, không đồng nghĩa US-20 triển khai các luồng hồ sơ đó.
 
-**Ranh giới Admin theo quyết định T01.3:** Trong quản lý tài khoản, Admin được xem danh sách, tạo tài khoản thường và reset mật khẩu; US không có thao tác sửa hoặc khóa/mở tài khoản. Tài khoản Admin ban đầu được đưa trực tiếp vào DB với mật khẩu băm; Admin có thể tự đổi mật khẩu. Các quyền `USER_CREATE`, `USER_RESET_PASSWORD` và `ROLE_ASSIGN` chỉ áp dụng cho tài khoản thường, không dùng để tạo/quản lý tài khoản Admin khác hoặc cấp/gỡ vai trò `ADMIN` qua US. Kiểm tra quyền chức năng phải kết hợp kiểm tra đối tượng đích. Đổi/reset mật khẩu thu hồi mọi phiên cũ; tài khoản mới hoặc vừa được reset đều phải đổi mật khẩu ở lần đăng nhập tiếp theo.
+**Ranh giới Admin theo quyết định T01.3:** Trong quản lý tài khoản, Admin được xem danh sách, tạo, reset mật khẩu, khóa và mở khóa tài khoản thường; US không có thao tác sửa thông tin tài khoản. Tài khoản Admin ban đầu được đưa trực tiếp vào DB với mật khẩu băm; Admin có thể tự đổi mật khẩu. Các quyền `USER_CREATE`, `USER_RESET_PASSWORD`, `USER_LOCK` và `ROLE_ASSIGN` chỉ áp dụng cho tài khoản thường, không dùng để tạo/quản lý tài khoản Admin khác hoặc cấp/gỡ vai trò `ADMIN` qua US. Kiểm tra quyền chức năng phải kết hợp kiểm tra đối tượng đích. Đổi/reset mật khẩu thu hồi mọi phiên cũ; tài khoản mới hoặc vừa được reset đều phải đổi mật khẩu ở lần đăng nhập tiếp theo. Khóa tài khoản vô hiệu hóa phiên ngay; mở khóa chỉ cho phép đăng nhập mới.
 
 **Quyền xem hồ sơ:** Admin được xem dữ liệu của từng phân hệ. Dấu `(*)` ở các quyền `*_VIEW` của vai trò nghiệp vụ yêu cầu người dùng là nhân sự phụ trách hoặc được giao xử lý hồ sơ tương ứng; danh sách và chi tiết đều phải lọc/kiểm tra theo điều kiện này. Từng phân hệ chốt trường phân công cụ thể khi đặc tả API. Quyền `NOTIFICATION_VIEW` chỉ xem thông báo của chính người dùng.
 
