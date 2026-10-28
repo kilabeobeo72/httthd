@@ -8,13 +8,13 @@
 
 - Đề bài `QTKD_DATH.pdf`: mục 2, 4.7, 4.10 và APR-01 ở mục 5.4.
 - Kế hoạch `QTKD_DATH.xlsm`, sheet `Công việc` và `Phân công`: T01.3 do TV1 phụ trách, TV2/TV5 phối hợp; đầu vào là T01.1, T01.2 và T02.
-- Phạm vi T01.1: `us-scope.md` tại commit `181d226` (MR !1).
+- Phạm vi T01.1: `us-scope.md` tại commit `181d226` (MR !1 đã merge vào `main`).
 - Use Case T01.2: `use-cases.md` tại commit `e607360`; bản sửa đang rà soát ở MR !4 (`f66c2fe`).
 - Ma trận T02: `role-permission-matrix.md` tại commit `bd14fb8`; bản sửa đang rà soát ở MR !3 (`b84da82`).
 
-T01.1, T01.2 và T02 chưa có trên `main` tại thời điểm viết tài liệu này. Các tiêu chí phụ thuộc MR !3/!4 cần được đối chiếu lại sau khi hai MR đó được rà soát.
+T01.1 đã có trên `main`. T01.2 và T02 vẫn đang được rà soát ở MR !4/!3; các tiêu chí phụ thuộc cần được đối chiếu lại sau khi hai MR đó được chấp nhận.
 
-Quyết định mới cho T01.3 giới hạn **quản lý tài khoản** của Admin ở xem danh sách, tạo, reset mật khẩu, khóa và mở khóa tài khoản thường; không sửa thông tin tài khoản. T01.1 đã được cập nhật trên MR !1; sheet `Công việc` và các Issue triển khai còn gộp sửa với khóa/mở tài khoản, cần đối chiếu lại trước khi chốt kế hoạch.
+Quyết định mới cho T01.3 giới hạn **quản lý tài khoản** của Admin ở xem danh sách, tạo, reset mật khẩu, khóa và mở khóa tài khoản thường; không sửa thông tin tài khoản. T01.1 đã được merge qua MR !1; sheet `Công việc` và các Issue triển khai còn gộp sửa với khóa/mở tài khoản, cần đối chiếu lại trước khi chốt kế hoạch.
 
 ## Quy tắc đã xác nhận từ T01.1 và đề bài
 
