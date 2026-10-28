@@ -8,13 +8,13 @@
 
 - Đề bài `QTKD_DATH.pdf`: mục 2, 4.7, 4.10 và APR-01 ở mục 5.4.
 - Kế hoạch `QTKD_DATH.xlsm`, sheet `Công việc` và `Phân công`: T01.3 do TV1 phụ trách, TV2/TV5 phối hợp; đầu vào là T01.1, T01.2 và T02.
-- Phạm vi T01.1: `us-scope.md` tại commit `68746c8` (MR !1).
-- Use Case T01.2: `use-cases.md` tại commit `e607360`; bản sửa đang rà soát ở MR !4 (`1532142`).
-- Ma trận T02: `role-permission-matrix.md` tại commit `bd14fb8`; bản sửa đang rà soát ở MR !3 (`7cac060`).
+- Phạm vi T01.1: `us-scope.md` tại commit `181d226` (MR !1).
+- Use Case T01.2: `use-cases.md` tại commit `e607360`; bản sửa đang rà soát ở MR !4 (`f66c2fe`).
+- Ma trận T02: `role-permission-matrix.md` tại commit `bd14fb8`; bản sửa đang rà soát ở MR !3 (`b84da82`).
 
 T01.1, T01.2 và T02 chưa có trên `main` tại thời điểm viết tài liệu này. Các tiêu chí phụ thuộc MR !3/!4 cần được đối chiếu lại sau khi hai MR đó được rà soát.
 
-Quyết định mới cho T01.3 giới hạn **quản lý tài khoản** của Admin ở xem danh sách, tạo, reset mật khẩu, khóa và mở khóa tài khoản thường; không sửa thông tin tài khoản. T01.1 cần cập nhật lại trên MR !1; sheet `Công việc` và các Issue triển khai còn gộp sửa với khóa/mở tài khoản, cần đối chiếu lại trước khi chốt kế hoạch.
+Quyết định mới cho T01.3 giới hạn **quản lý tài khoản** của Admin ở xem danh sách, tạo, reset mật khẩu, khóa và mở khóa tài khoản thường; không sửa thông tin tài khoản. T01.1 đã được cập nhật trên MR !1; sheet `Công việc` và các Issue triển khai còn gộp sửa với khóa/mở tài khoản, cần đối chiếu lại trước khi chốt kế hoạch.
 
 ## Quy tắc đã xác nhận từ T01.1 và đề bài
 
@@ -53,10 +53,10 @@ Các ca dưới đây dùng dữ liệu mẫu có ít nhất một Admin hoạt 
 | `AC-05` | Gọi trực tiếp API cần xác thực khi chưa đăng nhập hoặc phiên không hợp lệ. | Bị từ chối (`401`); không tạo thay đổi dữ liệu. | `US-AUTH-02` |
 | `AC-06` | Tài khoản đã đăng nhập gọi API có quyền mà tài khoản thiếu. | Bị từ chối (`403`); không tạo thay đổi dữ liệu. | `US-AUTH-02` |
 | `AC-07` | Admin tạo tài khoản thiếu trường bắt buộc, nhập email sai định dạng, mật khẩu không đạt chuẩn hoặc trùng tên đăng nhập/email/CCCD/số điện thoại. | Không lưu tài khoản; chỉ rõ trường cần sửa. Email hợp lệ ngoài `@gmail.com` không bị từ chối vì domain. | `US-ACC-01`, `US-ACC-03`, `US-PWD-05` |
-| `AC-08` | Người dùng không có quyền gọi API tạo/reset tài khoản; Admin thực hiện cùng thao tác hợp lệ với tài khoản thường. | Yêu cầu thiếu quyền bị từ chối; tạo/reset của Admin thành công và có audit. | `US-ACC-02`, `US-AUTH-02`, `US-AUDIT-01` |
+| `AC-08` | Người dùng không có quyền gọi API tạo/reset/khóa/mở khóa tài khoản; Admin thực hiện cùng thao tác hợp lệ với tài khoản thường. | Yêu cầu thiếu quyền bị từ chối; các thao tác của Admin thành công và có audit. | `US-ACC-02`, `US-AUTH-02`, `US-AUDIT-01` |
 | `AC-09` | Người dùng đã đăng nhập đổi mật khẩu với mật khẩu hiện tại đúng; sau đó thử phiên cũ, mật khẩu cũ và mới. | Mọi phiên cũ bị từ chối; mật khẩu mới dùng được, mật khẩu cũ không dùng được; không lộ mật khẩu trong dữ liệu trả về hoặc audit. | `US-PWD-01`, `US-PWD-02` |
 | `AC-10` | Admin tự đặt và bàn giao mật khẩu tạm khi reset tài khoản thường; người dùng thử phiên cũ và đăng nhập bằng thông tin mới. | Mật khẩu tạm đạt chuẩn; mọi phiên cũ bị từ chối; thông tin cũ không còn xác thực được; lần đăng nhập bằng mật khẩu tạm chỉ vào luồng đổi mật khẩu; không phát sinh email khôi phục tự động. | `US-PWD-01`–`US-PWD-05` |
-| `AC-11` | Admin khóa tài khoản thường đang có phiên; người dùng gửi request tiếp theo, rồi Admin mở khóa và người dùng đăng nhập lại. | Sau khi khóa, request bị từ chối ngay; sau khi mở khóa, đăng nhập mới bằng thông tin hợp lệ thành công nhưng phiên cũ không được khôi phục; cả hai thao tác có audit. | `US-ACC-02`, `US-PERM-01`, `US-AUDIT-01` |
+| `AC-11` | Admin nhập lý do và khóa tài khoản thường đang có phiên; người dùng gửi request tiếp theo, rồi Admin mở khóa và người dùng đăng nhập lại. | Sau khi khóa, request bị từ chối ngay; sau khi mở khóa, đăng nhập mới bằng thông tin hợp lệ thành công nhưng phiên cũ không được khôi phục; cả hai thao tác có audit, bản ghi khóa có lý do. | `US-ACC-02`, `US-PERM-01`, `US-AUDIT-01` |
 | `AC-12` | Admin xem, tạo và sửa vai trò; người thiếu quyền thực hiện các thao tác tương tự. | Admin thấy thông tin vai trò đã lưu; người thiếu quyền bị từ chối. Thay đổi được ghi audit. | `US-ROLE-01`, `US-AUDIT-01` |
 | `AC-13` | Gán hai vai trò không phải `ADMIN` có quyền khác nhau cho cùng tài khoản thường, sau đó gỡ một vai trò. | Trước khi gỡ tài khoản có hợp các quyền được gán; request tiếp theo sau khi gỡ không còn quyền chỉ đến từ vai trò đã gỡ. | `US-ROLE-01`, `US-ROLE-02`, `US-PERM-01` |
 | `AC-14` | Admin cấp rồi thu hồi một quyền của vai trò khi người giữ vai trò đang đăng nhập. | Request kế tiếp của người đó được phép sau khi cấp và bị từ chối sau khi thu hồi; không cần chờ phiên hết hạn. | `US-PERM-01` |
