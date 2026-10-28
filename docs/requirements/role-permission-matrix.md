@@ -1,0 +1,193 @@
+# Ma trận Vai trò và Quyền hạn (T02)
+
+- **Mã công việc:** T02
+- **Tên công việc:** Lập ma trận vai trò và quyền
+- **Thuộc US:** US-20 — Quản lý người dùng và phân quyền
+- **Sprint:** Sprint 1 (27/10/2026 – 28/10/2026)
+- **Người thực hiện chính:** TV2 (Quy)
+- **Người phối hợp / Rà soát:** TV1 (Cường)
+- **Tài liệu căn cứ:**
+  - `docs/requirements/QTKD_DATH.pdf` (Đề bài tổng thể hệ thống QTKD logistics, mục 2, 4, quy tắc CTR, PRC, PAY, APR-01)
+  - `docs/requirements/QTKD_DATH.xlsm` (Kế hoạch phân công Sprint 1, 2, 3)
+  - `docs/requirements/us-scope.md` (Phạm vi nghiệp vụ T01.1 đã chốt, ghi chú WS2)
+  - `docs/requirements/use-cases.md` (Đặc tả chi tiết 12 Use Case của US-20 ở task T01.2)
+
+---
+
+> ### Mục tiêu của tài liệu:
+> 1. Thiết lập bảng danh mục quyền chức năng chuẩn hóa và phân bổ quyền cho **6 vai trò nền tảng** trong doanh nghiệp logistics.
+> 2. Định nghĩa quy tắc **tổng hợp quyền khi một tài khoản có nhiều vai trò** và cơ chế **hiệu lực tức thì**.
+> 3. Làm rõ ranh giới cốt lõi giữa **Quyền chức năng (Functional Permission)** của US-20 và **Quyền theo ngữ cảnh quy trình (Contextual Workflow Authorization - APR-01, WS2)**.
+
+---
+
+# PHẦN 1: DANH MỤC QUYỀN CHỨC NĂNG CHUẨN HÓA (PERMISSION DICTIONARY)
+
+Tất cả các quyền chức năng trong hệ thống được chuẩn hóa theo quy ước quốc tế `MODULE_ACTION` (phù hợp với cơ chế Claims-based Authorization trong ASP.NET Core và bảng `Permissions` trong PostgreSQL):
+
+### 1.1. Nhóm quyền Phân hệ Quản lý người dùng và Phân quyền (US-20)
+*(Nhóm quyền thuộc phạm vi phát triển trực tiếp của US-20)*
+
+| Mã quyền (Permission Code) | Tên quyền chức năng | Mô tả chi tiết |
+| :--- | :--- | :--- |
+| `AUTH_CHANGE_PASSWORD` | Đổi mật khẩu cá nhân | Cho phép người dùng đang đăng nhập tự đổi mật khẩu của chính mình. |
+| `USER_VIEW` | Xem danh sách người dùng | Xem danh sách phân trang, tìm kiếm, lọc và xem thông tin cơ bản của tài khoản người dùng nội bộ. |
+| `USER_CREATE` | Thêm mới tài khoản | Tạo tài khoản người dùng mới với đầy đủ thông tin định danh (CCCD 12 số, SĐT 10 số, email hợp lệ B2B, username, mật khẩu khởi tạo). |
+| `USER_UPDATE` | Chỉnh sửa tài khoản | Cập nhật thông tin nhân thân (họ tên, SĐT, email); bảo vệ tính bất biến của username và CCCD. |
+| `USER_LOCK` | Khóa / Mở khóa tài khoản | Khóa tài khoản kèm lý do (ngắt phiên/thu hồi token tức thì) hoặc mở khóa cho phép đăng nhập lại. |
+| `USER_RESET_PASSWORD` | Đặt lại mật khẩu | Quản trị viên cấp lại mật khẩu tạm thời cho người dùng khi bị kẹt/quên mật khẩu, gắn cờ bắt buộc đổi mật khẩu ở lần đăng nhập tiếp theo. |
+| `ROLE_VIEW` | Xem danh mục vai trò | Xem danh sách vai trò hệ thống và các quyền chức năng thuộc về từng vai trò. |
+| `ROLE_MANAGE` | Tạo / Sửa vai trò tùy biến | Tạo mới hoặc cập nhật thông tin vai trò tùy biến (không cho phép sửa mã định danh của 6 vai trò gốc). |
+| `ROLE_ASSIGN` | Gán vai trò cho người dùng | Gán hoặc thu hồi vai trò của tài khoản người dùng (cho phép gán nhiều vai trò, hiệu lực tức thì). |
+| `PERM_ASSIGN` | Cấu hình quyền cho vai trò | Cấp thêm hoặc thu hồi bớt danh mục quyền chức năng của một vai trò (hiệu lực tức thì toàn hệ thống). |
+| `AUDIT_VIEW` | Xem nhật ký kiểm toán | Tra cứu, tìm kiếm, lọc lịch sử biến động và xem so sánh dữ liệu Before/After (Append-Only). |
+
+---
+
+### 1.2. Nhóm quyền Nghiệp vụ Logistics tổng thể (Tham chiếu đề bài & Ghi chú WS2)
+*(Danh mục quyền tham chiếu đóng vai trò dữ liệu mẫu/seed data để Quản trị viên phân quyền cho các phòng ban nghiệp vụ; việc xử lý dữ liệu chi tiết do các phân hệ tương ứng thực hiện khi triển khai)*
+
+| Mã quyền (Permission Code) | Phân hệ nghiệp vụ | Mô tả thao tác nghiệp vụ | Căn cứ đề bài / Ghi chú WS2 |
+| :--- | :--- | :--- | :--- |
+| **Quản lý Khách hàng** | | | |
+| `CUSTOMER_VIEW` | Khách hàng | Tra cứu, xem danh sách và hồ sơ khách hàng. | Mục 4.1: Tra cứu hợp đồng, bảng giá, BTT theo khách hàng. |
+| `CUSTOMER_MANAGE` | Khách hàng | Tạo mới, cập nhật thông tin và tạm ngưng khách hàng. | Mục 4.1: Nghiệp vụ phòng Kinh doanh. |
+| **Quản lý Hợp đồng & Phụ lục** | | | |
+| `CONTRACT_VIEW` | Hợp đồng | Xem danh sách, chi tiết hợp đồng, phụ lục và tiến độ phê duyệt. | Mục 4.2. |
+| `CONTRACT_CREATE` | Hợp đồng | Tạo mới hồ sơ hợp đồng dịch vụ logistics. | Mục 4.2: Nghiệp vụ phòng Kinh doanh. |
+| `CONTRACT_UPDATE` | Hợp đồng | Chỉnh sửa hợp đồng khi còn ở trạng thái `Draft` hoặc `Revision Requested`. | Quy tắc CTR-01. |
+| `CONTRACT_SUBMIT` | Hợp đồng | Gửi hồ sơ hợp đồng vào quy trình phê duyệt rà soát. | Quy tắc CTR-02, CTR-03. |
+| `ANNEX_CREATE` | Hợp đồng | Tạo phụ lục gắn với hợp đồng đã Active khi đổi điều khoản/đơn giá. | Mục 4.3 & Quy tắc CTR-07. |
+| `CONTRACT_CANCEL` | Hợp đồng | Chuyển trạng thái hợp đồng thành Cancelled hoặc Expired khi không sử dụng. | Quy tắc CTR-06. |
+| **Quản lý Bảng giá** | | | |
+| `PRICELIST_VIEW` | Bảng giá | Xem danh mục, chi tiết các phiên bản bảng giá dịch vụ. | Mục 4.4. |
+| `PRICELIST_CREATE` | Bảng giá | Tạo bảng giá mới hoặc tạo phiên bản mới (Version). | Mục 4.4 & Quy tắc PRC-01, PRC-04. |
+| `PRICELIST_UPDATE` | Bảng giá | Chỉnh sửa bảng giá khi ở trạng thái Draft hoặc bị Rejected. | Quy tắc PRC-06. |
+| `PRICELIST_SUBMIT` | Bảng giá | Gửi bảng giá trình phê duyệt hiệu lực. | Mục 4.4. |
+| **Quản lý Sản lượng** | | | |
+| `VOLUME_VIEW` | Sản lượng | Xem bảng ghi nhận sản lượng thực tế (container, tấn, chuyến, lưu kho). | Mục 4.5. |
+| `VOLUME_INPUT` | Sản lượng | Nhập số liệu và điều chỉnh sản lượng trước khi khóa kỳ. | Mục 4.5: Nghiệp vụ phòng Khai thác. |
+| `VOLUME_LOCK` | Sản lượng | Khóa kỳ sản lượng; sau khi khóa không được sửa nếu không có quyền đặc biệt. | Mục 4.5: Quyền kiểm soát kỳ sản lượng. |
+| `VOLUME_CONFIRM_SUBMIT` | Sản lượng | Đối soát sản lượng thực tế và gửi duyệt kết quả đối soát. | **Theo WS2:** Bộ phận Khai thác thực hiện gửi duyệt đối soát. |
+| **Quản lý Bảng thanh toán (BTT)** | | | |
+| `PAYMENT_VIEW` | Bảng thanh toán | Xem danh sách BTT, chi tiết dịch vụ, đơn giá, thuế và tổng tiền. | Mục 4.6. |
+| `PAYMENT_CREATE` | Bảng thanh toán | Lập BTT từ Hợp đồng đến kỳ, Bảng giá hiệu lực và Sản lượng đã chốt. | **Theo WS2:** Chỉ người phụ trách hợp đồng mới được tạo BTT. |
+| `PAYMENT_UPDATE` | Bảng thanh toán | Chỉnh sửa, đối chiếu có kiểm soát các dòng chi phí trước khi trình duyệt. | Mục 4.6. |
+| `PAYMENT_SUBMIT` | Bảng thanh toán | Gửi bảng thanh toán trình phê duyệt nội bộ. | Quy tắc PAY-04. |
+| `PAYMENT_ADJUST` | Bảng thanh toán | Lập hồ sơ điều chỉnh đối với BTT đã duyệt/đã ký khi phát hiện sai sót. | Mục 4.6 & Quy tắc PAY-05. |
+| **Phê duyệt & Ký điện tử** | | | |
+| `APPROVAL_ACTION` | Phê duyệt chung | Thực hiện thao tác Duyệt (Approve), Từ chối (Reject), Yêu cầu sửa (Revise). | Mục 4.7 & Quy tắc APR-01 (gắn với Assignee bước duyệt). |
+| `ESIGN_REQUEST` | Ký điện tử | Gửi hồ sơ BTT/Hợp đồng đã Approved nội bộ sang dịch vụ ký điện tử. | Mục 4.8 & Quy tắc PAY-06. |
+| **Thông báo & Cấu hình** | | | |
+| `NOTIFICATION_VIEW` | Thông báo | Xem danh sách thông báo và đánh dấu đã đọc. | Mục 4.9. |
+| `WORKFLOW_CONFIG` | Cấu hình hệ thống | Cấu hình quy trình phê duyệt và định nghĩa loại hồ sơ. | Mục 2: Nghiệp vụ Quản trị hệ thống. |
+
+---
+
+# PHẦN 2: BẢNG MA TRẬN VAI TRÒ VS QUYỀN HẠN (ROLE-PERMISSION MATRIX)
+
+### 2.1. Danh mục 6 Vai trò Nền tảng (Core Roles)
+1. **`ADMIN` (Quản trị hệ thống):** Quản lý toàn diện tài khoản, vai trò, phân quyền, cấu hình quy trình và nhật ký hệ thống.
+2. **`SALES` (Phòng Kinh doanh):** Quản lý khách hàng, khởi tạo hợp đồng, phụ lục, đề xuất bảng giá và theo dõi ký kết.
+3. **`OPERATIONS` (Phòng Khai thác):** Ghi nhận sản lượng thực tế, kiểm tra vận hành, khóa kỳ, đối soát và gửi duyệt đối soát sản lượng.
+4. **`ACCOUNTING` (Phòng Kế toán):** Kiểm tra hồ sơ thanh toán, lập/chỉnh sửa/điều chỉnh BTT, gửi duyệt BTT và theo dõi ký kết thanh toán.
+5. **`LEGAL` (Phòng Pháp chế):** Rà soát pháp lý hợp đồng, phụ lục, tham gia các bước phê duyệt chuyên môn.
+6. **`BOD` (Ban Giám đốc):** Phê duyệt cấp cao đối với hợp đồng, bảng giá, bảng thanh toán và các hồ sơ quan trọng.
+
+---
+
+### 2.2. Bảng Ma trận Phân quyền Chi tiết
+
+*Ký hiệu:*
+- `✔` : Có quyền chức năng.
+- `-` : Không có quyền (Hệ thống chặn `403 Forbidden`).
+- `(*)` : Có quyền chức năng nhưng khi thực thi bắt buộc thỏa mãn thêm **Điều kiện ngữ cảnh Workflow / Người phụ trách**.
+
+| Nhóm chức năng | Mã quyền chức năng (Permission Code) | `ADMIN` (Quản trị) | `SALES` (Kinh doanh) | `OPERATIONS` (Khai thác) | `ACCOUNTING` (Kế toán) | `LEGAL` (Pháp chế) | `BOD` (Ban Giám đốc) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Xác thực cá nhân** | `AUTH_CHANGE_PASSWORD` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
+| **Quản lý tài khoản (US-20)** | `USER_VIEW` | ✔ | - | - | - | - | - |
+| | `USER_CREATE` | ✔ | - | - | - | - | - |
+| | `USER_UPDATE` | ✔ | - | - | - | - | - |
+| | `USER_LOCK` | ✔ | - | - | - | - | - |
+| | `USER_RESET_PASSWORD` | ✔ | - | - | - | - | - |
+| **Quản lý vai trò & quyền (US-20)** | `ROLE_VIEW` | ✔ | - | - | - | - | - |
+| | `ROLE_MANAGE` | ✔ | - | - | - | - | - |
+| | `ROLE_ASSIGN` | ✔ | - | - | - | - | - |
+| | `PERM_ASSIGN` | ✔ | - | - | - | - | - |
+| **Nhật ký kiểm toán (US-20)** | `AUDIT_VIEW` | ✔ | - | - | - | - | - |
+| **Cấu hình hệ thống** | `WORKFLOW_CONFIG` | ✔ | - | - | - | - | - |
+| **Thông báo** | `NOTIFICATION_VIEW` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
+| **Quản lý Khách hàng** | `CUSTOMER_VIEW` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
+| | `CUSTOMER_MANAGE` | - | ✔ `(*)` | - | - | - | - |
+| **Quản lý Hợp đồng & Phụ lục** | `CONTRACT_VIEW` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
+| | `CONTRACT_CREATE` | - | ✔ | - | - | - | - |
+| | `CONTRACT_UPDATE` | - | ✔ `(*)` | - | - | - | - |
+| | `CONTRACT_SUBMIT` | - | ✔ `(*)` | - | - | - | - |
+| | `ANNEX_CREATE` | - | ✔ `(*)` | - | - | - | - |
+| | `CONTRACT_CANCEL` | - | ✔ `(*)` | - | - | - | - |
+| **Quản lý Bảng giá** | `PRICELIST_VIEW` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
+| | `PRICELIST_CREATE` | - | ✔ | - | - | - | - |
+| | `PRICELIST_UPDATE` | - | ✔ `(*)` | - | - | - | - |
+| | `PRICELIST_SUBMIT` | - | ✔ `(*)` | - | - | - | - |
+| **Quản lý Sản lượng** | `VOLUME_VIEW` | ✔ | ✔ | ✔ | ✔ | - | ✔ |
+| | `VOLUME_INPUT` | - | - | ✔ `(*)` | - | - | - |
+| | `VOLUME_LOCK` | - | - | ✔ `(*)` | - | - | - |
+| | `VOLUME_CONFIRM_SUBMIT` | - | - | ✔ `(*)` | - | - | - |
+| **Quản lý Bảng thanh toán (BTT)** | `PAYMENT_VIEW` | ✔ | ✔ | ✔ | ✔ | - | ✔ |
+| | `PAYMENT_CREATE` | - | - | - | ✔ `(*)` | - | - |
+| | `PAYMENT_UPDATE` | - | - | - | ✔ `(*)` | - | - |
+| | `PAYMENT_SUBMIT` | - | - | - | ✔ `(*)` | - | - |
+| | `PAYMENT_ADJUST` | - | - | - | ✔ `(*)` | - | - |
+| **Quy trình Phê duyệt** | `APPROVAL_ACTION` | - | ✔ `(*)` | ✔ `(*)` | ✔ `(*)` | ✔ `(*)` | ✔ `(*)` |
+| **Ký điện tử** | `ESIGN_REQUEST` | - | - | - | ✔ `(*)` | - | ✔ `(*)` |
+
+> ### 📌 Nguyên tắc Tổng hợp Quyền và Hiệu lực:
+> 1. **Tổng hợp đa vai trò (Union):** Khi một tài khoản được gán nhiều vai trò, tập quyền có hiệu lực bằng hợp (Union) của toàn bộ các quyền thuộc các vai trò được gán.
+> 2. **Phủ quyết khi bị khóa (Absolute Deny):** Khi tài khoản ở trạng thái `Locked`, toàn bộ quyền bị vô hiệu hóa ngay lập tức; phiên làm việc bị ngắt và token bị thu hồi tức thì.
+> 3. **Hiệu lực tức thì:** Khi Quản trị viên thay đổi phân quyền (User–Role hoặc Role–Permission), cache quyền của người dùng bị xóa ngay để áp dụng quyền mới ở request kế tiếp.
+
+---
+
+# PHẦN 3: RANH GIỚI CỐT LÕI: QUYỀN CHỨC NĂNG VS QUYỀN THEO NGỮ CẢNH (CONTEXTUAL AUTHORIZATION)
+
+### 3.1. Quy tắc APR-01: Phê duyệt hồ sơ (Approval Workflow)
+- **Quy tắc đề bài:** *"Chỉ người được giao ở bước hiện tại mới được approve/reject/request revision. Kiểm tra role là chưa đủ. Manager A không được duyệt hồ sơ của Manager B nếu không phải assignee của bước hiện tại."*
+- **Xử lý:**
+  - **Tầng 1 (US-20):** Kiểm tra người dùng có quyền chức năng `APPROVAL_ACTION` hay không.
+  - **Tầng 2 (Workflow Engine):** Kiểm tra xem mã định danh của người dùng có trùng với `Assignee` của bước duyệt hiện tại trên phiên hồ sơ đó hay không (`CurrentUser.Id == WorkflowStep.AssigneeId`).
+
+### 3.2. Quy tắc Bảng thanh toán BTT (Ghi chú WS2 & PAY-01..05)
+- **Quy tắc WS2:** *"Chỉ người phụ trách được tạo BTT. Quyền chức năng cần được kiểm tra cùng việc người đó có phụ trách hồ sơ tương ứng hay không."*
+- **Xử lý:**
+  - **Tầng 1 (US-20):** Kiểm tra quyền `PAYMENT_CREATE`, `PAYMENT_UPDATE`, `PAYMENT_SUBMIT`, `PAYMENT_ADJUST` (thuộc vai trò Kế toán).
+  - **Tầng 2 (Payment Service):** Kiểm tra người dùng có phải là nhân sự được phân công phụ trách hồ sơ hợp đồng tương ứng hay không (`CurrentUser.Id == Contract.PersonInChargeId`) và kiểm tra điều kiện trạng thái BTT (chưa duyệt, chưa khóa kỳ).
+
+### 3.3. Quy tắc Hợp đồng & Phụ lục (CTR-01, CTR-02, CTR-06, CTR-07)
+- **Quy tắc đề bài:** Chỉ được sửa hợp đồng ở trạng thái `Draft` hoặc `Revision Requested` (CTR-01); chỉ submit khi hợp đồng đủ điều kiện (CTR-02); chỉ tạo phụ lục khi hợp đồng đã `Active` (CTR-07).
+- **Xử lý:**
+  - **Tầng 1 (US-20):** Kiểm tra quyền `CONTRACT_UPDATE`, `CONTRACT_SUBMIT`, `ANNEX_CREATE`, `CONTRACT_CANCEL` (thuộc vai trò Kinh doanh).
+  - **Tầng 2 (Contract Service):** Kiểm tra người thực hiện là chuyên viên Kinh doanh phụ trách khách hàng/hợp đồng đó (`CurrentUser.Id == Contract.CreatedBy / PersonInChargeId`) VÀ hợp đồng đang ở đúng trạng thái cho phép thao tác.
+
+### 3.4. Quy tắc Bảng giá (PRC-01..06)
+- **Quy tắc đề bài:** Bảng giá đã dùng sinh BTT không được sửa trực tiếp mà phải tạo version mới (PRC-05); bảng giá Rejected có thể sửa và submit lại (PRC-06).
+- **Xử lý:**
+  - **Tầng 1 (US-20):** Kiểm tra quyền `PRICELIST_UPDATE`, `PRICELIST_SUBMIT`.
+  - **Tầng 2 (Pricing Service):** Kiểm tra người thực hiện là nhân sự Kinh doanh phụ trách bảng giá đó VÀ bảng giá đang ở trạng thái `Draft` hoặc `Rejected`.
+
+### 3.5. Quy tắc Sản lượng thực hiện (Mục 4.5 & Ghi chú WS2)
+- **Quy tắc đề bài & WS2:** Khai thác ghi nhận sản lượng; chỉ được sửa trước khi khóa kỳ; bộ phận Khai thác thực hiện gửi duyệt đối soát.
+- **Xử lý:**
+  - **Tầng 1 (US-20):** Kiểm tra quyền `VOLUME_INPUT`, `VOLUME_LOCK`, `VOLUME_CONFIRM_SUBMIT` (thuộc vai trò Khai thác).
+  - **Tầng 2 (Operations Service):** 
+    - Với `VOLUME_INPUT`: Kiểm tra kỳ sản lượng chưa bị khóa (`Period.IsLocked == false`).
+    - Với `VOLUME_LOCK`: Kiểm tra người thực hiện là Quản lý/Trưởng bộ phận Khai thác phụ trách kỳ đó.
+    - Với `VOLUME_CONFIRM_SUBMIT`: Kiểm tra người thực hiện là nhân sự Khai thác được phân công đối soát kỳ sản lượng đó.
+
+### 3.6. Quy tắc Ký điện tử (PAY-06)
+- **Quy tắc đề bài:** Hồ sơ chỉ được gửi ký điện tử sau khi đã được phê duyệt nội bộ (`Approved`).
+- **Xử lý:**
+  - **Tầng 1 (US-20):** Kiểm tra quyền `ESIGN_REQUEST` (Kế toán hoặc Ban Giám đốc).
+  - **Tầng 2 (E-Sign Service):** Kiểm tra trạng thái hồ sơ bắt buộc là `Approved` nội bộ và người gửi ký là người phụ trách hồ sơ hoặc đại diện có thẩm quyền ký kết.
+
+---
