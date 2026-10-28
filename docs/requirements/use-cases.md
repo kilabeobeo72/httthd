@@ -11,8 +11,8 @@
   - `docs/requirements/QTKD_DATH.xlsm` (Kế hoạch nhóm và phân công task)
   - `docs/requirements/us-scope.md` (Phạm vi nghiệp vụ T01.1 đã chốt)
   - Các quyết định Sprint 1: Nới lỏng định dạng email (hỗ trợ email domain công ty và gmail), Bổ sung Đổi/Đặt lại mật khẩu.
-  - Quyết định T01.3: Admin ban đầu được đưa trực tiếp vào DB; US không quản lý các tài khoản Admin khác; đổi/reset mật khẩu thu hồi mọi phiên cũ.
-  - Điểm T01.3 còn mở: có luôn bắt buộc đổi mật khẩu sau tạo/reset tài khoản thường hay không.
+  - Quyết định T01.3: Admin ban đầu được đưa trực tiếp vào DB; US không quản lý các tài khoản Admin khác; đổi/reset mật khẩu thu hồi mọi phiên cũ; tài khoản thường mới cấp bắt buộc đổi mật khẩu ở lần đăng nhập đầu tiên; quyền đa vai trò là hợp các quyền.
+  - Điểm T01.3 còn mở: có bắt buộc đổi mật khẩu sau Admin reset tài khoản thường hay không.
 
 ---
 
@@ -210,7 +210,7 @@ Hệ thống được tổ chức thành **4 nhóm chức năng** tinh gọn, kh
    - Địa chỉ Email `*`
    - Mật khẩu khởi tạo `*`
    - Chọn vai trò ban đầu, không gồm `ADMIN` (danh sách checkbox)
-   - Hiển thị chính sách đổi mật khẩu lần đầu theo BR-ACC-05 (đang đề xuất bắt buộc, chờ T01.3 chốt).
+   - Thông báo bắt buộc đổi mật khẩu ở lần đăng nhập đầu tiên theo BR-ACC-05.
 3. Quản trị viên nhập đầy đủ dữ liệu và nhấn "Lưu".
 4. Hệ thống kiểm tra định dạng dữ liệu (Validation Rules):
    - CCCD: Đúng 12 ký tự số.
@@ -220,7 +220,7 @@ Hệ thống được tổ chức thành **4 nhóm chức năng** tinh gọn, kh
    - Mật khẩu khởi tạo: Thỏa cùng chính sách độ mạnh với mật khẩu người dùng tự đặt ở UC-03.
 5. Hệ thống kiểm tra tính duy nhất trên toàn hệ thống: Tên đăng nhập, CCCD, Email, Số điện thoại chưa từng tồn tại trên CSDL.
 6. Hệ thống thực hiện băm mật khẩu khởi tạo bằng thuật toán an toàn (Bcrypt/Argon2/PBKDF2).
-7. Hệ thống lưu tài khoản vào CSDL với trạng thái `Active`, gắn cờ `require_password_change` theo chính sách được chốt ở T01.3, gán vai trò được chọn.
+7. Hệ thống lưu tài khoản vào CSDL với trạng thái `Active`, gắn cờ `require_password_change = true`, gán vai trò được chọn.
 8. Hệ thống tự động ghi nhật ký kiểm toán hành động `USER_CREATE`.
 9. Hệ thống đóng modal, thông báo thành công và cập nhật lại bảng danh sách ở UC-04.
 
@@ -487,7 +487,7 @@ Hệ thống được tổ chức thành **4 nhóm chức năng** tinh gọn, kh
 | **BR-ACC-02** | **Tính duy nhất tuyệt đối** | Tên đăng nhập, CCCD (12 chữ số), Số điện thoại (10 chữ số) và Email là duy nhất trên toàn hệ thống; không được trùng lặp giữa hai tài khoản bất kỳ. |
 | **BR-ACC-03** | **Định dạng Email linh hoạt (B2B)** | Chấp nhận mọi địa chỉ email hợp lệ theo chuẩn RFC 5322 (bao gồm cả email domain doanh nghiệp như `@abclogistics.vn` và `@gmail.com` khi demo/kiểm thử). |
 | **BR-ACC-04** | **Bảo mật mật khẩu** | Mật khẩu không bao giờ được lưu trữ dưới dạng văn bản rõ; bắt buộc băm bằng thuật toán bảo mật cao có muối (Salted Hash: Bcrypt / Argon2 / PBKDF2). |
-| **BR-ACC-05** | **Đổi mật khẩu sau cấp mới/reset (đề xuất)** | Đề xuất đặt `require_password_change = true` khi tạo hoặc Admin reset tài khoản thường, để người dùng đổi mật khẩu ở lần đăng nhập tiếp theo. T01.3 chưa chốt việc bắt buộc này; UC-01 chỉ áp dụng luồng đổi mật khẩu bắt buộc khi cờ thực tế là `true`. |
+| **BR-ACC-05** | **Đổi mật khẩu sau cấp mới/reset** | Tài khoản thường mới tạo luôn mang `require_password_change = true` và phải đổi mật khẩu ở lần đăng nhập đầu tiên. Sau Admin reset, việc bắt buộc đổi mật khẩu vẫn chờ T01.3 chốt; UC-01 chỉ áp dụng luồng này khi cờ thực tế là `true`. |
 | **BR-ACC-06** | **Admin ban đầu** | Tài khoản Admin ban đầu được đưa trực tiếp vào DB với mật khẩu băm. US không tạo, sửa, khóa, reset mật khẩu hoặc gán/gỡ vai trò `ADMIN` cho tài khoản Admin; Admin được tự đổi mật khẩu. Thay đổi quyền theo vai trò không được làm mất toàn bộ khả năng quản trị của Admin ban đầu. |
 | **BR-PERM-01** | **Tổng hợp quyền đa vai trò (Union)** | Một tài khoản có thể có nhiều vai trò. Danh sách quyền có hiệu lực bằng hợp (Union) của tất cả quyền thuộc các vai trò được gán. |
 | **BR-PERM-02** | **Hiệu lực phân quyền tức thì** | Mọi thay đổi về Khóa tài khoản, Gán/gỡ vai trò hoặc Cấp/thu hồi quyền phải có hiệu lực ngay lập tức đối với các request tiếp theo, không đợi phiên đăng nhập tự hết hạn. |
