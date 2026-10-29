@@ -57,8 +57,6 @@ Hệ thống được tổ chức thành **4 nhóm chức năng**. Kế hoạch 
 | | **UC-14** | **Cập nhật vai trò** | Quản trị hệ thống | Độc lập | Sửa thông tin vai trò; không thay đổi mã định danh của vai trò. |
 | **Nhóm 4: Nhật ký kiểm toán** | **UC-12** | **Tra cứu nhật ký thay đổi tài khoản và phân quyền** | Quản trị hệ thống | Độc lập | Xem lịch sử biến động, lọc theo thời gian/hành động, xem dữ liệu trước/sau (Before/After) dạng bất biến (Append-Only). |
 
-Mã `UC-06` được giữ trống sau khi loại thao tác sửa thông tin tài khoản khỏi phạm vi; không tái sử dụng để tránh làm sai tham chiếu trong các bản sơ đồ đã phác thảo.
-
 ---
 
 # PHẦN 2: ĐẶC TẢ CHI TIẾT TỪNG USE CASE LẺ
