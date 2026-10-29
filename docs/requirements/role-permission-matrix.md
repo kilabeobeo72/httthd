@@ -36,7 +36,7 @@ Các mã quyền chức năng được đặt theo quy ước `MODULE_ACTION`. C
 | `USER_RESET_PASSWORD` | Đặt lại mật khẩu | Quản trị viên cấp lại mật khẩu tạm thời cho tài khoản thường khi bị kẹt/quên mật khẩu; người dùng bắt buộc đổi mật khẩu ở lần đăng nhập tiếp theo. |
 | `USER_LOCK` | Khóa / Mở khóa tài khoản | Khóa tài khoản thường với lý do, vô hiệu hóa mọi phiên ngay; mở khóa cho phép đăng nhập mới nhưng không khôi phục phiên cũ. Không áp dụng cho tài khoản Admin. |
 | `ROLE_VIEW` | Xem danh mục vai trò | Xem danh sách vai trò hệ thống và các quyền chức năng thuộc về từng vai trò. |
-| `ROLE_MANAGE` | Tạo / Sửa vai trò tùy biến | Tạo mới hoặc cập nhật thông tin vai trò tùy biến (không cho phép sửa mã định danh của 6 vai trò gốc). |
+| `ROLE_MANAGE` | Tạo / Sửa vai trò | Tạo vai trò tùy biến; cập nhật tên và mô tả của vai trò gốc hoặc tùy biến. Mã định danh của vai trò không được thay đổi. |
 | `ROLE_ASSIGN` | Gán vai trò cho người dùng | Gán hoặc thu hồi vai trò không phải `ADMIN` của tài khoản thường (cho phép gán nhiều vai trò, hiệu lực tức thì). |
 | `PERM_ASSIGN` | Cấu hình quyền cho vai trò | Cấp thêm hoặc thu hồi bớt danh mục quyền chức năng của một vai trò (hiệu lực tức thì toàn hệ thống). |
 | `AUDIT_VIEW` | Xem nhật ký kiểm toán | Tra cứu, tìm kiếm, lọc lịch sử biến động và xem so sánh dữ liệu Before/After (Append-Only). |
@@ -184,7 +184,7 @@ Các ô quyền thao tác của phân hệ logistics là **đề xuất phân b�
 - **Quy tắc đề bài & WS2:** Khai thác ghi nhận sản lượng; chỉ được sửa trước khi khóa kỳ; bộ phận Khai thác thực hiện gửi duyệt đối soát.
 - **Xử lý:**
   - **Tầng 1 (US):** Kiểm tra quyền `VOLUME_INPUT`, `VOLUME_LOCK`, `VOLUME_CONFIRM_SUBMIT` (thuộc vai trò Khai thác).
-  - **Tầng 2 (Operations Service):** 
+  - **Tầng 2 (Operations Service):**
     - Với `VOLUME_INPUT`: Kiểm tra kỳ sản lượng chưa bị khóa (`Period.IsLocked == false`).
     - Với `VOLUME_LOCK`: Kiểm tra người thực hiện là Quản lý/Trưởng bộ phận Khai thác phụ trách kỳ đó.
     - Với `VOLUME_CONFIRM_SUBMIT`: Kiểm tra người thực hiện là nhân sự Khai thác được phân công đối soát kỳ sản lượng đó.
@@ -196,3 +196,18 @@ Các ô quyền thao tác của phân hệ logistics là **đề xuất phân b�
   - **Tầng 2 (E-Sign Service):** Kiểm tra trạng thái hồ sơ bắt buộc là `Approved` nội bộ và người gửi ký là người phụ trách hồ sơ hoặc đại diện có thẩm quyền ký kết.
 
 ---
+
+# PHẦN 4: TÌNH HUỐNG CẦN KIỂM TRA THEO MA TRẬN
+
+Các tình huống thuộc US dưới đây dẫn chiếu tiêu chí nghiệm thu trong `us-rules-acceptance.md`. Tình huống liên quan hồ sơ logistics là điều kiện tích hợp để phân hệ sở hữu hồ sơ kiểm tra, không phải kết quả triển khai của US.
+
+| Tình huống | Quyền và điều kiện cần kiểm tra | Kết quả mong đợi | Đối chiếu |
+| :--- | :--- | :--- | :--- |
+| Chưa đăng nhập hoặc đã đăng nhập nhưng thiếu quyền | API yêu cầu xác thực; các quyền `USER_*`, `ROLE_*`, `PERM_ASSIGN`, `AUDIT_VIEW` chỉ được dùng khi tài khoản có quyền tương ứng | Chưa đăng nhập bị từ chối `401`; thiếu quyền bị từ chối `403`; dữ liệu không đổi | `AC-05`, `AC-06`, `AC-08`, `AC-12` |
+| Đổi mật khẩu khi chưa được gán vai trò | Tài khoản đã xác thực có khả năng nền `AUTH_CHANGE_PASSWORD`, kể cả phiên bắt buộc đổi mật khẩu | Được vào luồng đổi mật khẩu của chính mình; chưa được dùng chức năng khác khi còn cờ bắt buộc đổi | `UC-03`, `AC-19` |
+| Tài khoản bị khóa khi còn phiên | Trạng thái `Locked` phủ quyết toàn bộ quyền, kể cả quyền đến từ nhiều vai trò | Request tiếp theo bị từ chối; mở khóa không khôi phục phiên cũ | `AC-04`, `AC-11` |
+| Gán hai vai trò rồi gỡ một vai trò | Hợp quyền của các vai trò hiện hành; thu hồi quyền chỉ do vai trò bị gỡ cấp | Quyền được hợp nhất trước khi gỡ và mất hiệu lực ở request tiếp theo sau khi gỡ | `AC-13` |
+| Cấp rồi thu hồi quyền của một vai trò | Quyền hiện hành thay đổi khi phiên vẫn hoạt động | Request tiếp theo phản ánh ngay quyền mới, không đợi đăng nhập lại | `AC-14` |
+| Thao tác với tài khoản Admin hoặc vai trò `ADMIN` qua US | `USER_CREATE`, `USER_RESET_PASSWORD`, `USER_LOCK`, `ROLE_ASSIGN` còn phải kiểm tra đối tượng đích | Từ chối tạo/quản lý tài khoản Admin khác và gán/gỡ vai trò `ADMIN` qua US | `AC-18` |
+| Sửa thông tin vai trò gốc | `ROLE_MANAGE` cho phép sửa tên, mô tả; mã định danh bất biến | Lưu tên/mô tả mới, từ chối thay đổi mã vai trò | `UC-14`, `AC-12` |
+| Xem hoặc duyệt hồ sơ cụ thể | `*_VIEW` của nhân sự nghiệp vụ cần điều kiện phụ trách/được giao; `APPROVAL_ACTION` cần đúng assignee bước hiện tại | Không thấy hồ sơ ngoài phạm vi; người không được giao bước hiện tại không thể duyệt dù có quyền chức năng | `AC-15`, `AC-20`, `APR-01` |
