@@ -1,0 +1,31 @@
+@startuml
+title T03.1 - Nhóm 3: Quản lý vai trò và phân quyền
+left to right direction
+skinparam shadowing false
+
+actor "Admin" as Admin
+
+rectangle "US - Quản lý người dùng và phân quyền" {
+  usecase "UC-09\nXem danh mục\nvai trò" as ViewRoles
+  usecase "UC-10\nCấp/thu hồi quyền\ncho vai trò" as ConfigurePermissions
+  usecase "UC-11\nGán/gỡ vai trò\ncho tài khoản thường" as AssignRoles
+  usecase "UC-13\nTạo vai trò" as CreateRole
+  usecase "UC-14\nCập nhật vai trò" as UpdateRole
+}
+
+Admin --> ViewRoles
+Admin --> AssignRoles
+CreateRole ..> ViewRoles : <<extend>>\n[chọn tạo từ danh mục]
+UpdateRole ..> ViewRoles : <<extend>>\n[chọn vai trò rồi chỉnh sửa]
+ConfigurePermissions ..> ViewRoles : <<extend>>\n[chọn vai trò rồi cấu hình quyền]
+
+note bottom of AssignRoles
+  Khởi tạo từ quản lý người dùng.
+  Chỉ áp dụng cho tài khoản thường và vai trò không phải ADMIN.
+end note
+
+note bottom of ConfigurePermissions
+  Thay đổi có hiệu lực ở request tiếp theo;
+  không được làm mất quyền quản trị cuối cùng.
+end note
+@enduml

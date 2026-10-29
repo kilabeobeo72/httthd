@@ -1,0 +1,27 @@
+@startuml UC-12-audit-log
+title UC-12 - Tra cứu nhật ký thay đổi tài khoản và phân quyền
+skinparam shadowing false
+start
+:Admin mở Nhật ký kiểm toán;
+if (Yêu cầu hợp lệ?\nPhiên hợp lệ, tài khoản Active, đủ AUDIT_VIEW) then (Có)
+else (Không)
+  :Từ chối request;\n401 nếu phiên không hợp lệ, 403 nếu thiếu quyền;\nkhông hiển thị dữ liệu;
+  stop
+endif
+:Hiển thị danh sách có thời điểm, người thực hiện,\nhành động, đối tượng và tóm tắt thay đổi;
+while (Admin tiếp tục lọc nhật ký?) is (Có)
+  :Chọn khoảng thời gian, loại hành động,\nngười thực hiện hoặc đối tượng;
+  :Cập nhật danh sách theo điều kiện lọc;
+endwhile (Không)
+if (Admin chọn bản ghi xem chi tiết?) then (Có)
+  :Hiển thị ngữ cảnh, Before/After\nvà ghi chú/lý do nếu có;
+  note right
+    Đổi/reset mật khẩu chỉ hiển thị loại hành động và metadata.
+    Không ghi/trả về mật khẩu, hash hoặc token.
+    Audit chỉ đọc, không sửa hoặc xóa.
+  end note
+else (Không)
+endif
+:Đóng nhật ký kiểm toán;
+stop
+@enduml
