@@ -1,0 +1,25 @@
+@startuml
+title T03.1 - Nhóm 2: Quản lý tài khoản thường
+left to right direction
+skinparam shadowing false
+
+actor "Admin" as Admin
+
+rectangle "US - Quản lý người dùng và phân quyền" {
+  usecase "UC-04\nXem/tìm kiếm\ntài khoản" as ListUsers
+  usecase "UC-05\nTạo tài khoản\nthường" as CreateUser
+  usecase "UC-07\nKhóa/mở khóa\ntài khoản thường" as LockUser
+  usecase "UC-08\nReset mật khẩu\ntài khoản thường" as ResetPassword
+}
+
+Admin --> ListUsers
+CreateUser ..> ListUsers : <<extend>>\n[chọn tạo từ danh sách]
+LockUser ..> ListUsers : <<extend>>\n[chọn khóa/mở từ danh sách]
+ResetPassword ..> ListUsers : <<extend>>\n[chọn reset từ danh sách]
+
+note bottom of ListUsers
+  Không có thao tác sửa thông tin tài khoản;
+  API sửa tương ứng không được xử lý (AC-22).
+end note
+
+@enduml
