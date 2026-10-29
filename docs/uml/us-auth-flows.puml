@@ -79,10 +79,12 @@ if (Thiếu trường hoặc xác nhận không khớp?) then (Có)
 endif
 if (Mật khẩu hiện tại sai?) then (Có)
   :Báo mật khẩu hiện tại không đúng;
+  :Giữ nguyên mật khẩu, cờ require_password_change và mọi phiên;
   stop
 endif
 if (Mật khẩu mới trùng cũ hoặc không đạt chuẩn?) then (Có)
   :Báo mật khẩu mới không được trùng mật khẩu hiện tại\nvà phải có tối thiểu 8 ký tự, chữ hoa, chữ thường, chữ số;
+  :Giữ nguyên mật khẩu, cờ require_password_change và mọi phiên;
   stop
 endif
 :Băm và lưu mật khẩu mới;
