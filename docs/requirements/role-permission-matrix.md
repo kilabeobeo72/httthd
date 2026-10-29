@@ -199,7 +199,7 @@ Các ô quyền thao tác của phân hệ logistics là **đề xuất phân b�
 
 # PHẦN 4: TÌNH HUỐNG CẦN KIỂM TRA THEO MA TRẬN
 
-Các tình huống thuộc US dưới đây dẫn chiếu tiêu chí nghiệm thu trong `us-rules-acceptance.md`. Tình huống liên quan hồ sơ logistics là điều kiện tích hợp để phân hệ sở hữu hồ sơ kiểm tra, không phải kết quả triển khai của US.
+Các tình huống thuộc US dưới đây dẫn chiếu [tiêu chí nghiệm thu T01.3](us-rules-acceptance.md). Tình huống liên quan hồ sơ logistics là điều kiện tích hợp để phân hệ sở hữu hồ sơ kiểm tra, không phải kết quả triển khai của US.
 
 | Tình huống | Quyền và điều kiện cần kiểm tra | Kết quả mong đợi | Đối chiếu |
 | :--- | :--- | :--- | :--- |
