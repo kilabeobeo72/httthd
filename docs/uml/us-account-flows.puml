@@ -131,21 +131,26 @@ if (Đích là Admin?) then (Có)
   stop
 endif
 :Admin tự nhập mật khẩu tạm;
-if (Dưới 8 ký tự hoặc thiếu hoa/thường/số?) then (Có)
-  :Báo chuẩn mật khẩu; mật khẩu và phiên không đổi;
+:Nếu đích Locked, cảnh báo reset sẽ đồng thời mở khóa\nvà cho phép đăng nhập mới bằng mật khẩu tạm;
+if (Admin hủy xác nhận?) then (Có)
+  :Giữ nguyên mật khẩu, cờ, trạng thái, phiên và audit;
   stop
 endif
-:Băm và lưu mật khẩu tạm;
-:Bật require_password_change = true;
-:Thu hồi tất cả phiên cũ của tài khoản đích;
-:Ghi audit USER_PASSWORD_RESET không chứa bí mật;
+if (Dưới 8 ký tự hoặc thiếu hoa/thường/số?) then (Có)
+  :Báo chuẩn mật khẩu; mật khẩu, cờ,\ntrạng thái và phiên không đổi;
+  stop
+endif
+:Thực hiện reset như một kết quả trọn vẹn:\nbăm/lưu mật khẩu tạm, bật cờ đổi mật khẩu,\nchuyển đích sang Active, thu hồi mọi phiên cũ,\nghi audit trạng thái trước/sau không chứa bí mật;
+if (Không bảo đảm được toàn bộ kết quả reset?) then (Có)
+  :Không báo thành công; không để lại thay đổi từng phần\nở mật khẩu, cờ, trạng thái, phiên hoặc audit;
+  stop
+endif
 :Báo thành công để Admin bàn giao mật khẩu tạm;
 note right
   Không gửi email tự động.
-  Chưa quyết định trạng thái tài khoản đích
-  nếu đang Locked; reset không được ngầm mở khóa.
-  Phiên hạn chế chỉ sau đăng nhập thành công
-  khi tài khoản ở trạng thái Active.
+  Phiên cũ không được khôi phục sau mở khóa.
+  Người dùng đăng nhập mới bằng mật khẩu tạm,
+  chỉ được vào luồng đổi mật khẩu.
 end note
 stop
 @enduml

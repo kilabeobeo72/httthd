@@ -17,6 +17,11 @@ CreateUser ..> ListUsers : <<extend>>\n[chọn tạo từ danh sách]
 LockUser ..> ListUsers : <<extend>>\n[chọn khóa/mở từ danh sách]
 ResetPassword ..> ListUsers : <<extend>>\n[chọn reset từ danh sách]
 
+note bottom of ResetPassword
+  Reset tài khoản thường Locked đồng thời mở khóa;
+  thu hồi phiên cũ và bắt buộc đổi mật khẩu.
+end note
+
 note bottom of ListUsers
   Không có thao tác sửa thông tin tài khoản;
   API sửa tương ứng không được xử lý (AC-22).
