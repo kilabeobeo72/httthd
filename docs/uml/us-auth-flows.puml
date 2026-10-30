@@ -1,0 +1,98 @@
+@startuml UC-01-login
+title UC-01 - Đăng nhập
+skinparam shadowing false
+start
+:Khách nhập username/email và mật khẩu;
+if (Thiếu trường?) then (Có)
+  :Báo trường thiếu ở client; không gửi yêu cầu;
+  stop
+endif
+:Tìm tài khoản theo username hoặc email duy nhất;
+:Đối chiếu mật khẩu với hash đã lưu;
+if (Không tìm thấy hoặc mật khẩu sai?) then (Có)
+  :Lỗi xác thực chung; không tạo phiên;
+  stop
+endif
+if (Tài khoản Locked?) then (Có)
+  :Thông báo tài khoản bị khóa; không tạo phiên;
+  stop
+endif
+if (require_password_change?) then (Có)
+  :Cấp phiên hạn chế;
+  :Ghi nhật ký đăng nhập, không chứa mật khẩu hoặc token;
+  :Chỉ cho UC-03 đổi mật khẩu hoặc UC-02 đăng xuất;
+  :Chuyển đến màn đổi mật khẩu;
+  stop
+endif
+:Cấp phiên thường gắn định danh tài khoản;
+:Ghi nhật ký đăng nhập, không chứa mật khẩu hoặc token;
+:Chuyển vào màn hình làm việc;
+note right
+  Request tiếp theo kiểm tra trạng thái tài khoản
+  và quyền hiện hành; không cố định quyền lúc đăng nhập.
+end note
+stop
+@enduml
+
+@startuml UC-02-logout
+title UC-02 - Đăng xuất
+skinparam shadowing false
+start
+:Người dùng có phiên thường hoặc hạn chế chọn đăng xuất;
+if (Phiên không hợp lệ?) then (Có)
+  :API được bảo vệ trả 401;
+  stop
+endif
+:Hiển thị xác nhận;
+if (Hủy?) then (Có)
+  :Giữ nguyên phiên;
+  stop
+endif
+:Thu hồi phiên hiện tại ở server;
+:Client xóa dữ liệu phiên;
+:Chuyển về màn đăng nhập;
+note right: Request dùng phiên cũ bị từ chối 401.
+stop
+@enduml
+
+@startuml UC-03-change-password
+title UC-03 - Tự đổi mật khẩu
+skinparam shadowing false
+start
+:Người dùng có phiên thường hoặc hạn chế mở form đổi mật khẩu;
+if (Phiên không hợp lệ hoặc đã bị thu hồi?) then (Có)
+  :Từ chối request; không đổi mật khẩu, cờ hay phiên;
+  stop
+endif
+if (Tài khoản đang Locked?) then (Có)
+  :Từ chối request theo trạng thái hiện hành;
+  :Không đổi mật khẩu, cờ hay phiên;
+  stop
+endif
+note right
+  AUTH_CHANGE_PASSWORD là khả năng nền
+  của tài khoản đã xác thực, kể cả chưa có vai trò.
+  Phiên hạn chế được phép đổi; tài khoản Locked bị chặn.
+end note
+:Nhập mật khẩu hiện tại, mật khẩu mới và xác nhận;
+if (Thiếu trường hoặc xác nhận không khớp?) then (Có)
+  :Báo trường cần sửa; không đổi mật khẩu/phiên;
+  stop
+endif
+if (Mật khẩu hiện tại sai?) then (Có)
+  :Báo mật khẩu hiện tại không đúng;
+  :Giữ nguyên mật khẩu, cờ require_password_change và mọi phiên;
+  stop
+endif
+if (Mật khẩu mới trùng cũ hoặc không đạt chuẩn?) then (Có)
+  :Báo mật khẩu mới không được trùng mật khẩu hiện tại\nvà phải có tối thiểu 8 ký tự, chữ hoa, chữ thường, chữ số;
+  :Giữ nguyên mật khẩu, cờ require_password_change và mọi phiên;
+  stop
+endif
+:Băm và lưu mật khẩu mới;
+:Xóa cờ require_password_change;
+:Ghi audit không có mật khẩu/hash/token;
+:Thu hồi tất cả phiên cũ, kể cả phiên hiện tại;
+:Yêu cầu đăng nhập lại bằng mật khẩu mới;
+stop
+@enduml

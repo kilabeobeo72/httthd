@@ -1,0 +1,32 @@
+@startuml
+title T03.1 - Nhóm 1: Xác thực và định danh
+left to right direction
+skinparam shadowing false
+
+actor "Khách chưa đăng nhập" as Guest
+actor "Người dùng nội bộ" as User
+actor "Admin" as Admin
+Admin --|> User
+
+rectangle "US - Quản lý người dùng và phân quyền" {
+  usecase "UC-01\nĐăng nhập bằng\nusername/email" as Login
+  usecase "UC-02\nĐăng xuất" as Logout
+  usecase "UC-03\nTự đổi mật khẩu" as ChangePassword
+}
+
+Guest --> Login
+User --> Logout
+User --> ChangePassword
+ChangePassword ..> Login : <<extend>>\n[require_password_change = true]
+
+note bottom of Login
+  Sai định danh/mật khẩu: lỗi chung, không tạo phiên.
+  Locked: không tạo phiên.
+  Tài khoản mới/reset: phiên hạn chế để đổi mật khẩu.
+end note
+
+note bottom of ChangePassword
+  Dùng được cả ở phiên thường và phiên hạn chế.
+  Sau khi đổi: thu hồi mọi phiên cũ, đăng nhập lại.
+end note
+@enduml

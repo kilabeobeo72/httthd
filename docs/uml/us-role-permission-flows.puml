@@ -1,0 +1,124 @@
+@startuml UC-09-role-catalog
+title UC-09 - Xem danh mục vai trò
+skinparam shadowing false
+start
+:Admin mở Quản lý vai trò và quyền;
+if (Yêu cầu hợp lệ?\nPhiên hợp lệ, tài khoản Active, đủ ROLE_VIEW) then (Có)
+else (Không)
+  :Từ chối nếu phiên hạn chế hoặc tài khoản Locked;\n401 nếu phiên không hợp lệ, 403 nếu thiếu ROLE_VIEW;\nkhông hiển thị dữ liệu;
+  stop
+endif
+:Hiển thị 6 vai trò cốt lõi và vai trò tùy biến;
+switch (Admin chọn thao tác nào?)
+case (Tạo vai trò)
+  :Mở rộng sang UC-13;
+case (Chọn vai trò)
+  :Hiển thị chi tiết vai trò và các quyền hiện tại;
+  switch (Admin chọn thao tác với vai trò?)
+  case (Cấu hình quyền)
+    :Mở rộng sang UC-10;
+  case (Cập nhật vai trò)
+    :Mở rộng sang UC-14;
+  case (Chỉ xem chi tiết)
+  endswitch
+case (Chỉ xem danh mục)
+endswitch
+stop
+@enduml
+
+@startuml UC-10-configure-permissions
+title UC-10 - Cấp hoặc thu hồi quyền cho vai trò
+skinparam shadowing false
+start
+:Admin chọn cấu hình quyền tại UC-09;
+if (Yêu cầu hợp lệ?\nPhiên hợp lệ, tài khoản Active, đủ PERM_ASSIGN) then (Có)
+else (Không)
+  :Từ chối request;\n401 nếu phiên không hợp lệ, 403 nếu thiếu quyền;\nquyền và audit không đổi;
+  stop
+endif
+:Hiển thị danh mục quyền của vai trò;
+:Admin chọn cấp hoặc thu hồi quyền;
+:Admin nhấn "Lưu phân quyền";
+:Hiển thị cảnh báo và yêu cầu xác nhận;
+if (Admin xác nhận?) then (Có)
+  if (Thay đổi làm mất toàn bộ khả năng quản trị tài khoản và phân quyền của các Admin đang hoạt động?) then (Có)
+    :Từ chối; giữ nguyên quyền và audit;
+  else (Không)
+    :Cập nhật quyền của vai trò;
+    :Vô hiệu tập quyền cũ của người giữ vai trò;
+    :Request tiếp theo kiểm tra tập quyền hiện hành;
+    :Ghi audit danh sách quyền thêm và gỡ;
+    :Thông báo cập nhật quyền thành công;
+  endif
+else (Không)
+  :Hủy thao tác; giữ nguyên quyền;
+endif
+stop
+@enduml
+
+@startuml UC-11-assign-roles
+title UC-11 - Gán hoặc gỡ vai trò tài khoản thường
+skinparam shadowing false
+start
+:Admin mở thao tác gán vai trò từ danh sách/chi tiết tài khoản;
+if (Yêu cầu hợp lệ?\nPhiên hợp lệ, tài khoản Admin Active, đủ ROLE_ASSIGN) then (Có)
+else (Không)
+  :Từ chối request;\n401 nếu phiên không hợp lệ, 403 nếu thiếu quyền;\nkhông đổi vai trò, quyền hoặc audit;
+  stop
+endif
+:Hiển thị các vai trò được phép;
+:Admin chọn tài khoản thường và vai trò cần gán/gỡ;
+if (Tài khoản đích là tài khoản thường và không có yêu cầu gán/gỡ ADMIN?) then (Có)
+  :Cập nhật các vai trò của tài khoản thường;
+  :Tính lại hợp quyền theo các vai trò;
+  :Vô hiệu tập quyền cũ để request tiếp theo dùng quyền hiện hành;
+  :Ghi audit vai trò được thêm và gỡ;
+  :Thông báo cập nhật thành công;
+else (Không)
+  :Từ chối; không đổi vai trò hoặc audit;
+endif
+stop
+@enduml
+
+@startuml UC-13-create-role
+title UC-13 - Tạo vai trò
+skinparam shadowing false
+start
+:Admin chọn Tạo vai trò tại UC-09;
+if (Yêu cầu hợp lệ?\nPhiên hợp lệ, tài khoản Admin Active, đủ ROLE_MANAGE) then (Có)
+else (Không)
+  :Từ chối request;\n401 nếu phiên không hợp lệ, 403 nếu thiếu quyền;\nkhông tạo vai trò hoặc audit;
+  stop
+endif
+:Nhập mã, tên và mô tả vai trò;
+while (Thiếu trường bắt buộc hoặc mã đã tồn tại?) is (Có)
+  :Báo lỗi; yêu cầu nhập lại;
+  :Nhập mã, tên và mô tả vai trò;
+endwhile (Không)
+:Tạo vai trò tùy biến chưa có quyền;
+:Ghi audit ROLE_CREATE với thông tin vai trò;
+:Hiển thị vai trò mới trong danh mục;
+stop
+@enduml
+
+@startuml UC-14-update-role
+title UC-14 - Cập nhật vai trò
+skinparam shadowing false
+start
+:Admin chọn vai trò và thao tác Chỉnh sửa tại UC-09;
+if (Yêu cầu hợp lệ?\nPhiên hợp lệ, tài khoản Admin Active, đủ ROLE_MANAGE) then (Có)
+else (Không)
+  :Từ chối request;\n401 nếu phiên không hợp lệ, 403 nếu thiếu quyền;\nkhông cập nhật vai trò hoặc audit;
+  stop
+endif
+:Hiển thị mã vai trò chỉ đọc, tên và mô tả;
+:Admin cập nhật tên/mô tả và xác nhận;
+if (Vai trò tồn tại và thông tin bắt buộc hợp lệ?) then (Có)
+  :Lưu tên và mô tả; không đổi mã vai trò;
+  :Ghi audit ROLE_UPDATE với giá trị trước/sau;
+  :Hiển thị thông tin vai trò mới;
+else (Không)
+  :Báo lỗi; giữ nguyên dữ liệu và audit;
+endif
+stop
+@enduml
