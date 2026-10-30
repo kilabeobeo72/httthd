@@ -1,0 +1,19 @@
+@startuml
+title T03.1 - Nhóm 4: Nhật ký kiểm toán
+left to right direction
+skinparam shadowing false
+
+actor "Admin" as Admin
+
+rectangle "US - Quản lý người dùng và phân quyền" {
+  usecase "UC-12\nTra cứu nhật ký thay đổi\ntài khoản và phân quyền" as AuditLog
+}
+
+Admin --> AuditLog
+
+note bottom of AuditLog
+  AUDIT_VIEW; lọc thời gian, hành động, người thực hiện
+  và đối tượng; xem chi tiết Before/After.
+  Nhật ký chỉ đọc; không hiển thị mật khẩu, hash hoặc token.
+end note
+@enduml

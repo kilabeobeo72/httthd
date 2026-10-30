@@ -37,11 +37,11 @@
 
 ---
 
-### 1.2. Bảng tổng hợp quan hệ giữa Use Case chính và Use Case mở rộng
+### 1.2. Bảng tổng hợp quan hệ UML giữa các Use Case
 
 Hệ thống được tổ chức thành **4 nhóm chức năng**. Kế hoạch Figma/API cũ còn gộp sửa với khóa/mở tài khoản; cần bỏ thao tác sửa theo quyết định T01.3:
 
-| Nhóm chức năng | Mã UC | Tên Use Case | Tác nhân chính | Mối quan hệ UML (`<<extend>>`) | Mục đích & Điểm mở rộng (Extension Point) |
+| Nhóm chức năng | Mã UC | Tên Use Case | Tác nhân chính | Mối quan hệ UML | Mục đích & Điểm mở rộng (Extension Point) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Nhóm 1: Xác thực & Định danh** | **UC-01** | **Đăng nhập hệ thống** *(Base UC)* | Khách vãng lai | Bị `<<extend>>` bởi **UC-03** | Xác thực danh tính bằng Username/Email. Mở rộng sang UC-03 khi tài khoản có cờ bắt buộc đổi mật khẩu lần đầu. |
 | | **UC-02** | **Đăng xuất hệ thống** | Người dùng nội bộ | Độc lập | Thu hồi token và hủy phiên làm việc an toàn. |
@@ -50,11 +50,11 @@ Hệ thống được tổ chức thành **4 nhóm chức năng**. Kế hoạch 
 | | **UC-05** | **Thêm mới tài khoản người dùng** | Quản trị hệ thống | `<<extend>>` **UC-04** | Mở rộng từ UC-04 khi nhấn "Thêm tài khoản mới"; tạo tài khoản với đầy đủ thông tin định danh và băm mật khẩu. |
 | | **UC-07** | **Khóa/Mở khóa tài khoản thường** | Quản trị hệ thống | `<<extend>>` **UC-04** | Khóa có hiệu lực ngay và vô hiệu hóa phiên; mở khóa cho phép đăng nhập mới. |
 | | **UC-08** | **Đặt lại (Reset) mật khẩu người dùng** | Quản trị hệ thống | `<<extend>>` **UC-04** | Mở rộng từ UC-04 khi nhấn "Reset mật khẩu"; cấp mật khẩu tạm và gắn cờ yêu cầu đổi mật khẩu ở lần đăng nhập tới. |
-| **Nhóm 3: Quản lý vai trò & Phân quyền** | **UC-09** | **Xem danh mục vai trò hệ thống** *(Base UC)* | Quản trị hệ thống | Độc lập | Xem 6 vai trò gốc (`ADMIN`, `SALES`, `OPERATIONS`, `ACCOUNTING`, `LEGAL`, `BOD`) cùng danh mục quyền tương ứng. |
-| | **UC-10** | **Cấu hình cấp / thu hồi quyền cho vai trò** | Quản trị hệ thống | Độc lập | Điều chỉnh danh mục quyền của vai trò, có hiệu lực ngay với phiên đang hoạt động. |
+| **Nhóm 3: Quản lý vai trò & Phân quyền** | **UC-09** | **Xem danh mục vai trò hệ thống** *(Use Case cơ sở)* | Quản trị hệ thống | Được mở rộng bởi **UC-10, UC-13, UC-14** | Xem 6 vai trò gốc (`ADMIN`, `SALES`, `OPERATIONS`, `ACCOUNTING`, `LEGAL`, `BOD`) cùng danh mục quyền tương ứng. |
+| | **UC-10** | **Cấu hình cấp / thu hồi quyền cho vai trò** | Quản trị hệ thống | `<<extend>>` **UC-09**  | Điều chỉnh danh mục quyền của vai trò được chọn, có hiệu lực ngay với phiên đang hoạt động. |
 | | **UC-11** | **Gán / Gỡ vai trò cho người dùng** | Quản trị hệ thống | Độc lập | Gán một hoặc nhiều vai trò không phải `ADMIN` cho tài khoản thường; quyền có hiệu lực tức thì. |
-| | **UC-13** | **Tạo vai trò** | Quản trị hệ thống | Độc lập | Tạo vai trò mới để nhóm quyền theo trách nhiệm công việc. |
-| | **UC-14** | **Cập nhật vai trò** | Quản trị hệ thống | Độc lập | Sửa thông tin vai trò; không thay đổi mã định danh của vai trò. |
+| | **UC-13** | **Tạo vai trò** | Quản trị hệ thống | `<<extend>>` **UC-09**  | Tạo vai trò mới để nhóm quyền theo trách nhiệm công việc. |
+| | **UC-14** | **Cập nhật vai trò** | Quản trị hệ thống | `<<extend>>` **UC-09**| Sửa thông tin vai trò; không thay đổi mã định danh của vai trò. |
 | **Nhóm 4: Nhật ký kiểm toán** | **UC-12** | **Tra cứu nhật ký thay đổi tài khoản và phân quyền** | Quản trị hệ thống | Độc lập | Xem lịch sử biến động, lọc theo thời gian/hành động, xem dữ liệu trước/sau (Before/After) dạng bất biến (Append-Only). |
 
 ---
@@ -290,15 +290,19 @@ Hệ thống được tổ chức thành **4 nhóm chức năng**. Kế hoạch 
 
 ## NHÓM 3: QUẢN LÝ VAI TRÒ & PHÂN QUYỀN (ADMIN)
 
-### UC-09: Xem danh mục vai trò hệ thống (Base Use Case)
+### UC-09: Xem danh mục vai trò hệ thống
 
 - **Mã Use Case:** `UC-09`
 - **Tên Use Case:** Xem danh mục vai trò hệ thống
 - **Tác nhân chính:** Quản trị hệ thống
 - **Tác nhân hỗ trợ:** Hệ thống
+- **Mối quan hệ Use Case:** UC-09 là Use Case cơ sở. Tại các điểm mở rộng bên dưới, Quản trị viên có thể bắt đầu UC-10, UC-13 hoặc UC-14 nếu có quyền tương ứng.
 - **Mục tiêu:** Cung cấp cho Quản trị viên cái nhìn tổng thể về các vai trò trong doanh nghiệp và danh mục quyền chức năng thuộc về từng vai trò.
 - **Tiền điều kiện:** Quản trị viên đã đăng nhập và có quyền `ROLE_VIEW`.
 - **Hậu điều kiện:** Danh sách vai trò và quyền hạn được hiển thị rõ ràng.
+- **Điểm mở rộng:**
+  - `Sau khi hiển thị danh mục vai trò`: chọn tạo vai trò để bắt đầu UC-13 nếu có `ROLE_MANAGE`.
+  - `Sau khi chọn một vai trò và hiển thị chi tiết`: chọn cấu hình quyền để bắt đầu UC-10 nếu có `PERM_ASSIGN`, hoặc chọn cập nhật để bắt đầu UC-14 nếu có `ROLE_MANAGE`.
 
 #### Luồng sự kiện chính (Basic Flow)
 1. Quản trị viên chọn mục "Quản lý vai trò & quyền" trên thanh điều hướng.
@@ -312,7 +316,8 @@ Hệ thống được tổ chức thành **4 nhóm chức năng**. Kế hoạch 
    - `BOD`: Ban Giám đốc
    Và các vai trò tùy biến nếu có.
 4. Khi Quản trị viên chọn một vai trò cụ thể, hệ thống hiển thị chi tiết danh mục các quyền chức năng (Permissions) đang gắn với vai trò đó.
-5. Nếu có quyền `ROLE_MANAGE`, Quản trị viên có thể chuyển sang UC-13 để tạo hoặc UC-14 để sửa thông tin vai trò.
+5. Từ danh mục, Quản trị viên có thể chọn "Tạo vai trò" để bắt đầu UC-13 nếu có quyền `ROLE_MANAGE`.
+6. Sau khi chọn một vai trò và xem chi tiết, Quản trị viên có thể chọn "Cấu hình phân quyền" để bắt đầu UC-10 nếu có quyền `PERM_ASSIGN`, hoặc chọn "Chỉnh sửa" để bắt đầu UC-14 nếu có quyền `ROLE_MANAGE`.
 
 ---
 
@@ -322,8 +327,9 @@ Hệ thống được tổ chức thành **4 nhóm chức năng**. Kế hoạch 
 - **Tên Use Case:** Cấu hình cấp / thu hồi quyền cho vai trò
 - **Tác nhân chính:** Quản trị hệ thống
 - **Tác nhân hỗ trợ:** Hệ thống
+- **Mối quan hệ Use Case:** `<<extend>>` UC-09 tại điểm mở rộng sau khi chọn một vai trò; điều kiện mở rộng là Quản trị viên chọn "Cấu hình phân quyền" và có quyền `PERM_ASSIGN`.
 - **Mục tiêu:** Quản trị viên cấp thêm hoặc thu hồi bớt quyền chức năng của một vai trò; đảm bảo thay đổi có hiệu lực ngay lập tức đối với tất cả người dùng thuộc vai trò đó.
-- **Tiền điều kiện:** Quản trị viên có quyền `PERM_ASSIGN`.
+- **Tiền điều kiện:** Quản trị viên đã đăng nhập, có quyền `ROLE_VIEW` và `PERM_ASSIGN`; vai trò cần cấu hình đã được chọn.
 - **Hậu điều kiện:** Bảng liên kết quyền của vai trò được cập nhật; xóa cache quyền tức thì; tự động ghi nhật ký kiểm toán.
 
 #### Luồng sự kiện chính (Basic Flow)
@@ -374,9 +380,10 @@ Hệ thống được tổ chức thành **4 nhóm chức năng**. Kế hoạch 
 ### UC-13: Tạo vai trò
 
 - **Mã Use Case:** `UC-13`
+- **Mối quan hệ Use Case:** `<<extend>>` UC-09 tại điểm mở rộng sau khi hiển thị danh mục; điều kiện mở rộng là Quản trị viên chọn "Tạo vai trò" và có quyền `ROLE_MANAGE`.
 - **Tác nhân chính:** Quản trị hệ thống
 - **Mục tiêu:** Tạo vai trò tùy biến để quản lý quyền theo vai trò như phạm vi T01.1.
-- **Tiền điều kiện:** Quản trị viên đã đăng nhập và có quyền `ROLE_MANAGE`.
+- **Tiền điều kiện:** Quản trị viên đã đăng nhập, có quyền `ROLE_VIEW` và `ROLE_MANAGE`.
 - **Hậu điều kiện:** Vai trò mới có mã định danh, tên, mô tả và chưa được cấp quyền cho đến khi Admin thực hiện UC-10; thao tác được ghi nhật ký kiểm toán.
 
 #### Luồng sự kiện chính (Basic Flow)
@@ -395,9 +402,10 @@ Hệ thống được tổ chức thành **4 nhóm chức năng**. Kế hoạch 
 ### UC-14: Cập nhật vai trò
 
 - **Mã Use Case:** `UC-14`
+- **Mối quan hệ Use Case:** `<<extend>>` UC-09 tại điểm mở rộng sau khi chọn một vai trò; điều kiện mở rộng là Quản trị viên chọn "Chỉnh sửa" và có quyền `ROLE_MANAGE`.
 - **Tác nhân chính:** Quản trị hệ thống
 - **Mục tiêu:** Cập nhật tên và mô tả vai trò mà không thay đổi mã định danh; việc cấp/thu hồi quyền thực hiện ở UC-10.
-- **Tiền điều kiện:** Quản trị viên đã đăng nhập và có quyền `ROLE_MANAGE`.
+- **Tiền điều kiện:** Quản trị viên đã đăng nhập, có quyền `ROLE_VIEW` và `ROLE_MANAGE`; vai trò cần cập nhật tồn tại và đã được chọn.
 - **Hậu điều kiện:** Thông tin vai trò được cập nhật và thay đổi trước/sau được ghi nhật ký kiểm toán.
 
 #### Luồng sự kiện chính (Basic Flow)
