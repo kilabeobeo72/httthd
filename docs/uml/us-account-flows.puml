@@ -1,0 +1,151 @@
+@startuml UC-04-list-search
+title UC-04 - Xem và tìm kiếm tài khoản
+skinparam shadowing false
+start
+:Admin mở Quản lý người dùng;
+if (Thiếu phiên hợp lệ hoặc phiên đã bị thu hồi?) then (Có)
+  :Trả 401; không hiển thị dữ liệu;
+  stop
+endif
+if (Phiên hạn chế hoặc tài khoản Admin đang Locked?) then (Có)
+  :Từ chối request; không hiển thị dữ liệu;
+  stop
+endif
+if (Thiếu USER_VIEW?) then (Có)
+  :Trả 403; không hiển thị dữ liệu;
+  stop
+endif
+:Lấy danh sách phân trang, mặc định 10 dòng/trang;
+:Hiển thị username, họ tên, email, SĐT,\nCCCD che một phần, vai trò, trạng thái;
+:Admin tìm theo họ tên/username/email/CCCD/SĐT\nhoặc lọc trạng thái/vai trò;
+:Hiển thị trang kết quả tương ứng;
+note right
+  Không có mật khẩu, hash hoặc token.
+  Tài khoản Admin có thể xem nhưng không có
+  thao tác tạo/reset/khóa/mở Admin qua US.
+end note
+stop
+@enduml
+
+@startuml UC-05-create-account
+title UC-05 - Tạo tài khoản thường
+skinparam shadowing false
+start
+:Admin chọn tạo từ danh sách UC-04;
+if (Thiếu phiên hoặc USER_CREATE?) then (Có)
+  :Trả 401 nếu thiếu phiên, 403 nếu thiếu quyền;
+  stop
+endif
+if (Phiên hạn chế hoặc tài khoản Admin đang Locked?) then (Có)
+  :Từ chối request; không tạo tài khoản hoặc dữ liệu liên quan;
+  stop
+endif
+:Nhập username, họ tên, CCCD, SĐT, email,\nmật khẩu tạm và vai trò ban đầu;
+if (Chọn ADMIN hoặc yêu cầu tạo Admin?) then (Có)
+  :Từ chối; không tạo tài khoản;
+  stop
+endif
+if (Thiếu trường hoặc sai định dạng/chuẩn mật khẩu?) then (Có)
+  :Báo trường cần sửa; không lưu;
+  stop
+endif
+if (Trùng username/email/CCCD/SĐT?) then (Có)
+  :Báo trường trùng; không lưu;
+  stop
+endif
+:Băm mật khẩu tạm;
+:Lưu tài khoản thường Active\nvà require_password_change = true;
+:Gán các vai trò ban đầu đã chọn, không gồm ADMIN;
+:Ghi audit USER_CREATE không chứa bí mật;
+:Cập nhật danh sách và báo tạo thành công;
+note right
+  Admin tự bàn giao mật khẩu tạm.
+  Không gửi email khôi phục tự động.
+  Quyền ROLE_ASSIGN khi gán vai trò ban đầu
+  cần chốt ở T03.3.
+end note
+stop
+@enduml
+
+@startuml UC-07-lock-unlock
+title UC-07 - Khóa hoặc mở khóa tài khoản thường
+skinparam shadowing false
+start
+:Admin chọn tài khoản từ UC-04;
+if (Thiếu phiên hoặc USER_LOCK?) then (Có)
+  :Trả 401 nếu thiếu phiên, 403 nếu thiếu quyền;
+  stop
+endif
+if (Phiên hạn chế hoặc tài khoản Admin đang Locked?) then (Có)
+  :Từ chối request; trạng thái, phiên và audit không đổi;
+  stop
+endif
+if (Đích là Admin?) then (Có)
+  :Từ chối; trạng thái và phiên không đổi;
+  stop
+endif
+if (Chọn khóa?) then (Có)
+  if (Đã Locked?) then (Có)
+    :Báo tài khoản đã Locked; không đổi trạng thái/phiên;
+    stop
+  endif
+  :Hiển thị yêu cầu nhập lý do khóa;
+  :Admin nhập lý do;
+  if (Lý do rỗng?) then (Có)
+    :Yêu cầu nhập lý do; không đổi trạng thái/phiên;
+    stop
+  endif
+  :Xác nhận và chuyển Active sang Locked;
+  :Thu hồi tất cả phiên của tài khoản đích;
+  :Ghi audit USER_LOCK gồm lý do và trạng thái trước/sau;
+  :Request tiếp theo của tài khoản đích bị từ chối;
+else (Mở khóa)
+  if (Đã Active?) then (Có)
+    :Báo trạng thái hiện tại; không đổi dữ liệu/phiên;
+    stop
+  endif
+  :Xác nhận và chuyển Locked sang Active;
+  :Ghi audit USER_UNLOCK gồm trạng thái trước/sau;
+  :Cho phép đăng nhập mới bằng thông tin hợp lệ;
+  note right: Phiên đã thu hồi không được khôi phục.
+endif
+:Cập nhật trạng thái trong UC-04;
+stop
+@enduml
+
+@startuml UC-08-reset-password
+title UC-08 - Admin reset mật khẩu tài khoản thường
+skinparam shadowing false
+start
+:Admin chọn reset tại tài khoản trong UC-04;
+if (Thiếu phiên hoặc USER_RESET_PASSWORD?) then (Có)
+  :Trả 401 nếu thiếu phiên, 403 nếu thiếu quyền;
+  stop
+endif
+if (Phiên hạn chế hoặc tài khoản Admin đang Locked?) then (Có)
+  :Từ chối request; mật khẩu, cờ, phiên và audit không đổi;
+  stop
+endif
+if (Đích là Admin?) then (Có)
+  :Từ chối; mật khẩu và phiên không đổi;
+  stop
+endif
+:Admin tự nhập mật khẩu tạm;
+if (Dưới 8 ký tự hoặc thiếu hoa/thường/số?) then (Có)
+  :Báo chuẩn mật khẩu; mật khẩu và phiên không đổi;
+  stop
+endif
+:Băm và lưu mật khẩu tạm;
+:Bật require_password_change = true;
+:Thu hồi tất cả phiên cũ của tài khoản đích;
+:Ghi audit USER_PASSWORD_RESET không chứa bí mật;
+:Báo thành công để Admin bàn giao mật khẩu tạm;
+note right
+  Không gửi email tự động.
+  Chưa quyết định trạng thái tài khoản đích
+  nếu đang Locked; reset không được ngầm mở khóa.
+  Phiên hạn chế chỉ sau đăng nhập thành công
+  khi tài khoản ở trạng thái Active.
+end note
+stop
+@enduml
