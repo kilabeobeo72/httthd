@@ -1,0 +1,212 @@
+@startuml T03-2-auth-account-domain
+title T03.2 - Nhóm 1 và 2: mô hình lớp nghiệp vụ đề xuất
+left to right direction
+skinparam shadowing false
+skinparam linetype ortho
+hide circle
+
+enum AccountStatus {
+  Active
+  Locked
+}
+
+enum SessionScope {
+  Normal
+  Restricted
+}
+
+class UserAccount <<entity>> {
+  +Id: UUID
+  +Username: string
+  +Email: string
+  +FullName: string
+  +NationalId: string
+  +PhoneNumber: string
+  -PasswordHash: string
+  +Status: AccountStatus
+  +RequirePasswordChange: bool
+  +CreatedAtUtc: datetime
+  +UpdatedAtUtc: datetime
+}
+
+class SessionRecord <<entity>> {
+  +Id: UUID
+  +AccountId: UUID
+  +Scope: SessionScope
+  +IssuedAtUtc: datetime
+  +ExpiresAtUtc: datetime
+  +RevokedAtUtc: datetime?
+}
+
+class AccountRole <<association>> {
+  +AccountId: UUID
+  +RoleId: UUID
+}
+
+class Role <<T02 reference>> {
+  +Id: UUID
+  +Code: string
+  +Name: string
+}
+
+class Permission <<T02 reference>> {
+  +Code: string
+}
+
+class AuditRecord <<append-only>> {
+  +Id: UUID
+  +ActorAccountId: UUID?
+  +TargetAccountId: UUID?
+  +Action: string
+  +OccurredAtUtc: datetime
+  +SafeBefore: metadata?
+  +SafeAfter: metadata?
+  +Reason: string?
+}
+
+class AccountListItem <<read model>> {
+  +Id: UUID
+  +Username: string
+  +FullName: string
+  +Email: string
+  +PhoneNumber: string
+  +MaskedNationalId: string
+  +RoleCodes: string[]
+  +Status: AccountStatus
+}
+
+UserAccount --> AccountStatus
+SessionRecord --> SessionScope
+UserAccount "1" -- "0..*" SessionRecord : owns
+UserAccount "1" -- "0..*" AccountRole : assigned
+AccountRole "0..*" -- "1" Role
+Role "0..*" -- "0..*" Permission : current grants
+AuditRecord ..> UserAccount : actor / target IDs
+AccountListItem ..> UserAccount : safe projection
+
+note bottom of UserAccount
+  Username, Email, NationalId, PhoneNumber là duy nhất.
+  Chỉ lưu hash có muối; không có mật khẩu rõ.
+  Không tạo/sửa/khóa/reset Admin qua US.
+end note
+
+note bottom of SessionRecord
+  Phiên Restricted chỉ cho UC-03 và UC-02.
+  Mỗi request kiểm tra lại phiên và trạng thái tài khoản.
+  Quyền hiện hành không đóng băng trong phiên.
+end note
+
+note bottom of AuditRecord
+  Không lưu mật khẩu cũ/mới/tạm, hash hoặc token.
+  Reset Locked -> Active lưu trạng thái trước/sau.
+  Append-only; chi tiết nhóm kiểm toán sẽ chốt sau.
+end note
+
+note bottom of Role
+  Chỉ là phần tham chiếu cần cho UC-05 và kiểm quyền.
+  Cấu trúc vai trò/quyền đầy đủ thuộc nhóm UC tiếp theo.
+end note
+@enduml
+
+@startuml T03-2-auth-account-collaboration
+title T03.2 - Nhóm 1 và 2: lớp điều phối và cổng dữ liệu đề xuất
+left to right direction
+skinparam shadowing false
+skinparam linetype ortho
+hide circle
+
+class AuthApi <<boundary>>
+class AccountApi <<boundary>>
+
+class AuthService <<control>> {
+  +Login(identifier, password): LoginResult
+  +Logout(sessionId): void
+  +ChangePassword(sessionId, current, next, confirm): void
+}
+
+class AccountService <<control>> {
+  +List(query, filters, page): Page<AccountListItem>
+  +Create(input): UUID
+  +SetLock(accountId, action, reason): void
+  +ResetPassword(accountId, temporaryPassword, confirmedUnlock): void
+}
+
+interface CurrentAccessPolicy {
+  +RequireSession(sessionId): Actor
+  +RequirePermission(sessionId, code): Actor
+  +RequirePermissions(sessionId, codes): Actor
+  +EffectivePermissions(accountId): Set<string>
+}
+
+interface AccountRepository {
+  +FindByIdentifier(identifier): UserAccount?
+  +FindById(id): UserAccount?
+  +List(query, filters, page): Page<AccountListItem>
+  +Insert(account): void
+  +Save(account): void
+}
+
+interface SessionRepository {
+  +Find(sessionId): SessionRecord?
+  +Create(session): UUID
+  +RevokeOne(sessionId): void
+  +RevokeAll(accountId): void
+}
+
+interface RoleRepository {
+  +AllowedOrdinaryRoles(ids): Role[]
+  +AssignInitial(accountId, roleIds): void
+  +CurrentPermissions(accountId): Set<string>
+}
+
+interface AuditRepository {
+  +Append(safeRecord): void
+}
+
+interface PasswordHasher {
+  +Verify(password, hash): bool
+  +Hash(password): string
+}
+
+interface UnitOfWork {
+  +ExecuteAtomically(actions): void
+}
+
+AuthApi --> AuthService
+AccountApi --> AccountService
+AuthService --> CurrentAccessPolicy
+AuthService --> AccountRepository
+AuthService --> SessionRepository
+AuthService --> RoleRepository
+AuthService --> PasswordHasher
+AuthService --> AuditRepository
+AuthService --> UnitOfWork
+AccountService --> CurrentAccessPolicy
+AccountService --> AccountRepository
+AccountService --> SessionRepository
+AccountService --> RoleRepository
+AccountService --> PasswordHasher
+AccountService --> AuditRepository
+AccountService --> UnitOfWork
+CurrentAccessPolicy --> AccountRepository
+CurrentAccessPolicy --> SessionRepository
+CurrentAccessPolicy --> RoleRepository
+
+note bottom of UnitOfWork
+  Đề xuất PostgreSQL cùng một đơn vị công việc cho
+  tài khoản, phiên và audit: lỗi không để lại kết quả từng phần.
+  Cơ chế giao dịch cụ thể cần TV3 xác nhận trước triển khai.
+end note
+
+note bottom of CurrentAccessPolicy
+  Locked và phiên đã thu hồi bị chặn ở request tiếp theo.
+  Restricted chỉ cho đổi mật khẩu/đăng xuất.
+  UC-03 là khả năng nền, không cần vai trò.
+end note
+
+note bottom of AccountService
+  UC-05 cần cả USER_CREATE và ROLE_ASSIGN
+  theo quyết định của TV1 ngày 30/10/2026.
+  Reset Locked chỉ cần USER_RESET_PASSWORD theo T02.
+end note
+@enduml

@@ -1,0 +1,216 @@
+@startuml T03-2-UC-04-list-accounts
+title UC-04 - Xem, tìm kiếm và lọc tài khoản
+autonumber
+actor Admin
+boundary "Giao diện" as UI
+control AccountApi
+control AccountService
+control CurrentAccessPolicy
+database AccountRepository
+Admin -> UI: Chọn danh sách / tìm / lọc
+UI -> AccountApi: List(query, filters, page)
+AccountApi -> AccountService: List(query, filters, page)
+AccountService -> CurrentAccessPolicy: RequirePermission(sessionId, USER_VIEW)
+alt Phiên thiếu/hết hạn/Restricted/Locked
+  CurrentAccessPolicy --> AccountService: Từ chối phiên
+  AccountService --> AccountApi: Không đọc dữ liệu
+  AccountApi --> UI: Từ chối truy cập
+else Phiên Normal nhưng thiếu USER_VIEW
+  CurrentAccessPolicy --> AccountService: 403
+  AccountService --> AccountApi: 403; không đọc dữ liệu
+  AccountApi --> UI: 403
+else Phiên Normal, Active, có USER_VIEW hiện hành
+  CurrentAccessPolicy --> AccountService: actor
+  AccountService -> AccountRepository: List(query, filters, pageSize=10)
+  AccountRepository --> AccountService: Page<AccountListItem>
+  AccountService --> AccountApi: Dữ liệu an toàn
+  AccountApi --> UI: Danh sách / trang / tổng số
+  UI --> Admin: Hiển thị CCCD che một phần
+end
+note over AccountRepository
+  Truy vấn/projection không trả mật khẩu, hash hoặc token.
+  Không có luồng sửa thông tin tài khoản trong hai nhóm UC này.
+end note
+@enduml
+
+@startuml T03-2-UC-05-create-account
+title UC-05 - Tạo tài khoản thường
+autonumber
+actor Admin
+boundary "Giao diện" as UI
+control AccountApi
+control AccountService
+control CurrentAccessPolicy
+database AccountRepository
+database RoleRepository
+control PasswordHasher
+control UnitOfWork
+database AuditRepository
+Admin -> UI: Nhập định danh, mật khẩu tạm, vai trò ban đầu
+UI -> AccountApi: Create(input)
+AccountApi -> AccountService: Create(input)
+AccountService -> CurrentAccessPolicy: RequirePermissions(sessionId, USER_CREATE + ROLE_ASSIGN)
+alt Phiên/địa vị/quyền không hợp lệ
+  CurrentAccessPolicy --> AccountService: Từ chối
+  AccountService --> AccountApi: Không tạo dữ liệu
+else Đủ hai quyền, phiên Normal, Active
+  CurrentAccessPolicy --> AccountService: actor
+  AccountService -> AccountRepository: Kiểm tra username/email/CCCD/SĐT duy nhất
+  AccountRepository --> AccountService: kết quả
+  AccountService -> RoleRepository: AllowedOrdinaryRoles(selectedIds)
+  RoleRepository --> AccountService: vai trò hợp lệ hoặc lỗi
+  alt Thiếu/sai trường, trùng định danh, mật khẩu yếu hoặc vai trò ADMIN
+    AccountService --> AccountApi: Lỗi theo trường; không ghi
+  else Dữ liệu hợp lệ
+    note right of AccountService
+      UC-05 cần cả USER_CREATE và ROLE_ASSIGN.
+      Vai trò ADMIN luôn bị loại trừ.
+    end note
+    AccountService -> PasswordHasher: Hash(temporaryPassword)
+    PasswordHasher --> AccountService: saltedHash
+    AccountService -> UnitOfWork: ExecuteAtomically
+    activate UnitOfWork
+    UnitOfWork -> AccountRepository: Insert(Active, RequirePasswordChange=true, saltedHash)
+    UnitOfWork -> RoleRepository: AssignInitial(accountId, selectedIds)
+    UnitOfWork -> AuditRepository: Append(actor, target, create, safe metadata)
+    alt Lỗi ghi hoặc vi phạm unique đồng thời
+      UnitOfWork --> AccountService: rollback toàn bộ
+      AccountService --> AccountApi: Lỗi; không có tài khoản từng phần
+    else Commit thành công
+      UnitOfWork --> AccountService: accountId
+      AccountService --> AccountApi: Tạo thành công
+    end
+    deactivate UnitOfWork
+  end
+end
+AccountApi --> UI: kết quả
+UI --> Admin: Hiển thị kết quả, không lộ hash
+note over AccountService,AuditRepository
+  Không gửi email tự động. Audit không chứa mật khẩu tạm/hash.
+  Email hợp lệ ngoài Gmail vẫn được chấp nhận.
+end note
+@enduml
+
+@startuml T03-2-UC-07-lock-unlock
+title UC-07 - Khóa hoặc mở khóa tài khoản thường
+autonumber
+actor Admin
+boundary "Giao diện" as UI
+control AccountApi
+control AccountService
+control CurrentAccessPolicy
+database AccountRepository
+control UnitOfWork
+database SessionRepository
+database AuditRepository
+Admin -> UI: Chọn khóa hoặc mở khóa
+UI --> Admin: Hiển thị xác nhận; khóa yêu cầu lý do
+alt Admin hủy
+  UI --> Admin: Không gửi request; trạng thái giữ nguyên
+else Admin xác nhận
+UI -> AccountApi: SetLock(accountId, action, reason)
+AccountApi -> AccountService: SetLock(...)
+AccountService -> CurrentAccessPolicy: RequirePermission(sessionId, USER_LOCK)
+alt Phiên/địa vị/quyền không hợp lệ
+  CurrentAccessPolicy --> AccountService: Từ chối
+  AccountService --> AccountApi: Không đổi dữ liệu
+else Phiên Normal, Active, có USER_LOCK hiện hành
+  CurrentAccessPolicy --> AccountService: actor
+  AccountService -> AccountRepository: FindById(accountId)
+  AccountRepository --> AccountService: target hoặc null
+  alt Không có target / target Admin / trạng thái đã đạt / khóa thiếu lý do
+    AccountService --> AccountApi: Lỗi điều kiện; không đổi dữ liệu
+  else Target là tài khoản thường; điều kiện hợp lệ
+    AccountService -> UnitOfWork: ExecuteAtomically
+    activate UnitOfWork
+    alt Khóa
+      UnitOfWork -> AccountRepository: Save(Status=Locked)
+      UnitOfWork -> SessionRepository: RevokeAll(target.Id)
+    else Mở khóa
+      UnitOfWork -> AccountRepository: Save(Status=Active)
+    end
+    UnitOfWork -> AuditRepository: Append(actor, target, before/after, reason)
+    alt Lỗi ghi
+      UnitOfWork --> AccountService: rollback toàn bộ
+      AccountService --> AccountApi: Lỗi; giữ trạng thái/phiên trước
+    else Commit thành công
+      UnitOfWork --> AccountService: thành công
+      AccountService --> AccountApi: thành công
+    end
+    deactivate UnitOfWork
+  end
+end
+AccountApi --> UI: kết quả
+UI --> Admin: Hiển thị kết quả; cập nhật trạng thái nếu thành công
+end
+note over SessionRepository
+  Khóa phủ quyết quyền ở request kế tiếp.
+  Mở khóa không phục hồi phiên cũ; phải đăng nhập mới.
+end note
+@enduml
+
+@startuml T03-2-UC-08-reset-password
+title UC-08 - Admin reset mật khẩu, đồng thời mở khóa nếu cần
+autonumber
+actor Admin
+boundary "Giao diện" as UI
+control AccountApi
+control AccountService
+control CurrentAccessPolicy
+database AccountRepository
+control PasswordHasher
+control UnitOfWork
+database SessionRepository
+database AuditRepository
+Admin -> UI: Chọn reset, nhập mật khẩu tạm
+UI --> Admin: Popup xác nhận; cảnh báo mở khóa nếu đang Locked
+alt Admin hủy
+  UI --> Admin: Không gửi request; không đổi dữ liệu
+else Admin xác nhận
+  UI -> AccountApi: ResetPassword(accountId, temporaryPassword, confirmedUnlock)
+  AccountApi -> AccountService: ResetPassword(...)
+  AccountService -> CurrentAccessPolicy: RequirePermission(sessionId, USER_RESET_PASSWORD)
+  alt Phiên/địa vị/quyền không hợp lệ
+    CurrentAccessPolicy --> AccountService: Từ chối
+    AccountService --> AccountApi: Không đổi dữ liệu
+  else Phiên Normal, Active, có USER_RESET_PASSWORD hiện hành
+    CurrentAccessPolicy --> AccountService: actor
+    AccountService -> AccountRepository: FindById(accountId)
+    AccountRepository --> AccountService: target hoặc null
+    alt Không có target / target Admin / mật khẩu tạm yếu
+      AccountService --> AccountApi: Lỗi điều kiện; không đổi dữ liệu
+    else Target thường và mật khẩu đạt chuẩn
+      AccountService -> PasswordHasher: Hash(temporaryPassword)
+      PasswordHasher --> AccountService: saltedHash
+      AccountService -> UnitOfWork: ExecuteAtomically
+      activate UnitOfWork
+      UnitOfWork -> CurrentAccessPolicy: Kiểm tra lại phiên/quyền khi ghi
+      UnitOfWork -> AccountRepository: Đọc lại target/trạng thái khi ghi
+      alt Quyền/target thay đổi hoặc Locked chưa xác nhận mở khóa
+        UnitOfWork --> AccountService: rollback; không đổi dữ liệu
+        AccountService --> AccountApi: Từ chối; yêu cầu xác nhận lại nếu cần
+      else Vẫn hợp lệ và Locked đã được xác nhận nếu có
+        UnitOfWork -> AccountRepository: Save(hash, Active, RequirePasswordChange=true)
+        UnitOfWork -> SessionRepository: RevokeAll(target.Id)
+        UnitOfWork -> AuditRepository: Append(actor, target, before/after status, action)
+        alt Bất kỳ bước nào lỗi
+          UnitOfWork --> AccountService: rollback toàn bộ
+          AccountService --> AccountApi: Lỗi; giữ trạng thái/phiên trước
+        else Commit thành công
+          UnitOfWork --> AccountService: thành công
+          AccountService --> AccountApi: thành công
+        end
+      end
+      deactivate UnitOfWork
+    end
+  end
+  AccountApi --> UI: kết quả
+  UI --> Admin: Hiển thị kết quả; chỉ bàn giao mật khẩu tạm khi thành công
+end
+note over AccountService,AuditRepository
+  Không yêu cầu USER_LOCK bổ sung.
+  confirmedUnlock chỉ có khi Admin đã thấy cảnh báo mở khóa.
+  Audit chỉ lưu trạng thái an toàn trước/sau, không lưu mật khẩu/hash.
+  Lần đăng nhập mới bằng mật khẩu tạm chỉ có phiên Restricted.
+end note
+@enduml

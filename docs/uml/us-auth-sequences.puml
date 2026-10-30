@@ -1,0 +1,152 @@
+@startuml T03-2-UC-01-login
+title UC-01 - Đăng nhập
+autonumber
+actor "Người dùng" as User
+boundary "Giao diện" as UI
+control AuthApi
+control AuthService
+database AccountRepository
+control PasswordHasher
+database RoleRepository
+control UnitOfWork
+database SessionRepository
+database AuditRepository
+User -> UI: Nhập username/email và mật khẩu
+alt Thiếu trường
+  UI --> User: Chỉ rõ trường thiếu; không gửi request
+else Đủ trường
+  UI -> AuthApi: Login(identifier, password)
+  AuthApi -> AuthService: Login(identifier, password)
+  AuthService -> AccountRepository: FindByIdentifier(identifier)
+  AccountRepository --> AuthService: account hoặc null
+  alt Không có tài khoản
+    AuthService --> AuthApi: Lỗi xác thực chung
+    AuthApi --> UI: Lỗi xác thực chung; không có phiên
+  else Có tài khoản
+    AuthService -> PasswordHasher: Verify(password, account.PasswordHash)
+    PasswordHasher --> AuthService: khớp hoặc không
+    alt Mật khẩu không khớp
+      AuthService --> AuthApi: Lỗi xác thực chung
+      AuthApi --> UI: Lỗi xác thực chung; không có phiên
+    else Mật khẩu khớp
+      alt account.Status = Locked
+        AuthService --> AuthApi: Từ chối; không tạo phiên
+        AuthApi --> UI: Tài khoản bị khóa
+      else account.Status = Active
+        AuthService -> RoleRepository: CurrentPermissions(account.Id)
+        RoleRepository --> AuthService: hợp quyền hiện hành để hiển thị ban đầu
+        alt account.RequirePasswordChange
+          AuthService -> UnitOfWork: ExecuteAtomically
+          UnitOfWork -> SessionRepository: Create(Restricted)
+          UnitOfWork -> AuditRepository: Append(login success, safe metadata)
+          UnitOfWork --> AuthService: sessionId
+          AuthService --> AuthApi: Phiên hạn chế
+          AuthApi --> UI: Chỉ cho UC-03 hoặc UC-02
+        else Không cần đổi mật khẩu
+          AuthService -> UnitOfWork: ExecuteAtomically
+          UnitOfWork -> SessionRepository: Create(Normal)
+          UnitOfWork -> AuditRepository: Append(login success, safe metadata)
+          UnitOfWork --> AuthService: sessionId
+          AuthService --> AuthApi: Phiên thường
+          AuthApi --> UI: Đăng nhập thành công
+        end
+      end
+    end
+  end
+end
+note over AuthService,AuditRepository
+  Tạo phiên và nhật ký đăng nhập cùng hoàn tất hoặc cùng rollback.
+  Không đưa quyền vào phiên như một ảnh chụp cố định.
+  Mỗi request sau đó kiểm tra trạng thái và quyền hiện hành.
+end note
+@enduml
+
+@startuml T03-2-UC-02-logout
+title UC-02 - Đăng xuất phiên hiện tại
+autonumber
+actor "Người dùng" as User
+boundary "Giao diện" as UI
+control AuthApi
+control AuthService
+control CurrentAccessPolicy
+database SessionRepository
+User -> UI: Xác nhận đăng xuất
+UI -> AuthApi: Logout(sessionId)
+AuthApi -> AuthService: Logout(sessionId)
+AuthService -> CurrentAccessPolicy: RequireSession(sessionId)
+CurrentAccessPolicy -> SessionRepository: Find(sessionId)
+SessionRepository --> CurrentAccessPolicy: phiên hoặc null
+alt Phiên đã hết hạn/thu hồi hoặc tài khoản Locked
+  CurrentAccessPolicy --> AuthService: Không có phiên hợp lệ
+  AuthService --> AuthApi: Từ chối phiên
+else Phiên Normal hoặc Restricted hợp lệ
+  CurrentAccessPolicy --> AuthService: actor
+  AuthService -> SessionRepository: RevokeOne(sessionId)
+  SessionRepository --> AuthService: đã thu hồi
+  AuthService --> AuthApi: thành công
+end
+AuthApi --> UI: kết quả
+UI -> UI: Xóa dữ liệu phiên phía client
+UI --> User: Trở về đăng nhập
+note over SessionRepository
+  Phiên đã thu hồi không được dùng lại ở request tiếp theo.
+  Mã lỗi cụ thể của phiên không hợp lệ do T03.3 chốt.
+end note
+@enduml
+
+@startuml T03-2-UC-03-change-password
+title UC-03 - Tự đổi mật khẩu
+autonumber
+actor "Người dùng" as User
+boundary "Giao diện" as UI
+control AuthApi
+control AuthService
+control CurrentAccessPolicy
+database AccountRepository
+control PasswordHasher
+control UnitOfWork
+database SessionRepository
+database AuditRepository
+User -> UI: Nhập mật khẩu hiện tại, mới, xác nhận
+UI -> AuthApi: ChangePassword(sessionId, current, next, confirm)
+AuthApi -> AuthService: ChangePassword(...)
+AuthService -> CurrentAccessPolicy: RequireSession(sessionId)
+alt Phiên không hợp lệ hoặc tài khoản Locked
+  CurrentAccessPolicy --> AuthService: Từ chối
+  AuthService --> AuthApi: Không thay đổi dữ liệu
+else Phiên Normal hoặc Restricted hợp lệ
+  CurrentAccessPolicy --> AuthService: actor
+  AuthService -> AccountRepository: FindById(actor.Id)
+  AccountRepository --> AuthService: account
+  AuthService -> PasswordHasher: Verify(current, account.PasswordHash)
+  PasswordHasher --> AuthService: true/false
+  alt Sai mật khẩu hiện tại / mới trùng cũ / xác nhận khác / mật khẩu mới yếu
+    AuthService --> AuthApi: Lỗi dữ liệu; không ghi
+  else Đạt tất cả kiểm tra
+    AuthService -> PasswordHasher: Hash(next)
+    PasswordHasher --> AuthService: newHash
+    AuthService -> UnitOfWork: ExecuteAtomically
+    activate UnitOfWork
+    UnitOfWork -> AccountRepository: Save(newHash, RequirePasswordChange=false)
+    UnitOfWork -> SessionRepository: RevokeAll(account.Id)
+    UnitOfWork -> AuditRepository: Append(actor, target, action, safe metadata)
+    alt Bất kỳ bước ghi nào lỗi
+      UnitOfWork --> AuthService: rollback toàn bộ
+      AuthService --> AuthApi: Lỗi; giữ trạng thái trước
+    else Commit thành công
+      UnitOfWork --> AuthService: thành công
+      AuthService --> AuthApi: đổi mật khẩu thành công
+    end
+    deactivate UnitOfWork
+  end
+end
+AuthApi --> UI: kết quả
+opt Đổi thành công
+  UI -> UI: Xóa phiên phía client
+  UI --> User: Yêu cầu đăng nhập lại bằng mật khẩu mới
+end
+note over AuditRepository
+  Audit không chứa mật khẩu hiện tại, mới, hash hoặc token.
+  AUTH_CHANGE_PASSWORD là khả năng nền, không cần vai trò.
+end note
+@enduml
