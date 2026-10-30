@@ -25,7 +25,7 @@
 | 2 / `UC-04` Xem/tìm kiếm | Admin có phiên thường hợp lệ/chưa thu hồi; tài khoản Admin đang `Active` | `USER_VIEW`; phiên hạn chế và tài khoản `Locked` không được dùng API này | Danh sách phân trang, tìm kiếm/lọc; dữ liệu hiển thị không chứa mật khẩu/hash/token; CCCD che một phần theo T01.2. Không có thao tác sửa thông tin; API sửa tương ứng không được xử lý. Thiếu quyền `403`. | `US-ACC-02`, `US-AUTH-02` | `AC-05/06/08/22` |
 | 2 / `UC-05` Tạo tài khoản | Admin có phiên thường hợp lệ/chưa thu hồi; tài khoản Admin đang `Active`; vào từ UC-04 | `USER_CREATE`; phiên hạn chế/tài khoản `Locked` bị từ chối; đích chỉ là tài khoản thường, không cấp `ADMIN` | Kiểm tra trường bắt buộc, định dạng, duy nhất và mật khẩu tạm; băm/lưu tài khoản `Active`, bật cờ đổi mật khẩu, gán các vai trò ban đầu đã chọn và ghi audit. Yêu cầu lỗi không tạo tài khoản. | `US-ACC-01/02/03`, `US-AUTH-02`, `US-PWD-03/04/05`, `US-ADMIN-01`, `US-AUDIT-01` | `AC-07/08/16/17/18/19/21/22` |
 | 2 / `UC-07` Khóa/mở | Admin có phiên thường hợp lệ/chưa thu hồi; tài khoản Admin đang `Active`; đích là tài khoản thường | `USER_LOCK`; phiên hạn chế/tài khoản `Locked` bị từ chối | Khóa cần lý do, chuyển `Locked`, thu hồi mọi phiên; request sau đó bị từ chối. Mở khóa chuyển `Active` nhưng chỉ phiên đăng nhập mới dùng được; cả hai thao tác ghi audit. | `US-ACC-02`, `US-AUTH-02`, `US-PERM-01`, `US-ADMIN-01`, `US-AUDIT-01` | `AC-04/08/11/16/18` |
-| 2 / `UC-08` Admin reset | Admin có phiên thường hợp lệ/chưa thu hồi; tài khoản Admin đang `Active`; đích là tài khoản thường | `USER_RESET_PASSWORD`; phiên hạn chế hoặc tài khoản Admin `Locked` bị từ chối | Admin tự đặt mật khẩu tạm đạt chuẩn; băm/lưu, bật cờ đổi mật khẩu, thu hồi mọi phiên cũ, ghi audit. Nếu tài khoản đích đang `Locked`, trạng thái sau reset cần được chốt; luồng reset không ngầm mở khóa. Chỉ sau khi đăng nhập thành công ở trạng thái `Active`, người dùng mới nhận phiên hạn chế để đổi mật khẩu. | `US-PWD-01/02/03/04/05`, `US-AUTH-02`, `US-ADMIN-01`, `US-AUDIT-01` | `AC-08/10/16/17/18/21` |
+| 2 / `UC-08` Admin reset | Admin có phiên thường hợp lệ/chưa thu hồi; tài khoản Admin đang `Active`; đích là tài khoản thường | `USER_RESET_PASSWORD`; phiên hạn chế hoặc tài khoản Admin `Locked` bị từ chối | Admin tự đặt mật khẩu tạm đạt chuẩn; băm/lưu, bật cờ đổi mật khẩu, đồng thời chuyển tài khoản đích `Locked` sang `Active` nếu cần, thu hồi mọi phiên cũ và ghi audit trạng thái trước/sau không chứa bí mật. Sau đó người dùng đăng nhập mới bằng mật khẩu tạm và chỉ nhận phiên hạn chế để đổi mật khẩu. | `US-PWD-01/02/03/04/05`, `US-AUTH-02`, `US-ADMIN-01`, `US-AUDIT-01` | `AC-08/10/16/17/18/21` |
 
 ## Các nhánh bắt buộc trong sơ đồ
 
@@ -41,6 +41,7 @@
 | Tạo tài khoản trùng username/email/CCCD/SĐT hoặc mật khẩu yếu | Nêu trường cần sửa, không lưu tài khoản, không thay đổi phiên đang hợp lệ. Email hợp lệ ngoài Gmail được chấp nhận. |
 | Tạo/reset/khóa tài khoản Admin hoặc cấp vai trò `ADMIN` qua US | Từ chối; Admin ban đầu chỉ có trong dữ liệu khởi tạo và tự đổi mật khẩu được. |
 | Khóa thiếu lý do hoặc trạng thái đích đã đạt | Không đổi trạng thái hoặc phiên; báo điều kiện chưa đạt/trạng thái hiện tại. |
+| Reset tài khoản thường đang `Locked` | Popup cảnh báo reset sẽ đồng thời mở khóa. Chỉ khi toàn bộ kết quả reset được bảo đảm mới chuyển sang `Active`, thu hồi mọi phiên cũ, bật cờ bắt buộc đổi mật khẩu và ghi audit. Hủy hoặc lỗi ở bất kỳ bước nào không để lại thay đổi từng phần. |
 | Audit khi tạo/reset/khóa/mở/đổi mật khẩu | Có người thực hiện, thời điểm, đối tượng, trạng thái trước/sau phù hợp; không chứa mật khẩu rõ, hash hoặc token. |
 
 ## Bàn giao và điểm cần rà soát
@@ -52,7 +53,7 @@
 - **Kiên:** kiểm tra trạng thái form, danh sách, thông báo lỗi và điểm chuyển hướng phục vụ giao diện.
 - **Cường:** chốt quyết định nghiệp vụ còn mở với TV1 và cập nhật Issue #5.
 - **Điểm cần chốt ở T03.3:** Khi chọn vai trò ban đầu trong UC-05, yêu cầu `ROLE_ASSIGN` bổ sung hay chỉ `USER_CREATE`? T02 cấp cả hai cho Admin, nhưng cần ghi rõ trong hợp đồng API. Không tự mở rộng quyền trong T03.1.
-- **Điểm cần chốt với TV1:** Trạng thái tài khoản đích đang `Locked` sau UC-08 reset chưa được T01.2/T01.3/T02 quyết định. Luồng không được ngầm mở khóa; cần chốt cách giữ/xử lý trạng thái trước khi chốt T03.1/API.
+- **Đã chốt với TV1 ngày 30/10/2026:** UC-08 reset thành công đồng thời mở khóa tài khoản thường đang `Locked`; lần đăng nhập mới bằng mật khẩu tạm chỉ được vào luồng đổi mật khẩu. UC-07 vẫn cho phép mở khóa trực tiếp không cần reset.
 - **Ghi chú nguồn:** Đầu tài liệu T01.3 còn câu mô tả bản rà soát/MR cũ dù các Issue phụ thuộc đã Closed; dùng các quy tắc/AC đã ghi trong tài liệu và yêu cầu TV1 xác nhận lại câu trạng thái khi rà soát.
 
 ## Kiểm tra bản vẽ

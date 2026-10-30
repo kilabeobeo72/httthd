@@ -49,7 +49,7 @@ Hệ thống được tổ chức thành **4 nhóm chức năng**. Kế hoạch 
 | **Nhóm 2: Quản lý tài khoản người dùng** | **UC-04** | **Xem danh sách và tìm kiếm người dùng** *(Base UC)* | Quản trị hệ thống | Bị `<<extend>>` bởi **UC-05, 07, 08** | Màn hình trung tâm: Phân trang, tìm kiếm, lọc. Là điểm xuất phát kích hoạt tạo/reset/khóa/mở khóa tài khoản. |
 | | **UC-05** | **Thêm mới tài khoản người dùng** | Quản trị hệ thống | `<<extend>>` **UC-04** | Mở rộng từ UC-04 khi nhấn "Thêm tài khoản mới"; tạo tài khoản với đầy đủ thông tin định danh và băm mật khẩu. |
 | | **UC-07** | **Khóa/Mở khóa tài khoản thường** | Quản trị hệ thống | `<<extend>>` **UC-04** | Khóa có hiệu lực ngay và vô hiệu hóa phiên; mở khóa cho phép đăng nhập mới. |
-| | **UC-08** | **Đặt lại (Reset) mật khẩu người dùng** | Quản trị hệ thống | `<<extend>>` **UC-04** | Mở rộng từ UC-04 khi nhấn "Reset mật khẩu"; cấp mật khẩu tạm và gắn cờ yêu cầu đổi mật khẩu ở lần đăng nhập tới. |
+| | **UC-08** | **Đặt lại (Reset) mật khẩu người dùng** | Quản trị hệ thống | `<<extend>>` **UC-04** | Mở rộng từ UC-04 khi nhấn "Reset mật khẩu"; cấp mật khẩu tạm, chuyển tài khoản `Locked` sang `Active` và gắn cờ yêu cầu đổi mật khẩu ở lần đăng nhập tới. |
 | **Nhóm 3: Quản lý vai trò & Phân quyền** | **UC-09** | **Xem danh mục vai trò hệ thống** *(Use Case cơ sở)* | Quản trị hệ thống | Được mở rộng bởi **UC-10, UC-13, UC-14** | Xem 6 vai trò gốc (`ADMIN`, `SALES`, `OPERATIONS`, `ACCOUNTING`, `LEGAL`, `BOD`) cùng danh mục quyền tương ứng. |
 | | **UC-10** | **Cấu hình cấp / thu hồi quyền cho vai trò** | Quản trị hệ thống | `<<extend>>` **UC-09**  | Điều chỉnh danh mục quyền của vai trò được chọn, có hiệu lực ngay với phiên đang hoạt động. |
 | | **UC-11** | **Gán / Gỡ vai trò cho người dùng** | Quản trị hệ thống | Độc lập | Gán một hoặc nhiều vai trò không phải `ADMIN` cho tài khoản thường; quyền có hiệu lực tức thì. |
@@ -270,21 +270,24 @@ Hệ thống được tổ chức thành **4 nhóm chức năng**. Kế hoạch 
 - **Mối quan hệ Use Case:** `<<extend>>` **UC-04: Xem danh sách và tìm kiếm người dùng** *(Điểm mở rộng: Khi Quản trị viên nhấn nút "Reset mật khẩu")*.
 - **Mục tiêu:** Giúp Quản trị viên xử lý trường hợp nhân sự quên mật khẩu hoặc kẹt tài khoản; cấp mật khẩu mới tạm thời và bắt buộc đổi ở lần đăng nhập tiếp theo.
 - **Tiền điều kiện:** Quản trị viên có quyền `USER_RESET_PASSWORD`; tài khoản đích không phải Admin.
-- **Hậu điều kiện:** Mật khẩu tạm thời được băm và lưu vào CSDL; cờ `require_password_change = true`; mọi phiên cũ bị thu hồi; tự động ghi nhật ký kiểm toán.
+- **Hậu điều kiện:** Mật khẩu tạm thời được băm và lưu vào CSDL; cờ `require_password_change = true`; tài khoản đích ở trạng thái `Active` kể cả khi trước đó `Locked`; mọi phiên cũ bị thu hồi; tự động ghi nhật ký kiểm toán gồm trạng thái trước/sau.
 
 #### Luồng sự kiện chính (Basic Flow)
 1. Quản trị viên nhấn nút "Đặt lại mật khẩu" tại dòng tài khoản trên UC-04.
 2. Hệ thống kiểm tra quyền `USER_RESET_PASSWORD` và hiển thị popup "Đặt lại mật khẩu":
    - Quản trị viên tự đặt và nhập mật khẩu tạm thời, sau đó bàn giao cho người dùng.
    - Thông báo bắt buộc đổi mật khẩu ở lần đăng nhập tiếp theo theo BR-ACC-05.
+   - Nếu tài khoản đích đang `Locked`, cảnh báo rõ reset thành công sẽ đồng thời mở khóa và cho phép đăng nhập mới bằng mật khẩu tạm.
 3. Quản trị viên nhấn "Xác nhận đặt lại".
-4. Hệ thống kiểm tra mật khẩu tạm có ít nhất 8 ký tự, gồm chữ hoa, chữ thường và chữ số; nếu hợp lệ thì băm bằng thuật toán an toàn và lưu vào CSDL.
-5. Hệ thống cập nhật cờ `require_password_change = true`.
-6. Hệ thống tự động ghi nhật ký kiểm toán hành động `USER_PASSWORD_RESET`.
-7. Hệ thống vô hiệu hóa các phiên đã cấp cho tài khoản trước khi reset mật khẩu. Hệ thống thông báo thành công để Quản trị viên bàn giao mật khẩu tạm đã tự đặt cho người dùng; không gửi mật khẩu qua email tự động.
+4. Hệ thống kiểm tra mật khẩu tạm có ít nhất 8 ký tự, gồm chữ hoa, chữ thường và chữ số; nếu hợp lệ thì băm bằng thuật toán an toàn.
+5. Hệ thống lưu mật khẩu băm, bật `require_password_change = true`, chuyển tài khoản đích từ `Locked` sang `Active` nếu cần và vô hiệu hóa mọi phiên cũ như một kết quả reset trọn vẹn; tài khoản đã `Active` giữ nguyên trạng thái.
+6. Trong cùng kết quả reset, hệ thống ghi nhật ký kiểm toán `USER_PASSWORD_RESET` gồm trạng thái trước/sau và metadata cần truy vết, không chứa mật khẩu hoặc hash.
+7. Chỉ khi toàn bộ kết quả reset được bảo đảm, hệ thống thông báo thành công để Quản trị viên bàn giao mật khẩu tạm đã tự đặt. Người dùng phải đăng nhập lại và chỉ được vào luồng đổi mật khẩu trước khi dùng chức năng khác. Không gửi mật khẩu qua email tự động.
 
 #### Luồng ngoại lệ (Exception Flows)
-- **4a. Mật khẩu tạm không đạt chuẩn:** Không thay đổi mật khẩu hoặc phiên hiện tại; báo quy tắc độ mạnh để Quản trị viên nhập lại.
+- **3a. Hủy xác nhận:** Không thay đổi mật khẩu, cờ, trạng thái tài khoản, phiên hoặc audit.
+- **4a. Mật khẩu tạm không đạt chuẩn:** Không thay đổi mật khẩu, cờ, trạng thái tài khoản hoặc phiên hiện tại; báo quy tắc độ mạnh để Quản trị viên nhập lại.
+- **5a–6a. Không hoàn tất được reset:** Không báo thành công và không để lại kết quả từng phần: mật khẩu, cờ, trạng thái tài khoản, phiên và audit giữ nguyên. Cơ chế bảo đảm kết quả đồng nhất được chốt ở T03.2/T03.3.
 
 ---
 
@@ -463,7 +466,7 @@ Hệ thống được tổ chức thành **4 nhóm chức năng**. Kế hoạch 
 | **BR-ACC-02** | **Tính duy nhất tuyệt đối** | Tên đăng nhập, CCCD (12 chữ số), Số điện thoại (10 chữ số) và Email là duy nhất trên toàn hệ thống; không được trùng lặp giữa hai tài khoản bất kỳ. |
 | **BR-ACC-03** | **Định dạng Email linh hoạt (B2B)** | Chấp nhận mọi địa chỉ email hợp lệ theo chuẩn RFC 5322 (bao gồm cả email domain doanh nghiệp như `@abclogistics.vn` và `@gmail.com` khi demo/kiểm thử). |
 | **BR-ACC-04** | **Bảo mật mật khẩu** | Mật khẩu không bao giờ được lưu trữ dưới dạng văn bản rõ; bắt buộc băm bằng thuật toán bảo mật cao có muối (Salted Hash: Bcrypt / Argon2 / PBKDF2). |
-| **BR-ACC-05** | **Đổi mật khẩu sau cấp mới/reset** | Tài khoản thường mới tạo hoặc vừa được Admin reset luôn mang `require_password_change = true` và phải đổi mật khẩu ở lần đăng nhập tiếp theo trước khi dùng chức năng khác. |
+| **BR-ACC-05** | **Đổi mật khẩu sau cấp mới/reset** | Tài khoản thường mới tạo hoặc vừa được Admin reset luôn mang `require_password_change = true` và phải đổi mật khẩu ở lần đăng nhập tiếp theo trước khi dùng chức năng khác. Reset thành công đồng thời chuyển tài khoản thường `Locked` sang `Active`; tài khoản đang `Active` giữ nguyên trạng thái. |
 | **BR-ACC-06** | **Admin ban đầu** | Tài khoản Admin ban đầu được đưa trực tiếp vào DB với mật khẩu băm. US không tạo, sửa, khóa, reset mật khẩu hoặc gán/gỡ vai trò `ADMIN` cho tài khoản Admin; Admin được tự đổi mật khẩu. Thay đổi quyền theo vai trò không được làm mất toàn bộ khả năng quản trị của Admin ban đầu. |
 | **BR-ACC-07** | **Mật khẩu tạm và độ mạnh** | Admin tự đặt rồi bàn giao mật khẩu tạm khi tạo/reset tài khoản thường. Mật khẩu cấp mới, reset và tự đổi có ít nhất 8 ký tự, gồm chữ hoa, chữ thường và chữ số; không gửi mật khẩu qua email tự động. |
 | **BR-PERM-01** | **Tổng hợp quyền đa vai trò (Union)** | Một tài khoản có thể có nhiều vai trò. Danh sách quyền có hiệu lực bằng hợp (Union) của tất cả quyền thuộc các vai trò được gán. |

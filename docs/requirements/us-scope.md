@@ -29,7 +29,7 @@ US cung cấp danh tính người dùng và quyền truy cập chức năng cho 
 | Nhóm chức năng | Kết quả mong đợi |
 | --- | --- |
 | Đăng nhập và tài khoản hiện hành | Kiểm tra thông tin đăng nhập, xử lý sai thông tin/tài khoản khóa, trả kết quả xác thực và xác định người đang thao tác. |
-| Đổi/đặt lại mật khẩu | Người dùng đã đăng nhập tự đổi mật khẩu; Admin tự đặt và bàn giao mật khẩu tạm khi tạo/reset tài khoản thường. Tài khoản mới hoặc vừa reset phải đổi mật khẩu ở lần đăng nhập tiếp theo; đổi/reset thu hồi mọi phiên cũ. Không có luồng tự gửi email quên mật khẩu. |
+| Đổi/đặt lại mật khẩu | Người dùng đã đăng nhập tự đổi mật khẩu; Admin tự đặt và bàn giao mật khẩu tạm khi tạo/reset tài khoản thường. Reset đồng thời chuyển tài khoản thường bị khóa sang `Active`. Tài khoản mới hoặc vừa reset phải đổi mật khẩu ở lần đăng nhập tiếp theo; đổi/reset thu hồi mọi phiên cũ. Không có luồng tự gửi email quên mật khẩu. |
 | Quản lý tài khoản | Danh sách, tìm kiếm, tạo, reset mật khẩu, khóa và mở khóa tài khoản thường; kiểm tra dữ liệu đầu vào và quyền của người thao tác. Không có sửa thông tin tài khoản qua US. |
 | Quản lý vai trò | Danh sách, tạo, sửa và xem vai trò để nhóm có thể quản lý quyền theo vai trò. |
 | Gán vai trò | Gán hoặc gỡ vai trò không phải `ADMIN` của tài khoản thường; phản ánh quyền hiện hành theo quy tắc được chốt ở T02/T01.3. |
@@ -53,7 +53,7 @@ Các chức năng trên là phạm vi nghiệp vụ. T01.2 sẽ mô tả tiền 
 
 - Tài khoản bị khóa không đăng nhập thành công. API cần xác thực phải từ chối người chưa đăng nhập; API cần quyền phải từ chối người thiếu quyền. T01.3 xác định chi tiết hành vi và tiêu chí nghiệm thu.
 - Quyền chức năng và quyền xử lý một bước phê duyệt là hai điều kiện khác nhau. Theo APR-01 của đề bài, người có vai trò phù hợp nhưng không được giao ở bước hiện tại vẫn không được duyệt hồ sơ. US quản lý quyền chức năng; workflow quản lý người được giao và thứ tự bước.
-- US không triển khai sửa thông tin tài khoản qua UI/API. Admin có thể khóa tài khoản thường; tài khoản `Locked` bị từ chối đăng nhập và request tiếp theo của phiên cũ. Admin có thể mở khóa để người dùng đăng nhập mới, không khôi phục phiên đã vô hiệu hóa. US cũng không triển khai CRUD khách hàng, hợp đồng, phụ lục, bảng giá, sản lượng hay thanh toán; luồng phê duyệt, ký điện tử và thông báo của các hồ sơ đó thuộc các phân hệ khác.
+- US không triển khai sửa thông tin tài khoản qua UI/API. Admin có thể khóa tài khoản thường; tài khoản `Locked` bị từ chối đăng nhập và request tiếp theo của phiên cũ. Admin có thể mở khóa trực tiếp hoặc reset mật khẩu để đồng thời mở khóa; cả hai cách chỉ cho phép đăng nhập mới, không khôi phục phiên đã vô hiệu hóa. US cũng không triển khai CRUD khách hàng, hợp đồng, phụ lục, bảng giá, sản lượng hay thanh toán; luồng phê duyệt, ký điện tử và thông báo của các hồ sơ đó thuộc các phân hệ khác.
 - Luồng tự khôi phục/quên mật khẩu qua email, đăng nhập một lần, xác thực nhiều yếu tố và tích hợp hệ thống danh tính ngoài chưa có trong kế hoạch US. Tự đổi mật khẩu và Admin đặt lại mật khẩu thuộc phạm vi US.
 - API hội thoại/AI hiện có là bộ khung kỹ thuật, chưa phải chức năng quản lý người dùng hay phân quyền. Việc áp dụng xác thực cho API mẫu này cần quyết định ở hợp đồng API, không tự giả định trong T01.1.
 
@@ -66,7 +66,7 @@ Các chức năng trên là phạm vi nghiệp vụ. T01.2 sẽ mô tả tiền 
 - **Đã chốt:** Khi tạo tài khoản, bắt buộc có email, họ tên, CCCD, số điện thoại, tên đăng nhập và mật khẩu.
 - **Đã chốt:** Chấp nhận mọi địa chỉ email hợp lệ, gồm domain doanh nghiệp và Gmail dùng khi demo, thay cho giới hạn @gmail.com.
 - **Đã chốt:** Người dùng tự đổi mật khẩu, Admin đặt lại mật khẩu. T01.2/T01.3 đặc tả cách xác minh, cấp lại và xử lý phiên đăng nhập cũ.
-- **Đã chốt:** Tài khoản mới hoặc vừa được Admin reset phải đổi mật khẩu ở lần đăng nhập tiếp theo; đổi/reset mật khẩu thu hồi mọi phiên đã cấp trước đó.
+- **Đã chốt:** Reset mật khẩu đồng thời chuyển tài khoản thường từ `Locked` sang `Active`; tài khoản đang `Active` vẫn `Active`. Tài khoản mới hoặc vừa được Admin reset phải đổi mật khẩu ở lần đăng nhập tiếp theo; đổi/reset mật khẩu thu hồi mọi phiên đã cấp trước đó.
 - **Đã chốt:** Admin tự đặt rồi bàn giao mật khẩu tạm khi tạo/reset tài khoản thường. Mật khẩu cấp mới, reset và tự đổi phải có ít nhất 8 ký tự, gồm chữ hoa, chữ thường và chữ số.
 - **Đã chốt:** Admin được xem hồ sơ của từng phân hệ; nhân sự nghiệp vụ chỉ xem hồ sơ mình phụ trách hoặc được giao xử lý. Phân hệ sở hữu hồ sơ xác định trường phân công cụ thể.
 - **Còn mở:** Phân bổ quyền gửi ký/tạo BTT thuộc các phân hệ nghiệp vụ liên quan.
