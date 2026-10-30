@@ -12,14 +12,15 @@ endif
 switch (Admin chọn thao tác nào?)
 case (Tạo vai trò)
   :Mở rộng sang UC-13;
-case (Cấu hình quyền)
-  :Chọn vai trò cần cấu hình;
-  :Hiển thị quyền hiện tại;
-  :Mở rộng sang UC-10;
-case (Cập nhật vai trò)
-  :Chọn vai trò cần cập nhật;
-  :Hiển thị thông tin vai trò;
-  :Mở rộng sang UC-14;
+case (Chọn vai trò)
+  :Hiển thị chi tiết vai trò và các quyền hiện tại;
+  switch (Admin chọn thao tác với vai trò?)
+  case (Cấu hình quyền)
+    :Mở rộng sang UC-10;
+  case (Cập nhật vai trò)
+    :Mở rộng sang UC-14;
+  case (Chỉ xem chi tiết)
+  endswitch
 case (Chỉ xem danh mục)
 endswitch
 stop
@@ -40,14 +41,14 @@ endif
 :Admin nhấn "Lưu phân quyền";
 :Hiển thị cảnh báo và yêu cầu xác nhận;
 if (Admin xác nhận?) then (Có)
-  if (Admin ban đầu vẫn giữ toàn bộ khả năng quản trị tài khoản và phân quyền?) then (Có)
+  if (Thay đổi làm mất toàn bộ khả năng quản trị tài khoản và phân quyền của các Admin đang hoạt động?) then (Có)
+    :Từ chối; giữ nguyên quyền và audit;
+  else (Không)
     :Cập nhật quyền của vai trò;
     :Vô hiệu tập quyền cũ của người giữ vai trò;
     :Request tiếp theo kiểm tra tập quyền hiện hành;
     :Ghi audit danh sách quyền thêm và gỡ;
     :Thông báo cập nhật quyền thành công;
-  else (Không)
-    :Từ chối; giữ nguyên quyền và audit;
   endif
 else (Không)
   :Hủy thao tác; giữ nguyên quyền;

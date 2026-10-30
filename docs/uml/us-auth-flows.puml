@@ -19,11 +19,13 @@ if (Tài khoản Locked?) then (Có)
 endif
 if (require_password_change?) then (Có)
   :Cấp phiên hạn chế;
+  :Ghi nhật ký đăng nhập, không chứa mật khẩu hoặc token;
   :Chỉ cho UC-03 đổi mật khẩu hoặc UC-02 đăng xuất;
   :Chuyển đến màn đổi mật khẩu;
   stop
 endif
 :Cấp phiên thường gắn định danh tài khoản;
+:Ghi nhật ký đăng nhập, không chứa mật khẩu hoặc token;
 :Chuyển vào màn hình làm việc;
 note right
   Request tiếp theo kiểm tra trạng thái tài khoản
@@ -58,7 +60,7 @@ title UC-03 - Tự đổi mật khẩu
 skinparam shadowing false
 start
 :Người dùng có phiên thường hoặc hạn chế mở form đổi mật khẩu;
-if (Phiên hợp lệ và chưa bị thu hồi?) then (Không)
+if (Phiên không hợp lệ hoặc đã bị thu hồi?) then (Có)
   :Từ chối request; không đổi mật khẩu, cờ hay phiên;
   stop
 endif
