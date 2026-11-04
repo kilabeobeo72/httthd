@@ -80,7 +80,7 @@ Sheet `Công việc` của kế hoạch gốc vẫn gộp sửa/khóa/mở tài 
 
 - [Đề bài quản trị kinh doanh](QTKD_DATH.pdf): mục 2, 4.7, 4.10 và quy tắc APR-01 ở mục 5.4.
 - [Kế hoạch nhóm](QTKD_DATH.xlsm): sheet `Phân công` và `Công việc`, các task T01.1, T01.2, T01.3, T02, T03.1 cùng nhóm triển khai Sprint 2.
-- Mã nguồn hiện tại: `src/HTTTHD.Api/Program.cs`, `Data/AppDbContext.cs` và migrations mới chứa luồng hội thoại mẫu, chưa có mô hình tài khoản/vai trò/quyền.
+- Mã nguồn hiện tại: `src/backend/HTTTHD.Api/Program.cs`, `Data/AppDbContext.cs` và migrations mới chứa luồng hội thoại mẫu, chưa có mô hình tài khoản/vai trò/quyền.
 
 ## Ghi chú WS2 đã xác nhận (tham chiếu cho phân quyền)
 
