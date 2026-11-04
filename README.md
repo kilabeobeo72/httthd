@@ -4,8 +4,9 @@ Bộ khung dự án Web API trung tính, dùng .NET 10/C#, PostgreSQL và AI Age
 
 ## Cấu trúc
 
-- `src/HTTTHD.Api`: API, dịch vụ hội thoại, client AI và EF Core.
-- `tests/HTTTHD.Tests`: kiểm thử hành vi.
+- `src/backend/HTTTHD.Api`: API .NET, dịch vụ hội thoại mẫu, client AI và EF Core. Khung `Identity/` dành cho US quản lý người dùng và phân quyền.
+- `src/frontend`: khung giao diện cho đăng nhập, người dùng, vai trò và phân quyền; chưa chọn framework.
+- `tests/backend/HTTTHD.Tests`: kiểm thử backend. `tests/frontend` là chỗ dành cho kiểm thử giao diện khi khởi tạo frontend.
 - `docs/uml`: use case, class diagram, sequence diagram bằng PlantUML.
 - `docs/ui`: nguyên tắc UI và prototype trong Figma.
 - `.gitlab-ci.yml`: pipeline build và test trên GitLab.
@@ -16,7 +17,7 @@ Yêu cầu: .NET SDK 10 và Docker. Từ thư mục gốc:
 
 ```powershell
 docker compose up -d db
-dotnet run --project src/HTTTHD.Api --launch-profile http
+dotnet run --project src/backend/HTTTHD.Api --launch-profile http
 ```
 
 API chạy tại `http://localhost:5000`. Migration PostgreSQL được áp dụng khi ứng dụng khởi động. Để chạy cả API trong Docker: `docker compose up --build` và dùng `http://localhost:5080`.
