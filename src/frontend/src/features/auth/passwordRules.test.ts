@@ -23,4 +23,7 @@ describe('passwordChecks', () => {
       length: true, upper: true, lower: true, digit: true, different: true,
     });
   });
+  it('accepts Unicode decimal digits like the API', () => {
+    expect(passwordChecks('Abcdefg٤', 'Oldpass1').digit).toBe(true);
+  });
 });

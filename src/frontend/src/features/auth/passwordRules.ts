@@ -11,7 +11,7 @@ export function passwordChecks(next: string, current: string): PasswordChecks {
     length: next.length >= 8,
     upper: /\p{Lu}/u.test(next),
     lower: /\p{Ll}/u.test(next),
-    digit: /[0-9]/.test(next),
+    digit: /\p{Nd}/u.test(next),
     different: next.length > 0 && next !== current,
   };
 }

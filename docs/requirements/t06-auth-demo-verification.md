@@ -9,7 +9,7 @@ Tích hợp cục bộ migration/seed T05, API T06 và giao diện T10 trong wor
 | `dotnet build HTTTHD.slnx --no-restore` | Thành công, 0 warning và 0 error |
 | `dotnet test HTTTHD.slnx --no-restore` với `HTTTHD_TEST_POSTGRES` | 63 đạt, 0 lỗi, 0 bỏ qua |
 | `dotnet ef migrations has-pending-model-changes` | Không có thay đổi model chưa được migration |
-| `pnpm test`; `pnpm build` | 20 test đạt; TypeScript/Vite build thành công |
+| `pnpm test`; `pnpm build` | 21 test đạt; TypeScript/Vite build thành công |
 | `docker compose config --quiet`; `git diff --check` | Thành công |
 | DB mới rồi khởi động API lần hai | 6 vai trò, 35 quyền, 1 Admin; không nhân bản seed |
 | `GET /health` trên API chạy thật | `200 {"status":"ok"}` |
