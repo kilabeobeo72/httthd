@@ -19,11 +19,18 @@ const total = previewUsers.length;
 const active = previewUsers.filter(user => user.status === 'Active').length;
 const locked = total - active;
 
+export type DemoSessionControls = {
+  displayName: string;
+  onChangePassword: () => void;
+  onLogout: () => void;
+  logoutError: string;
+};
+
 function initials(name: string) {
   return name.split(' ').slice(-2).map(part => part[0]).join('').toLocaleUpperCase('vi');
 }
 
-export function UserManagementPreview() {
+export function UserManagementPreview({ sessionControls }: { sessionControls?: DemoSessionControls }) {
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<PreviewStatus | 'all'>('all');
   const [role, setRole] = useState<PreviewRole | 'all'>('all');
@@ -36,6 +43,7 @@ export function UserManagementPreview() {
   const first = paged.total === 0 ? 0 : (paged.page - 1) * 10 + 1;
   const last = Math.min(paged.page * 10, paged.total);
   const showData = previewState !== 'loading' && previewState !== 'listError';
+  const displayName = sessionControls?.displayName ?? 'Quản trị Demo';
 
   return <div className="users-preview">
     <div className="users-preview__shell" inert={Boolean(dialog)}>
@@ -48,15 +56,21 @@ export function UserManagementPreview() {
           {navigation.map(item => <span key={item.label} className={`users-sidebar__item${item.active ? ' is-active' : ''}`}
             aria-current={item.active ? 'page' : undefined}><Icon name={item.icon} size={18}/>{item.label}</span>)}
         </nav>
-        <div className="users-sidebar__account"><span className="users-sidebar__avatar">QD</span>
-          <span><strong>Quản trị Demo</strong><small>Quản trị hệ thống</small></span></div>
+        <div className="users-sidebar__account"><span className="users-sidebar__avatar">{initials(displayName)}</span>
+          <span><strong>{displayName}</strong><small>{sessionControls ? 'Phiên đăng nhập demo' : 'Quản trị hệ thống'}</small></span></div>
       </aside>
 
       <div className="users-preview__workspace">
         <header className="users-topbar">
           <button className="users-topbar__menu" aria-label="Mở điều hướng" onClick={() => setSidebarOpen(true)}><Icon name="menu" size={20}/></button>
           <div className="users-topbar__crumb">Hệ thống <Icon name="chevronRight" size={15}/> <strong>Quản lý người dùng</strong></div>
-          <div className="users-topbar__profile"><span className="users-topbar__profile-icon"><Icon name="user" size={18}/></span><span>Quản trị Demo</span></div>
+          {sessionControls ? <div className="users-topbar__session">
+            <span className="users-topbar__session-name">{displayName}</span>
+            <button type="button" className="users-topbar__session-button" aria-label="Đổi mật khẩu" onClick={sessionControls.onChangePassword}>
+              <Icon name="key" size={17}/><span>Đổi mật khẩu</span></button>
+            <button type="button" className="users-topbar__session-button" aria-label="Đăng xuất" onClick={sessionControls.onLogout}>
+              <Icon name="login" size={17}/><span>Đăng xuất</span></button>
+          </div> : <div className="users-topbar__profile"><span className="users-topbar__profile-icon"><Icon name="user" size={18}/></span><span>{displayName}</span></div>}
         </header>
 
         <main className="users-content">
@@ -69,6 +83,7 @@ export function UserManagementPreview() {
               <option value="actionError">Lỗi thao tác</option>
             </select></label>
           </div>
+          {sessionControls?.logoutError && <div className="users-preview__auth-error" role="alert">{sessionControls.logoutError}</div>}
           <div className="users-content__heading">
             <div><h1>Quản lý tài khoản người dùng</h1><p>Theo dõi, tìm kiếm và quản lý tài khoản nhân sự trong hệ thống.</p></div>
           </div>

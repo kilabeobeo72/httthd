@@ -11,11 +11,11 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Mở `http://127.0.0.1:5173/`. Vite chuyển `/api` tới `http://127.0.0.1:5000`; dùng đúng hostname `127.0.0.1` để cookie hoạt động. Client gửi cookie bằng `credentials: include`, không lưu mật khẩu hoặc token trong local storage. Sau khi Admin bootstrap đăng nhập lần đầu, giao diện yêu cầu đổi mật khẩu; phiên cũ bị thu hồi và người dùng đăng nhập lại.
+Mở `http://127.0.0.1:5173/`. Vite chuyển `/api` tới `http://127.0.0.1:5000`; dùng đúng hostname `127.0.0.1` để cookie hoạt động. Client gửi cookie bằng `credentials: include`, không lưu mật khẩu hoặc token trong local storage. Sau khi Admin bootstrap đăng nhập lần đầu, giao diện yêu cầu đổi mật khẩu; phiên cũ bị thu hồi và người dùng đăng nhập lại. Trong môi trường `pnpm dev`, phiên thường sau đăng nhập mở màn quản lý tài khoản minh họa; vẫn có thể đổi mật khẩu và đăng xuất từ thanh trên cùng. Bản build production giữ màn chào hiện tại cho tới khi API T07 và kiểm tra quyền T09.1 sẵn sàng.
 
 ### Xem trước màn quản lý người dùng
 
-Mở `http://127.0.0.1:5173/?preview=users` khi đang chạy `pnpm dev`. Trang này bám [Figma T04.1](https://www.figma.com/design/ZGKVyD75yJDA4nhbxzQ1nA/Untitled?node-id=0-1) và trình bày danh sách, tìm kiếm/lọc, phân trang, cùng các hộp thoại tạo, khóa/mở khóa và đặt lại mật khẩu. Mục “Trạng thái minh họa” cho phép xem trạng thái tải, lỗi tải và kết quả thao tác. Dữ liệu trên trang hoàn toàn giả lập; không lấy `UserAccounts` từ DB và các nút xác nhận thay đổi bị vô hiệu hóa. Đây là trang review giao diện riêng, không phải màn quản lý tài khoản production. API T07 và guard quyền T09.1 cần hoàn thành trước khi nối các thao tác thực tế.
+Mở `http://127.0.0.1:5173/?preview=users` khi đang chạy `pnpm dev` để xem độc lập, hoặc đăng nhập tại `/` để xem màn này cùng phiên demo. Trang bám [Figma T04.1](https://www.figma.com/design/ZGKVyD75yJDA4nhbxzQ1nA/Untitled?node-id=0-1) và trình bày danh sách, tìm kiếm/lọc, phân trang, cùng các hộp thoại tạo, khóa/mở khóa và đặt lại mật khẩu. Mục “Trạng thái minh họa” cho phép xem trạng thái tải, lỗi tải và kết quả thao tác. Dữ liệu trên trang hoàn toàn giả lập; không lấy `UserAccounts` từ DB và các nút xác nhận thay đổi bị vô hiệu hóa. API T07 và guard quyền T09.1 cần hoàn thành trước khi nối các thao tác thực tế.
 
 ```powershell
 pnpm test
@@ -33,4 +33,4 @@ pnpm build
 
 Phiên thường không ghi nhớ có cookie phiên trình duyệt và thời hạn server 8 giờ; phiên ghi nhớ tối đa 7 ngày. Phiên hạn chế khi phải đổi mật khẩu không được ghi nhớ, hiện dùng thời hạn tạm 30 phút chờ T03.3 chốt. Cookie `HttpOnly` và `SameSite=Lax`; frontend không tự gia hạn phiên.
 
-Màn chào sau đăng nhập là điểm đến của demo xác thực, chưa phải màn quản lý người dùng T10. Màn tự đổi mật khẩu dùng cùng hộp thoại đổi lần đầu vì Figma chưa có frame riêng; TV5 cần rà soát. Giá trị pixel từ Figma Inspect chưa xác minh trực tiếp do quyền truy cập file.
+Trong bản build production, màn chào vẫn là điểm đến sau đăng nhập; môi trường `pnpm dev` chuyển phiên thường sang màn quản lý tài khoản minh họa. Màn tự đổi mật khẩu dùng cùng hộp thoại đổi lần đầu vì Figma chưa có frame riêng; TV5 cần rà soát. Giá trị pixel từ Figma Inspect chưa xác minh trực tiếp do quyền truy cập file.
