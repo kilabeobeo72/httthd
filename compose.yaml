@@ -26,6 +26,12 @@ services:
       Agent__ApiKey: ${AGENT_API_KEY:-}
       Agent__Model: ${AGENT_MODEL:-}
       Agent__BaseUrl: ${AGENT_BASE_URL:-https://api.openai.com/v1}
+      Identity__BootstrapAdmin__UserName: ${IDENTITY_ADMIN_USERNAME:-}
+      Identity__BootstrapAdmin__Email: ${IDENTITY_ADMIN_EMAIL:-}
+      Identity__BootstrapAdmin__FullName: ${IDENTITY_ADMIN_FULL_NAME:-}
+      Identity__BootstrapAdmin__CitizenId: ${IDENTITY_ADMIN_CITIZEN_ID:-}
+      Identity__BootstrapAdmin__PhoneNumber: ${IDENTITY_ADMIN_PHONE_NUMBER:-}
+      Identity__BootstrapAdmin__Password: ${IDENTITY_ADMIN_PASSWORD:-}
     ports:
       - "5080:8080"
 
