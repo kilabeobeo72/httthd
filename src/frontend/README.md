@@ -1,13 +1,32 @@
-# Khung frontend
+# Giao diện xác thực ABC Logistics
 
-Thư mục này dành cho giao diện US quản lý người dùng và phân quyền. Công nghệ frontend chưa được chốt, nên hiện chỉ có khung thư mục:
+React, TypeScript và Vite triển khai UC-01–03: đăng nhập, ghi nhớ phiên, đổi mật khẩu lần đầu và tự đổi mật khẩu. Màn đăng nhập bám [Figma T04.4](https://www.figma.com/design/fyAYUBnTLKRm3fB3kXkkOL/Untitled?node-id=0-1). Font Inter được đóng gói bằng `@fontsource/inter`, gồm tiếng Việt. Font, màu và khoảng cách dùng chung ở `src/shared/styles/`; icon và ô mật khẩu ở `src/shared/ui/`.
 
-| Thư mục | Trách nhiệm dự kiến |
-| --- | --- |
-| `src/app/` | Khởi tạo ứng dụng và điều hướng. |
-| `src/features/auth/` | Đăng nhập và đổi mật khẩu. |
-| `src/features/users/` | Danh sách, tạo, khóa/mở khóa và đặt lại mật khẩu tài khoản. |
-| `src/features/roles/` | Vai trò, gán vai trò và cấp/thu hồi quyền. |
-| `src/shared/` | API client và thành phần giao diện dùng chung. |
+## Chạy demo
 
-Khi nhóm chọn framework, khởi tạo project frontend tại đây và bổ sung lệnh build/test vào CI.
+Khởi động PostgreSQL và API theo [README gốc](../../README.md), sau đó từ `src/frontend`:
+
+```powershell
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+Mở `http://127.0.0.1:5173/`. Vite chuyển `/api` tới `http://127.0.0.1:5000`; dùng đúng hostname `127.0.0.1` để cookie hoạt động. Client gửi cookie bằng `credentials: include`, không lưu mật khẩu hoặc token trong local storage. Sau khi Admin bootstrap đăng nhập lần đầu, giao diện yêu cầu đổi mật khẩu; phiên cũ bị thu hồi và người dùng đăng nhập lại.
+
+```powershell
+pnpm test
+pnpm build
+```
+
+## Hợp đồng API demo
+
+| Chức năng | API | Kết quả |
+| --- | --- | --- |
+| Kiểm tra phiên | `GET /api/auth/session` | `200` với `{ kind: "normal" | "restricted", displayName }`; `401` nếu không hợp lệ |
+| Đăng nhập | `POST /api/auth/login` | `{ identifier, password, rememberSession }`, trả phiên và cookie |
+| Đổi mật khẩu | `POST /api/auth/change-password` | `{ currentPassword, newPassword }`, thành công `204` và thu hồi mọi phiên |
+| Đăng xuất | `POST /api/auth/logout` | `204`, gọi lại vẫn `204` |
+
+Phiên thường không ghi nhớ có cookie phiên trình duyệt và thời hạn server 8 giờ; phiên ghi nhớ tối đa 7 ngày. Phiên hạn chế khi phải đổi mật khẩu không được ghi nhớ, hiện dùng thời hạn tạm 30 phút chờ T03.3 chốt. Cookie `HttpOnly` và `SameSite=Lax`; frontend không tự gia hạn phiên.
+
+Màn chào sau đăng nhập là điểm đến của demo xác thực, chưa phải màn quản lý người dùng T10. Màn tự đổi mật khẩu dùng cùng hộp thoại đổi lần đầu vì Figma chưa có frame riêng; TV5 cần rà soát. Giá trị pixel từ Figma Inspect chưa xác minh trực tiếp do quyền truy cập file.
