@@ -56,7 +56,7 @@ dotnet test HTTTHD.slnx
 dotnet build HTTTHD.slnx
 ```
 
-Kiểm thử seed trên PostgreSQL cần một server cho phép tạo database tạm. Đặt `HTTTHD_TEST_POSTGRES` thành connection string tới server thử nghiệm (user có quyền `CREATE DATABASE`) trước khi chạy `dotnet test`; test tự tạo và xóa database riêng. Nếu biến chưa có, các test tích hợp PostgreSQL không chạy phần DB; CI đã cấu hình service PostgreSQL để chạy đầy đủ. Không trỏ biến này tới server production.
+Kiểm thử seed trên PostgreSQL cần một server cho phép tạo database tạm. Đặt `HTTTHD_TEST_POSTGRES` thành connection string tới server thử nghiệm (user có quyền `CREATE DATABASE`) trước khi chạy `dotnet test`; test tự tạo và xóa database riêng. Nếu biến chưa có, các test tích hợp PostgreSQL được đánh dấu `Skipped`; CI đã cấu hình service PostgreSQL để chạy đầy đủ. Không trỏ biến này tới server production.
 
 Repository Git đã được khởi tạo trong thư mục này. Tạo project trên GitLab, thêm remote rồi push khi bạn có URL:
 

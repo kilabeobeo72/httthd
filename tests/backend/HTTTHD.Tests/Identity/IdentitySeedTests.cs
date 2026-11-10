@@ -11,7 +11,7 @@ public sealed class IdentitySeedTests
     private static readonly IdentityBootstrapOptions Bootstrap =
         new("admin", "admin@example.com", "System Admin", "123456789012", "0123456789", "StrongPass1");
 
-    [Fact]
+    [PostgresFact]
     [Trait("Category", "PostgreSQL")]
     public async Task MigrationRejectsAmbiguousIdentifiersAndRememberedRestrictedSession()
     {
@@ -43,7 +43,7 @@ public sealed class IdentitySeedTests
         });
     }
 
-    [Fact]
+    [PostgresFact]
     [Trait("Category", "PostgreSQL")]
     public async Task FreshSeedCreatesCatalogAndHashedBootstrapAdmin()
     {
@@ -76,7 +76,7 @@ public sealed class IdentitySeedTests
         });
     }
 
-    [Fact]
+    [PostgresFact]
     [Trait("Category", "PostgreSQL")]
     public async Task ReseedDoesNotRestoreRemovedGrantOrOverwriteChangedPassword()
     {
@@ -112,7 +112,7 @@ public sealed class IdentitySeedTests
         });
     }
 
-    [Fact]
+    [PostgresFact]
     [Trait("Category", "PostgreSQL")]
     public async Task MissingBootstrapConfigurationDoesNotPartiallySeed()
     {
@@ -147,8 +147,7 @@ public sealed class IdentitySeedTests
 
     private static async Task WithTemporaryDatabaseAsync(Func<string, Task> run)
     {
-        var connectionString = Environment.GetEnvironmentVariable("HTTTHD_TEST_POSTGRES");
-        if (string.IsNullOrWhiteSpace(connectionString)) return;
+        var connectionString = Environment.GetEnvironmentVariable("HTTTHD_TEST_POSTGRES")!;
 
         var name = "httthd_t05_" + Guid.NewGuid().ToString("N");
         var builder = new NpgsqlConnectionStringBuilder(connectionString) { Database = "postgres" };
@@ -167,5 +166,14 @@ public sealed class IdentitySeedTests
             await using var drop = new NpgsqlCommand($"DROP DATABASE \"{name}\" WITH (FORCE)", admin);
             await drop.ExecuteNonQueryAsync();
         }
+    }
+}
+
+public sealed class PostgresFactAttribute : FactAttribute
+{
+    public PostgresFactAttribute()
+    {
+        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("HTTTHD_TEST_POSTGRES")))
+            Skip = "Set HTTTHD_TEST_POSTGRES to run PostgreSQL migration and seed tests.";
     }
 }
