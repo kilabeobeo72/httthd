@@ -8,14 +8,14 @@ button:disabled { cursor: not-allowed; opacity: .62; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .auth-shell { min-height: 100svh; }
 .auth-shell__layout { min-height: 100svh; display: grid; grid-template-columns: 1fr 1fr; }
-.brand-panel { position: relative; isolation: isolate; min-height: 100svh; background: linear-gradient(150deg, var(--brand-dark), var(--brand-deep)); color: #fff; overflow: hidden; padding: 64px; display: flex; flex-direction: column; justify-content: space-between; }
+.brand-panel { position: relative; isolation: isolate; min-height: 100svh; background: linear-gradient(150deg, var(--brand-dark), var(--brand-deep)); color: #fff; overflow: hidden; padding: 64px 8.8%; display: flex; flex-direction: column; justify-content: space-between; }
 .brand-panel::before { content: ''; position: absolute; z-index: -1; inset: 0; opacity: .18; background-image: linear-gradient(rgba(123,151,207,.16) 1px, transparent 1px), linear-gradient(90deg, rgba(123,151,207,.16) 1px, transparent 1px); background-size: 42px 42px; }
 .brand-panel__identity { display: flex; align-items: center; gap: 12px; font-size: 18px; font-weight: 700; letter-spacing: -.03em; }
 .brand-panel__mark { width: 42px; height: 42px; border-radius: 9px; display: grid; place-items: center; background: #324ba9; box-shadow: 0 5px 18px rgba(23,64,174,.28); }
-.brand-panel__content { width: 100%; max-width: 590px; margin-block: auto; transform: translateY(80px); }
+.brand-panel__content { width: 100%; margin-block: auto; }
 .eyebrow { display: flex; align-items: center; gap: 8px; color: #aebad1; font-size: 10px; font-weight: 700; letter-spacing: .15em; }
 .eyebrow span { width: 23px; height: 2px; background: #7291d5; }
-.brand-panel h1 { margin: 19px 0 32px; max-width: 560px; font-size: clamp(27px, 2.1vw, 33px); line-height: 1.22; letter-spacing: -.045em; font-weight: 700; }
+.brand-panel h1 { margin: 19px 0 32px; font-size: clamp(27px, 2.1vw, 33px); line-height: 1.22; letter-spacing: -.045em; font-weight: 700; }
 .brand-panel__features { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .brand-panel__features > span { height: 54px; border: 1px solid rgba(180,199,235,.17); border-radius: 9px; display: flex; align-items: center; gap: 12px; padding-inline: 18px; color: #d1d9e9; font-size: 14px; font-weight: 500; background: rgba(255,255,255,.012); }
 .brand-panel__features svg { color: #aebbd4; }
