@@ -90,6 +90,44 @@ public sealed class AuthEndpointTests
     }
 
     [Fact]
+    public async Task LogoutWithoutCookieStillClearsIt()
+    {
+        await using var harness = await AuthApiHarness.CreateAsync();
+
+        var response = await harness.LogoutAsync(null);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Contains("expires=Thu, 01 Jan 1970", harness.CookieFrom(response), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task LogoutAfterSessionExpiryStillClearsCookie()
+    {
+        await using var harness = await AuthApiHarness.CreateAsync();
+        var cookie = harness.CookieFrom(await harness.LoginAsync("cuong", "ValidPass1", false));
+        harness.Clock.Advance(TimeSpan.FromHours(8));
+
+        var response = await harness.LogoutAsync(cookie);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Contains("expires=Thu, 01 Jan 1970", harness.CookieFrom(response), StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await harness.GetSessionAsync(cookie)).StatusCode);
+    }
+
+    [Fact]
+    public async Task RepeatedLogoutIsSafeAndClearsCookieAgain()
+    {
+        await using var harness = await AuthApiHarness.CreateAsync();
+        var cookie = harness.CookieFrom(await harness.LoginAsync("cuong", "ValidPass1", true));
+        Assert.Equal(HttpStatusCode.NoContent, (await harness.LogoutAsync(cookie)).StatusCode);
+
+        var repeated = await harness.LogoutAsync(cookie);
+
+        Assert.Equal(HttpStatusCode.NoContent, repeated.StatusCode);
+        Assert.Contains("expires=Thu, 01 Jan 1970", harness.CookieFrom(repeated), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public async Task CookiePostRejectsForeignOriginWithoutCreatingSession()
     {
         await using var harness = await AuthApiHarness.CreateAsync();
@@ -229,7 +267,7 @@ public sealed class AuthEndpointTests
         public Task<HttpResponseMessage> ChangePasswordAsync(string cookie, string currentPassword,
             string newPassword) => PostAsync("/api/auth/change-password", cookie, new { currentPassword, newPassword });
 
-        public Task<HttpResponseMessage> LogoutAsync(string cookie) => PostAsync("/api/auth/logout", cookie, null);
+        public Task<HttpResponseMessage> LogoutAsync(string? cookie) => PostAsync("/api/auth/logout", cookie, null);
 
         public Task<HttpResponseMessage> GetSessionAsync(string? cookie = null) => GetAsync("/api/auth/session", cookie);
         public Task<HttpResponseMessage> GetProtectedAsync(string cookie) => GetAsync("/test/protected", cookie);
@@ -272,9 +310,14 @@ public sealed class AuthEndpointTests
         public AuthAccount Account { get; set; } = account;
         public List<AuthSessionRecord> Sessions { get; } = [];
 
-        public Task<AuthAccount?> FindAccountAsync(string identifier, CancellationToken cancellationToken = default) =>
-            Task.FromResult<AuthAccount?>(string.Equals(identifier, Account.UserName, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(identifier, Account.Email, StringComparison.OrdinalIgnoreCase) ? Account : null);
+        public Task<AuthAccount?> FindAccountByUserNameAsync(string userName,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<AuthAccount?>(string.Equals(userName, Account.UserName,
+                StringComparison.OrdinalIgnoreCase) ? Account : null);
+        public Task<AuthAccount?> FindAccountByEmailAsync(string email,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<AuthAccount?>(string.Equals(email, Account.Email,
+                StringComparison.OrdinalIgnoreCase) ? Account : null);
         public Task<AuthAccount?> FindAccountByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
             Task.FromResult<AuthAccount?>(id == Account.Id ? Account : null);
         public Task<AuthSessionRecord?> FindSessionAsync(string tokenHash, CancellationToken cancellationToken = default) =>

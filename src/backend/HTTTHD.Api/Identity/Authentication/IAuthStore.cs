@@ -2,7 +2,10 @@ namespace HTTTHD.Api.Identity.Authentication;
 
 public interface IAuthStore
 {
-    Task<AuthAccount?> FindAccountAsync(string identifier, CancellationToken cancellationToken = default);
+    // Username must not contain '@'. T03.3/T05 will finalize case-insensitive
+    // canonicalization and uniqueness for each lookup.
+    Task<AuthAccount?> FindAccountByUserNameAsync(string userName, CancellationToken cancellationToken = default);
+    Task<AuthAccount?> FindAccountByEmailAsync(string email, CancellationToken cancellationToken = default);
     Task<AuthAccount?> FindAccountByIdAsync(Guid id, CancellationToken cancellationToken = default);
     Task<AuthSessionRecord?> FindSessionAsync(string tokenHash, CancellationToken cancellationToken = default);
     // Atomically recheck account state/credential version, create the session

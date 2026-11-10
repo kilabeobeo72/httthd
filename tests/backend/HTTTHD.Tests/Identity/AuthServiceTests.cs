@@ -57,6 +57,22 @@ public sealed class AuthServiceTests
     }
 
     [Fact]
+    public async Task IdentifierContainingAtSignUsesEmailOnly()
+    {
+        var (service, store, _, _) = CreateFixture();
+        store.Account = store.Account with
+        {
+            UserName = "cuong@example.com",
+            Email = "different@example.com"
+        };
+
+        var result = await service.LoginAsync(new LoginCommand("cuong@example.com", "ValidPass1", false));
+
+        Assert.Equal(LoginStatus.InvalidCredentials, result.Status);
+        Assert.Empty(store.Sessions);
+    }
+
+    [Fact]
     public async Task LockedAccountCannotLoginWithCorrectPassword()
     {
         var (service, store, _, _) = CreateFixture();
@@ -278,10 +294,15 @@ public sealed class AuthServiceTests
         public bool FailAfterStaging { get; set; }
         public bool RevokeBeforePasswordCommit { get; set; }
 
-        public Task<AuthAccount?> FindAccountAsync(string identifier, CancellationToken cancellationToken = default) =>
-            Task.FromResult<AuthAccount?>(
-                string.Equals(identifier, Account.UserName, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(identifier, Account.Email, StringComparison.OrdinalIgnoreCase) ? Account : null);
+        public Task<AuthAccount?> FindAccountByUserNameAsync(string userName,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<AuthAccount?>(string.Equals(userName, Account.UserName,
+                StringComparison.OrdinalIgnoreCase) ? Account : null);
+
+        public Task<AuthAccount?> FindAccountByEmailAsync(string email,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<AuthAccount?>(string.Equals(email, Account.Email,
+                StringComparison.OrdinalIgnoreCase) ? Account : null);
 
         public Task<AuthAccount?> FindAccountByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
             Task.FromResult<AuthAccount?>(id == Account.Id ? Account : null);

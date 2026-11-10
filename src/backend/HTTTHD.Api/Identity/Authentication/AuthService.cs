@@ -14,7 +14,10 @@ public sealed class AuthService(
         if (string.IsNullOrWhiteSpace(command.Identifier) || string.IsNullOrWhiteSpace(command.Password))
             return new LoginOutcome(LoginStatus.InvalidInput);
 
-        var account = await store.FindAccountAsync(command.Identifier.Trim(), cancellationToken);
+        var identifier = command.Identifier.Trim();
+        var account = identifier.Contains('@')
+            ? await store.FindAccountByEmailAsync(identifier, cancellationToken)
+            : await store.FindAccountByUserNameAsync(identifier, cancellationToken);
         var hash = account?.PasswordHash ?? passwords.DummyHash;
         var passwordMatches = passwords.Verify(hash, command.Password);
         if (account is null || !passwordMatches)

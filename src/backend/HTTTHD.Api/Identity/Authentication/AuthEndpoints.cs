@@ -69,9 +69,9 @@ public static class AuthEndpoints
         {
             if (!AuthCookie.HasAllowedOrigin(context))
                 return Error(StatusCodes.Status403Forbidden, "CSRF_ORIGIN_INVALID");
-            var revoked = await service.LogoutAsync(AuthCookie.Read(context.Request), cancellationToken);
+            await service.LogoutAsync(AuthCookie.Read(context.Request), cancellationToken);
             AuthCookie.Clear(context);
-            return revoked ? Results.NoContent() : Error(StatusCodes.Status401Unauthorized, "SESSION_INVALID");
+            return Results.NoContent();
         });
 
         return endpoints;
