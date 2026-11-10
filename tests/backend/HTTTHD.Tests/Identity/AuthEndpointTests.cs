@@ -208,7 +208,7 @@ public sealed class AuthEndpointTests
                 "Cường", passwords.Hash("ValidPass1"), false, requiresPasswordChange));
             builder.Services.AddSingleton<TimeProvider>(clock);
             builder.Services.AddAuthCors(builder.Configuration);
-            builder.Services.AddSingleton(passwords);
+            builder.Services.AddSingleton<IPasswordHashService>(passwords);
             builder.Services.AddSingleton<IAuthStore>(store);
             builder.Services.AddSingleton(new AuthSessionOptions(TimeSpan.FromHours(8),
                 TimeSpan.FromDays(7), TimeSpan.FromMinutes(30)));

@@ -5,7 +5,7 @@ namespace HTTTHD.Api.Identity.Authentication;
 
 public sealed class AuthService(
     IAuthStore store,
-    PasswordHashService passwords,
+    IPasswordHashService passwords,
     TimeProvider clock,
     AuthSessionOptions options)
 {
@@ -15,7 +15,9 @@ public sealed class AuthService(
             return new LoginOutcome(LoginStatus.InvalidInput);
 
         var account = await store.FindAccountAsync(command.Identifier.Trim(), cancellationToken);
-        if (account is null || !passwords.Verify(account.PasswordHash, command.Password))
+        var hash = account?.PasswordHash ?? passwords.DummyHash;
+        var passwordMatches = passwords.Verify(hash, command.Password);
+        if (account is null || !passwordMatches)
             return new LoginOutcome(LoginStatus.InvalidCredentials);
         if (account.IsLocked)
             return new LoginOutcome(LoginStatus.Locked);
