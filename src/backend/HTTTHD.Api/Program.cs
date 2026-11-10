@@ -1,6 +1,7 @@
 using HTTTHD.Api.Agent;
 using HTTTHD.Api.Conversations;
 using HTTTHD.Api.Data;
+using HTTTHD.Api.Identity.Data;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -8,6 +9,7 @@ var builder = WebApplication.CreateBuilder(args);
 var connectionString = builder.Configuration.GetConnectionString("Postgres")
     ?? throw new InvalidOperationException("ConnectionStrings:Postgres is required.");
 builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
+builder.Services.AddScoped<IdentitySeeder>();
 builder.Services.AddScoped<IConversationRepository, EfConversationRepository>();
 builder.Services.AddScoped<ConversationService>();
 builder.Services.AddSingleton(new AgentOptions(
@@ -24,6 +26,13 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
+    await scope.ServiceProvider.GetRequiredService<IdentitySeeder>().SeedAsync(new IdentityBootstrapOptions(
+        builder.Configuration["Identity:BootstrapAdmin:UserName"],
+        builder.Configuration["Identity:BootstrapAdmin:Email"],
+        builder.Configuration["Identity:BootstrapAdmin:FullName"],
+        builder.Configuration["Identity:BootstrapAdmin:CitizenId"],
+        builder.Configuration["Identity:BootstrapAdmin:PhoneNumber"],
+        builder.Configuration["Identity:BootstrapAdmin:Password"]));
 }
 
 if (app.Environment.IsDevelopment()) app.MapOpenApi();

@@ -5,6 +5,8 @@ public sealed class AuditRecord
     public Guid Id { get; set; }
     public Guid? ActorAccountId { get; set; }
     public Guid? TargetAccountId { get; set; }
+    public string TargetType { get; set; } = string.Empty;
+    public Guid? TargetId { get; set; }
     public string Action { get; set; } = string.Empty;
     public DateTimeOffset OccurredAtUtc { get; set; }
     public string? BeforeJson { get; set; }

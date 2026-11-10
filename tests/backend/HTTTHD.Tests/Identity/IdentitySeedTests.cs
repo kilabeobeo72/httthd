@@ -1,0 +1,171 @@
+using HTTTHD.Api.Data;
+using HTTTHD.Api.Identity.Data;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
+namespace HTTTHD.Tests.Identity;
+
+public sealed class IdentitySeedTests
+{
+    private static readonly IdentityBootstrapOptions Bootstrap =
+        new("admin", "admin@example.com", "System Admin", "123456789012", "0123456789", "StrongPass1");
+
+    [Fact]
+    [Trait("Category", "PostgreSQL")]
+    public async Task MigrationRejectsAmbiguousIdentifiersAndRememberedRestrictedSession()
+    {
+        await WithTemporaryDatabaseAsync(async connectionString =>
+        {
+            await using (var db = CreateContext(connectionString))
+            {
+                await db.Database.MigrateAsync();
+                db.UserAccounts.Add(Account("cuong", "cuong@example.com", "123456789012", "0123456789"));
+                await db.SaveChangesAsync();
+            }
+
+            await AssertAccountRejectedAsync(connectionString,
+                Account("CUONG", "other@example.com", "123456789013", "0123456788"));
+            await AssertAccountRejectedAsync(connectionString,
+                Account("other", "CUONG@example.com", "123456789014", "0123456787"));
+            await AssertAccountRejectedAsync(connectionString,
+                Account("bad@name", "new@example.com", "123456789015", "0123456786"));
+
+            await using var sessionDb = CreateContext(connectionString);
+            var accountId = await sessionDb.UserAccounts.Select(account => account.Id).SingleAsync();
+            sessionDb.AuthSessions.Add(new AuthSession
+            {
+                Id = Guid.NewGuid(), UserAccountId = accountId, TokenHash = new string('A', 64),
+                Kind = "Restricted", Remembered = true, CreatedAtUtc = DateTimeOffset.UtcNow,
+                ExpiresAtUtc = DateTimeOffset.UtcNow.AddMinutes(30)
+            });
+            await Assert.ThrowsAsync<DbUpdateException>(() => sessionDb.SaveChangesAsync());
+        });
+    }
+
+    [Fact]
+    [Trait("Category", "PostgreSQL")]
+    public async Task FreshSeedCreatesCatalogAndHashedBootstrapAdmin()
+    {
+        await WithTemporaryDatabaseAsync(async connectionString =>
+        {
+            await using var db = CreateContext(connectionString);
+            await db.Database.MigrateAsync();
+            await new IdentitySeeder(db).SeedAsync(Bootstrap);
+
+            Assert.Equal(6, await db.Roles.CountAsync());
+            Assert.Equal(35, await db.Permissions.CountAsync());
+            Assert.Equal(73, await db.RolePermissions.CountAsync());
+            Assert.Equal(1, await db.UserAccounts.CountAsync());
+            var account = await db.UserAccounts.SingleAsync();
+            Assert.True(account.IsBootstrapAdmin);
+            Assert.True(account.RequiresPasswordChange);
+            Assert.NotEqual(Bootstrap.Password, account.PasswordHash);
+            Assert.NotEqual(PasswordVerificationResult.Failed,
+                new PasswordHasher<object>().VerifyHashedPassword(new object(), account.PasswordHash,
+                    Bootstrap.Password!));
+            Assert.Equal("ADMIN_BOOTSTRAPPED", (await db.AuditRecords.SingleAsync()).Action);
+            Assert.True(await db.UserRoles.AnyAsync(link => link.UserAccountId == account.Id));
+            var salesId = await db.Roles.Where(role => role.Code == "SALES").Select(role => role.Id).SingleAsync();
+            var manageCustomerId = await db.Permissions.Where(permission => permission.Code == "CUSTOMER_MANAGE")
+                .Select(permission => permission.Id).SingleAsync();
+            Assert.True(await db.RolePermissions.AnyAsync(link => link.RoleId == salesId &&
+                link.PermissionId == manageCustomerId));
+            Assert.True(await db.Permissions.Where(permission => permission.Code == "APPROVAL_ACTION")
+                .Select(permission => permission.RequiresContext).SingleAsync());
+        });
+    }
+
+    [Fact]
+    [Trait("Category", "PostgreSQL")]
+    public async Task ReseedDoesNotRestoreRemovedGrantOrOverwriteChangedPassword()
+    {
+        await WithTemporaryDatabaseAsync(async connectionString =>
+        {
+            await using (var db = CreateContext(connectionString))
+            {
+                await db.Database.MigrateAsync();
+                await new IdentitySeeder(db).SeedAsync(Bootstrap);
+                var admin = await db.UserAccounts.SingleAsync();
+                admin.PasswordHash = "changed-hash";
+                var roleId = await db.Roles.Where(role => role.Code == "ADMIN").Select(role => role.Id).SingleAsync();
+                var permissionId = await db.Permissions.Where(permission => permission.Code == "PRICELIST_VIEW")
+                    .Select(permission => permission.Id).SingleAsync();
+                var grant = await db.RolePermissions.SingleAsync(link => link.RoleId == roleId &&
+                    link.PermissionId == permissionId);
+                db.RolePermissions.Remove(grant);
+                await db.SaveChangesAsync();
+            }
+
+            await using var rerun = CreateContext(connectionString);
+            await new IdentitySeeder(rerun).SeedAsync(new IdentityBootstrapOptions(
+                null, null, null, null, null, null));
+            Assert.Equal(6, await rerun.Roles.CountAsync());
+            Assert.Equal(35, await rerun.Permissions.CountAsync());
+            Assert.Equal(1, await rerun.UserAccounts.CountAsync());
+            Assert.Equal("changed-hash", (await rerun.UserAccounts.SingleAsync()).PasswordHash);
+            Assert.False(await rerun.RolePermissions.AnyAsync(link =>
+                rerun.Roles.Any(role => role.Id == link.RoleId && role.Code == "ADMIN") &&
+                rerun.Permissions.Any(permission => permission.Id == link.PermissionId &&
+                    permission.Code == "PRICELIST_VIEW")));
+            Assert.Equal(1, await rerun.AuditRecords.CountAsync());
+        });
+    }
+
+    [Fact]
+    [Trait("Category", "PostgreSQL")]
+    public async Task MissingBootstrapConfigurationDoesNotPartiallySeed()
+    {
+        await WithTemporaryDatabaseAsync(async connectionString =>
+        {
+            await using var db = CreateContext(connectionString);
+            await db.Database.MigrateAsync();
+            await Assert.ThrowsAsync<InvalidOperationException>(() => new IdentitySeeder(db).SeedAsync(
+                new IdentityBootstrapOptions(null, null, null, null, null, null)));
+            Assert.Equal(0, await db.Roles.CountAsync());
+            Assert.Equal(0, await db.UserAccounts.CountAsync());
+        });
+    }
+
+    private static AppDbContext CreateContext(string connectionString) =>
+        new(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(connectionString).Options);
+
+    private static UserAccount Account(string userName, string email, string citizenId, string phoneNumber) =>
+        new()
+        {
+            Id = Guid.NewGuid(), UserName = userName, Email = email, FullName = "Test User",
+            CitizenId = citizenId, PhoneNumber = phoneNumber, PasswordHash = "hash",
+            CreatedAtUtc = DateTimeOffset.UtcNow
+        };
+
+    private static async Task AssertAccountRejectedAsync(string connectionString, UserAccount account)
+    {
+        await using var db = CreateContext(connectionString);
+        db.UserAccounts.Add(account);
+        await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+    }
+
+    private static async Task WithTemporaryDatabaseAsync(Func<string, Task> run)
+    {
+        var connectionString = Environment.GetEnvironmentVariable("HTTTHD_TEST_POSTGRES");
+        if (string.IsNullOrWhiteSpace(connectionString)) return;
+
+        var name = "httthd_t05_" + Guid.NewGuid().ToString("N");
+        var builder = new NpgsqlConnectionStringBuilder(connectionString) { Database = "postgres" };
+        await using var admin = new NpgsqlConnection(builder.ConnectionString);
+        await admin.OpenAsync();
+        await using (var create = new NpgsqlCommand($"CREATE DATABASE \"{name}\"", admin))
+            await create.ExecuteNonQueryAsync();
+
+        try
+        {
+            builder.Database = name;
+            await run(builder.ConnectionString);
+        }
+        finally
+        {
+            await using var drop = new NpgsqlCommand($"DROP DATABASE \"{name}\" WITH (FORCE)", admin);
+            await drop.ExecuteNonQueryAsync();
+        }
+    }
+}

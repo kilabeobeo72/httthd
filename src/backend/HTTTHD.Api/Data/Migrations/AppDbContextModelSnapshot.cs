@@ -99,13 +99,26 @@ namespace HTTTHD.Api.Data.Migrations
                     b.Property<Guid?>("TargetAccountId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("TargetId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("TargetType")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ActorAccountId", "OccurredAtUtc");
 
                     b.HasIndex("TargetAccountId", "OccurredAtUtc");
 
-                    b.ToTable("AuditRecords");
+                    b.HasIndex("TargetType", "TargetId", "OccurredAtUtc");
+
+                    b.ToTable("AuditRecords", t =>
+                        {
+                            t.HasCheckConstraint("CK_AuditRecords_TargetType", "\"TargetType\" <> ''");
+                        });
                 });
 
             modelBuilder.Entity("HTTTHD.Api.Identity.Data.AuthSession", b =>

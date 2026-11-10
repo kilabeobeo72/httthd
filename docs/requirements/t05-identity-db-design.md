@@ -5,9 +5,9 @@
 ## Mô hình
 
 - `UserAccounts`: username không chứa `@`, email hợp lệ, họ tên, CCCD 12 số, điện thoại 10 số, password hash, `Active`/`Locked`, cờ bắt buộc đổi mật khẩu, cờ Admin khởi tạo và thời điểm tạo. Username và email dùng PostgreSQL `citext` để unique/lookup không phân biệt hoa thường; input được trim ở API/seed. CCCD, điện thoại unique.
-- `Roles`, `Permissions`: mã bất biến và tên/mô tả. Quyền có cờ `RequiresContext` cho các quyền cần kiểm tra người phụ trách/workflow. `UserRoles`, `RolePermissions` có khóa ghép, FK. Không dựa vào quyền lưu trong phiên.
+- `Roles`, `Permissions`: mã bất biến và tên/mô tả. Quyền có cờ `RequiresContext` cho các quyền cần kiểm tra người phụ trách/workflow ở vai trò nghiệp vụ; Admin được xem toàn bộ theo T02. `UserRoles`, `RolePermissions` có khóa ghép, FK. Không dựa vào quyền lưu trong phiên.
 - `AuthSessions`: chỉ lưu SHA-256 token dạng hex, không lưu token rõ; loại `Normal`/`Restricted`, cờ nhớ phiên, thời điểm cấp/hết hạn/thu hồi. Ràng buộc hết hạn sau thời điểm cấp và phiên hạn chế không được nhớ. Thời hạn 8 giờ/7 ngày do T06 tạo phiên; DB lưu mốc tuyệt đối.
-- `AuditRecords`: actor/target có thể rỗng khi hệ thống khởi tạo, action, UTC, before/after JSON và reason. Ứng dụng chỉ thêm record; API/audit writer sau này không được ghi mật khẩu, hash hoặc token.
+- `AuditRecords`: actor có thể rỗng khi hệ thống khởi tạo; `TargetType`/`TargetId` định danh đối tượng đích là tài khoản, vai trò hoặc đối tượng khác, `TargetAccountId` giúp FK/tra cứu tài khoản; action, UTC, before/after JSON và reason. Audit writer T12 chỉ thêm record, không ghi mật khẩu, hash hoặc token.
 
 ## Seed
 

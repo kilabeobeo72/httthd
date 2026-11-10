@@ -120,15 +120,18 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         {
             entity.HasKey(record => record.Id);
             entity.Property(record => record.Action).HasMaxLength(100).IsRequired();
+            entity.Property(record => record.TargetType).HasMaxLength(40).IsRequired();
             entity.Property(record => record.BeforeJson).HasColumnType("jsonb");
             entity.Property(record => record.AfterJson).HasColumnType("jsonb");
             entity.Property(record => record.Reason).HasMaxLength(1000);
             entity.HasIndex(record => new { record.TargetAccountId, record.OccurredAtUtc });
+            entity.HasIndex(record => new { record.TargetType, record.TargetId, record.OccurredAtUtc });
             entity.HasIndex(record => new { record.ActorAccountId, record.OccurredAtUtc });
             entity.HasOne<UserAccount>().WithMany().HasForeignKey(record => record.ActorAccountId)
                 .OnDelete(DeleteBehavior.Restrict);
             entity.HasOne<UserAccount>().WithMany().HasForeignKey(record => record.TargetAccountId)
                 .OnDelete(DeleteBehavior.Restrict);
+            entity.ToTable(table => table.HasCheckConstraint("CK_AuditRecords_TargetType", "\"TargetType\" <> ''"));
         });
     }
 }

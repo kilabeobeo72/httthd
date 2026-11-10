@@ -34,4 +34,20 @@ public sealed class IdentityDatabaseTests
 
         Assert.Contains(db.Database.GetMigrations(), name => name.EndsWith("_AddIdentitySchema"));
     }
+
+    [Fact]
+    public void IdentitySeederIsAvailableForStartup()
+    {
+        Assert.NotNull(typeof(AppDbContext).Assembly.GetType("HTTTHD.Api.Identity.Data.IdentitySeeder"));
+    }
+
+    [Fact]
+    public void AuditCanIdentifyRoleOrPermissionTargets()
+    {
+        using var db = CreateContext();
+        var audit = db.Model.GetEntityTypes().Single(entity => entity.ClrType.Name == "AuditRecord");
+
+        Assert.NotNull(audit.FindProperty("TargetType"));
+        Assert.NotNull(audit.FindProperty("TargetId"));
+    }
 }
