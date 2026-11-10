@@ -13,6 +13,10 @@ pnpm dev
 
 Mở `http://127.0.0.1:5173/`. Vite chuyển `/api` tới `http://127.0.0.1:5000`; dùng đúng hostname `127.0.0.1` để cookie hoạt động. Client gửi cookie bằng `credentials: include`, không lưu mật khẩu hoặc token trong local storage. Sau khi Admin bootstrap đăng nhập lần đầu, giao diện yêu cầu đổi mật khẩu; phiên cũ bị thu hồi và người dùng đăng nhập lại.
 
+### Xem trước màn quản lý người dùng
+
+Mở `http://127.0.0.1:5173/?preview=users` khi đang chạy `pnpm dev`. Trang này bám [Figma T04.1](https://www.figma.com/design/ZGKVyD75yJDA4nhbxzQ1nA/Untitled?node-id=0-1) và trình bày danh sách, tìm kiếm/lọc, phân trang, cùng các hộp thoại tạo, khóa/mở khóa và đặt lại mật khẩu. Mục “Trạng thái minh họa” cho phép xem trạng thái tải, lỗi tải và kết quả thao tác. Dữ liệu trên trang hoàn toàn giả lập; không lấy `UserAccounts` từ DB và các nút xác nhận thay đổi bị vô hiệu hóa. Đây là trang review giao diện riêng, không phải màn quản lý tài khoản production. API T07 và guard quyền T09.1 cần hoàn thành trước khi nối các thao tác thực tế.
+
 ```powershell
 pnpm test
 pnpm build
