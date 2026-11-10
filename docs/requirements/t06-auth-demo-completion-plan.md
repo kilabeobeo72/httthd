@@ -1,5 +1,7 @@
 # Hoàn thiện demo đăng nhập US — kế hoạch triển khai
 
+Đây là kế hoạch được lập **trước khi triển khai**; các ô checklist giữ nguyên ý định ban đầu, không dùng để kết luận trạng thái hiện tại. Kết quả kiểm chứng UC-01–03 nằm ở [báo cáo T06](t06-auth-demo-verification.md); trạng thái màn quản lý sau đăng nhập và phần còn chờ T07/T09.1 nằm ở [bàn giao T10](t10-user-management-ui-handoff.md).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Chạy được UC-01–03 từ giao diện React qua API .NET và PostgreSQL thật: Admin khởi tạo đăng nhập, bắt buộc đổi mật khẩu, đăng nhập phiên thường, ghi nhớ phiên và đăng xuất.

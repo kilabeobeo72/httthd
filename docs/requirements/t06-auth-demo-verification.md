@@ -1,5 +1,7 @@
 # Kiểm chứng demo xác thực UC-01–03 (10/11/2026)
 
+Đây là ảnh chụp kết quả tại commit `0645a53`, trước khi thêm màn quản lý tài khoản minh họa. Số test và màn chào bên dưới là kết quả **ở thời điểm kiểm chứng**, không mô tả UI dev hiện tại. Xem [bàn giao T10](t10-user-management-ui-handoff.md) và [README frontend](../../src/frontend/README.md) cho luồng sau đăng nhập hiện nay.
+
 ## Phạm vi đã chạy
 
 Tích hợp cục bộ migration/seed T05, API T06 và giao diện T10 trong worktree nhánh `12-t06-login-auth`. Dùng PostgreSQL 18 thử nghiệm trên máy phát triển (migration tương thích PostgreSQL 17 của Compose/CI), DB mới với Admin giả lập; không dùng dữ liệu cá nhân thật. Đây là bằng chứng kỹ thuật của bản demo, chưa thay cho nghiệm thu T13/T14 của TV5.
