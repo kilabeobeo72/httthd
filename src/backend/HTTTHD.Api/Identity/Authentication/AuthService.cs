@@ -62,9 +62,11 @@ public sealed class AuthService(
         if (!passwords.Verify(account.PasswordHash, currentPassword))
             return ChangePasswordStatus.InvalidCurrentPassword;
         if (!PasswordPolicy.IsValid(newPassword)) return ChangePasswordStatus.WeakPassword;
+        if (string.Equals(currentPassword, newPassword, StringComparison.Ordinal))
+            return ChangePasswordStatus.SameAsCurrent;
 
         var newHash = passwords.Hash(newPassword);
-        return await store.TryChangePasswordAndRevokeAsync(account.Id, account.PasswordHash,
+        return await store.TryChangePasswordAndRevokeAsync(account.Id, HashToken(token!), account.PasswordHash,
             newHash, clock.GetUtcNow(), cancellationToken)
             ? ChangePasswordStatus.Success : ChangePasswordStatus.InvalidSession;
     }

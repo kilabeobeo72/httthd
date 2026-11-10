@@ -37,7 +37,7 @@ public sealed record LoginOutcome(LoginStatus Status, AuthSessionView? Session =
 public enum SessionStatus { Valid, Invalid, Locked }
 public sealed record SessionOutcome(SessionStatus Status, AuthSessionView? Session = null);
 
-public enum ChangePasswordStatus { Success, InvalidSession, Locked, InvalidCurrentPassword, WeakPassword }
+public enum ChangePasswordStatus { Success, InvalidSession, Locked, InvalidCurrentPassword, WeakPassword, SameAsCurrent }
 
 public sealed record AuthSessionOptions(
     TimeSpan StandardLifetime,

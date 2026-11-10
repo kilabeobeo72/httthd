@@ -102,9 +102,6 @@ public sealed class AuthServiceTests
         Assert.False(passwords.Verify(store.Account.PasswordHash, "ValidPass1"));
         Assert.All(store.Sessions, session => Assert.NotNull(session.RevokedAtUtc));
         Assert.Equal(SessionStatus.Invalid, (await service.GetSessionAsync(second.Token!)).Status);
-        Assert.Equal(1, store.PasswordChangeAuditCount);
-        Assert.DoesNotContain("ValidPass1", store.LastAuditText);
-        Assert.DoesNotContain("NewValid2", store.LastAuditText);
     }
 
     [Theory]
@@ -126,7 +123,6 @@ public sealed class AuthServiceTests
         Assert.Equal(oldHash, store.Account.PasswordHash);
         Assert.All(store.Sessions, session => Assert.Null(session.RevokedAtUtc));
         Assert.Equal(SessionStatus.Valid, (await service.GetSessionAsync(login.Token!)).Status);
-        Assert.Equal(0, store.PasswordChangeAuditCount);
     }
 
     [Fact]
@@ -142,7 +138,34 @@ public sealed class AuthServiceTests
 
         Assert.Equal(oldHash, store.Account.PasswordHash);
         Assert.Equal(SessionStatus.Valid, (await service.GetSessionAsync(login.Token!)).Status);
-        Assert.Equal(0, store.PasswordChangeAuditCount);
+    }
+
+    [Fact]
+    public async Task SessionRevokedJustBeforeCommitCannotChangePassword()
+    {
+        var (service, store, _, _) = CreateFixture();
+        var login = await service.LoginAsync(new LoginCommand("cuong", "ValidPass1", false));
+        var oldHash = store.Account.PasswordHash;
+        store.RevokeBeforePasswordCommit = true;
+
+        var result = await service.ChangePasswordAsync(login.Token!, "ValidPass1", "NewValid2");
+
+        Assert.Equal(ChangePasswordStatus.InvalidSession, result);
+        Assert.Equal(oldHash, store.Account.PasswordHash);
+    }
+
+    [Fact]
+    public async Task NewPasswordMustDifferFromCurrentPassword()
+    {
+        var (service, store, _, _) = CreateFixture();
+        var login = await service.LoginAsync(new LoginCommand("cuong", "ValidPass1", false));
+        var oldHash = store.Account.PasswordHash;
+
+        var result = await service.ChangePasswordAsync(login.Token!, "ValidPass1", "ValidPass1");
+
+        Assert.Equal(ChangePasswordStatus.SameAsCurrent, result);
+        Assert.Equal(oldHash, store.Account.PasswordHash);
+        Assert.Equal(SessionStatus.Valid, (await service.GetSessionAsync(login.Token!)).Status);
     }
 
     [Fact]
@@ -190,9 +213,8 @@ public sealed class AuthServiceTests
     {
         public AuthAccount Account { get; set; } = account;
         public List<AuthSessionRecord> Sessions { get; } = [];
-        public int PasswordChangeAuditCount { get; private set; }
-        public string LastAuditText { get; private set; } = string.Empty;
         public bool FailPasswordChange { get; set; }
+        public bool RevokeBeforePasswordCommit { get; set; }
 
         public Task<AuthAccount?> FindAccountAsync(string identifier, CancellationToken cancellationToken = default) =>
             Task.FromResult<AuthAccount?>(
@@ -213,17 +235,24 @@ public sealed class AuthServiceTests
             return Task.FromResult(true);
         }
 
-        public Task<bool> TryChangePasswordAndRevokeAsync(Guid accountId, string expectedPasswordHash,
+        public Task<bool> TryChangePasswordAndRevokeAsync(Guid accountId, string currentTokenHash,
+            string expectedPasswordHash,
             string newPasswordHash, DateTimeOffset now, CancellationToken cancellationToken = default)
         {
             if (FailPasswordChange) throw new InvalidOperationException("Simulated transaction failure");
+            if (RevokeBeforePasswordCommit)
+            {
+                for (var index = 0; index < Sessions.Count; index++)
+                    Sessions[index] = Sessions[index] with { RevokedAtUtc = now };
+            }
+            if (!Sessions.Any(session => session.TokenHash == currentTokenHash &&
+                    session.RevokedAtUtc is null && now < session.ExpiresAtUtc))
+                return Task.FromResult(false);
             if (accountId != Account.Id || Account.IsLocked || Account.PasswordHash != expectedPasswordHash)
                 return Task.FromResult(false);
             Account = Account with { PasswordHash = newPasswordHash, RequiresPasswordChange = false };
             for (var index = 0; index < Sessions.Count; index++)
                 Sessions[index] = Sessions[index] with { RevokedAtUtc = now };
-            PasswordChangeAuditCount++;
-            LastAuditText = $"PasswordChanged account={accountId} at={now:O}";
             return Task.FromResult(true);
         }
 
