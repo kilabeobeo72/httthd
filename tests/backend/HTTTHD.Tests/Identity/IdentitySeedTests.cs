@@ -10,6 +10,96 @@ public sealed class IdentitySeedTests
 {
     private static readonly IdentityBootstrapOptions Bootstrap =
         new("admin", "admin@example.com", "System Admin", "123456789012", "0123456789", "StrongPass1");
+    private static readonly IdentityDemoSeedOptions Demo = new(true, "DemoPass1");
+
+    [PostgresFact]
+    [Trait("Category", "PostgreSQL")]
+    public async Task DemoSeedCreatesOneLoginAccountPerBusinessRoleAndLockedFixture()
+    {
+        await WithTemporaryDatabaseAsync(async connectionString =>
+        {
+            await using var db = CreateContext(connectionString);
+            await db.Database.MigrateAsync();
+            await new IdentitySeeder(db).SeedAsync(Bootstrap, Demo);
+
+            Assert.Equal(7, await db.UserAccounts.CountAsync());
+            Assert.Equal(7, await db.AuditRecords.CountAsync());
+            foreach (var code in new[] { "SALES", "OPERATIONS", "ACCOUNTING", "LEGAL", "BOD" })
+            {
+                var account = await db.UserAccounts.SingleAsync(a => a.UserName == $"demo.{code.ToLowerInvariant()}");
+                Assert.False(account.IsBootstrapAdmin);
+                Assert.False(account.IsLocked);
+                Assert.True(account.RequiresPasswordChange);
+                Assert.EndsWith("@example.test", account.Email);
+                Assert.NotEqual(Demo.Password, account.PasswordHash);
+                Assert.NotEqual(PasswordVerificationResult.Failed,
+                    new PasswordHasher<object>().VerifyHashedPassword(new object(), account.PasswordHash,
+                        Demo.Password!));
+                var assigned = await (from link in db.UserRoles
+                    join role in db.Roles on link.RoleId equals role.Id
+                    where link.UserAccountId == account.Id
+                    select role.Code).ToListAsync();
+                Assert.Equal(new[] { code }, assigned);
+            }
+
+            var locked = await db.UserAccounts.SingleAsync(a => a.UserName == "demo.locked");
+            Assert.True(locked.IsLocked);
+            Assert.True(locked.RequiresPasswordChange);
+            Assert.False(locked.IsBootstrapAdmin);
+            Assert.Equal("SALES", await (from link in db.UserRoles
+                join role in db.Roles on link.RoleId equals role.Id
+                where link.UserAccountId == locked.Id
+                select role.Code).SingleAsync());
+        });
+    }
+
+    [PostgresFact]
+    [Trait("Category", "PostgreSQL")]
+    public async Task DemoSeedIsOptInAndRerunDoesNotRestoreAccountChanges()
+    {
+        await WithTemporaryDatabaseAsync(async connectionString =>
+        {
+            await using (var db = CreateContext(connectionString))
+            {
+                await db.Database.MigrateAsync();
+                await new IdentitySeeder(db).SeedAsync(Bootstrap);
+                Assert.Equal(1, await db.UserAccounts.CountAsync());
+                await new IdentitySeeder(db).SeedAsync(Bootstrap, Demo);
+                var sales = await db.UserAccounts.SingleAsync(a => a.UserName == "demo.sales");
+                sales.PasswordHash = "changed-hash";
+                sales.IsLocked = true;
+                var salesRole = await db.Roles.Where(r => r.Code == "SALES").Select(r => r.Id).SingleAsync();
+                db.UserRoles.Remove(await db.UserRoles.SingleAsync(link =>
+                    link.UserAccountId == sales.Id && link.RoleId == salesRole));
+                await db.SaveChangesAsync();
+            }
+
+            await using var rerun = CreateContext(connectionString);
+            await new IdentitySeeder(rerun).SeedAsync(new IdentityBootstrapOptions(
+                null, null, null, null, null, null), new IdentityDemoSeedOptions(true, "DemoPass2"));
+            Assert.Equal(7, await rerun.UserAccounts.CountAsync());
+            Assert.Equal(7, await rerun.AuditRecords.CountAsync());
+            var changed = await rerun.UserAccounts.SingleAsync(a => a.UserName == "demo.sales");
+            Assert.Equal("changed-hash", changed.PasswordHash);
+            Assert.True(changed.IsLocked);
+            Assert.False(await rerun.UserRoles.AnyAsync(link => link.UserAccountId == changed.Id));
+        });
+    }
+
+    [PostgresFact]
+    [Trait("Category", "PostgreSQL")]
+    public async Task InvalidDemoPasswordDoesNotPartiallySeed()
+    {
+        await WithTemporaryDatabaseAsync(async connectionString =>
+        {
+            await using var db = CreateContext(connectionString);
+            await db.Database.MigrateAsync();
+            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                new IdentitySeeder(db).SeedAsync(Bootstrap, new IdentityDemoSeedOptions(true, "weak")));
+            Assert.Equal(0, await db.Roles.CountAsync());
+            Assert.Equal(0, await db.UserAccounts.CountAsync());
+        });
+    }
 
     [PostgresFact]
     [Trait("Category", "PostgreSQL")]
