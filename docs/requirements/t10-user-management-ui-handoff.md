@@ -2,7 +2,7 @@
 
 Ngày 10/11/2026. Tài liệu này ghi **hiện trạng nhánh demo tích hợp**, không xác nhận T10 hay toàn bộ US đã nghiệm thu. Nguồn đối chiếu: `QTKD_DATH.pdf`, sheet `Công việc`/`Phân công` của `QTKD_DATH.xlsm`, [UC-01–05/07/08](use-cases.md), [quy tắc và tiêu chí nghiệm thu](us-rules-acceptance.md), [Figma T04.4](https://www.figma.com/design/fyAYUBnTLKRm3fB3kXkkOL/Untitled?node-id=0-1) và [Figma T04.1](https://www.figma.com/design/ZGKVyD75yJDA4nhbxzQ1nA/Untitled?node-id=0-1).
 
-Mã xem xét ở [MR demo tích hợp !14](https://gitlab.com/ntuancuong2005/httthd/-/merge_requests/14); không dùng MR này làm bằng chứng hoàn thành T07/T09.1.
+Mã xem xét ở [MR demo tích hợp !14](https://gitlab.com/ntuancuong2005/httthd/-/merge_requests/14). Các Issue nguồn đã xác minh là #8 (Figma T04.1) và #12 (API xác thực T06); MR này không phải bằng chứng hoàn thành T07/T09.1.
 
 ## Người review sẽ thấy gì
 
