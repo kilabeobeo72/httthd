@@ -23,12 +23,27 @@ $env:Identity__BootstrapAdmin__FullName = "Quản trị hệ thống"
 $env:Identity__BootstrapAdmin__CitizenId = "123456789012"
 $env:Identity__BootstrapAdmin__PhoneNumber = "0123456789"
 $env:Identity__BootstrapAdmin__Password = Read-Host "Mật khẩu Admin ban đầu"
+$env:Identity__DemoAccounts__Enabled = "true"
+$env:Identity__DemoAccounts__Password = Read-Host "Mật khẩu tạm cho tài khoản demo"
 dotnet run --project src/backend/HTTTHD.Api --launch-profile http
 ```
 
 API chạy tại `http://localhost:5000`. Migration PostgreSQL được áp dụng khi ứng dụng khởi động, sau đó seed 6 vai trò, 35 quyền theo ma trận T02 và Admin đầu tiên. Mật khẩu Admin phải có ít nhất 8 ký tự, chữ hoa, chữ thường và số; Admin phải đổi mật khẩu khi đăng nhập lần đầu. Nếu DB chưa có Admin khởi tạo mà cấu hình thiếu, ứng dụng dừng với lỗi nêu tên trường cần bổ sung. Seed chạy lại không đổi mật khẩu hoặc quyền đã chỉnh.
 
-Để chạy cả API trong Docker, sao chép `.env.example` thành `.env`, điền sáu biến `IDENTITY_ADMIN_*` rồi chạy `docker compose up --build`; API ở `http://localhost:5080`. Không commit `.env` hoặc mật khẩu. Sau khi Admin đã được tạo, các giá trị bootstrap không cần cung cấp trong lần khởi động tiếp theo.
+Khi bật `Identity:DemoAccounts:Enabled` trong môi trường `Development`, API còn tạo tài khoản mẫu sau. Tất cả dùng mật khẩu tạm từ `Identity:DemoAccounts:Password` (ít nhất 8 ký tự, có chữ hoa, chữ thường và số), lưu trong DB dưới dạng băm và phải đổi sau lần đăng nhập đầu. Không bật tùy chọn này ở production.
+
+| Username | Vai trò | Trạng thái |
+| --- | --- | --- |
+| `demo.sales` | Kinh doanh | Hoạt động |
+| `demo.operations` | Khai thác | Hoạt động |
+| `demo.accounting` | Kế toán | Hoạt động |
+| `demo.legal` | Pháp chế | Hoạt động |
+| `demo.bod` | Ban Giám đốc | Hoạt động |
+| `demo.locked` | Kinh doanh | Đã khóa, dùng thử đăng nhập bị từ chối |
+
+Email tương ứng có dạng `<username>@example.test`. Seed chỉ tạo username còn thiếu; chạy lại không đặt lại mật khẩu, khóa/mở khóa hay gán vai trò đã thay đổi. Các tài khoản này là dữ liệu mẫu của DB; danh sách trên giao diện T10 hiện vẫn là bản xem trước độc lập, chưa đọc DB.
+
+Để chạy cả API trong Docker, sao chép `.env.example` thành `.env`, điền sáu biến `IDENTITY_ADMIN_*`; nếu cần tài khoản mẫu thì đặt `IDENTITY_DEMO_ENABLED=true` và `IDENTITY_DEMO_PASSWORD`, rồi chạy `docker compose up --build`; API ở `http://localhost:5080`. Không commit `.env` hoặc mật khẩu. Sau khi Admin đã được tạo, các giá trị bootstrap không cần cung cấp trong lần khởi động tiếp theo.
 
 Hai migration US `AddIdentitySchema` và `AddAuditTarget` thêm bảng `UserAccounts`, `Roles`, `Permissions`, `UserRoles`, `RolePermissions`, `AuthSessions`, `AuditRecords` cùng định danh đích audit; bảng hội thoại mẫu vẫn được giữ. Chỉ dùng dữ liệu Admin thật ở môi trường phù hợp, không dùng CCCD/SĐT mẫu trên production.
 
