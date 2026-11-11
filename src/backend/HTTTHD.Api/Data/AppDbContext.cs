@@ -1,4 +1,5 @@
 using HTTTHD.Api.Conversations;
+using HTTTHD.Api.Identity.Data;
 using Microsoft.EntityFrameworkCore;
 
 namespace HTTTHD.Api.Data;
@@ -7,9 +8,18 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 {
     public DbSet<Conversation> Conversations => Set<Conversation>();
     public DbSet<ChatMessage> Messages => Set<ChatMessage>();
+    public DbSet<UserAccount> UserAccounts => Set<UserAccount>();
+    public DbSet<Role> Roles => Set<Role>();
+    public DbSet<Permission> Permissions => Set<Permission>();
+    public DbSet<UserRole> UserRoles => Set<UserRole>();
+    public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
+    public DbSet<AuthSession> AuthSessions => Set<AuthSession>();
+    public DbSet<AuditRecord> AuditRecords => Set<AuditRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.HasPostgresExtension("citext");
+
         modelBuilder.Entity<Conversation>(entity =>
         {
             entity.HasKey(conversation => conversation.Id);
@@ -27,6 +37,101 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             entity.Property(message => message.CreatedAtUtc).IsRequired();
             entity.Property(message => message.Position).IsRequired();
             entity.HasIndex(message => new { message.ConversationId, message.Position }).IsUnique();
+        });
+
+        modelBuilder.Entity<UserAccount>(entity =>
+        {
+            entity.HasKey(account => account.Id);
+            entity.Property(account => account.UserName).HasColumnType("citext").HasMaxLength(100).IsRequired();
+            entity.Property(account => account.Email).HasColumnType("citext").HasMaxLength(254).IsRequired();
+            entity.Property(account => account.FullName).HasMaxLength(200).IsRequired();
+            entity.Property(account => account.CitizenId).HasMaxLength(12).IsRequired();
+            entity.Property(account => account.PhoneNumber).HasMaxLength(10).IsRequired();
+            entity.Property(account => account.PasswordHash).IsRequired();
+            entity.HasIndex(account => account.UserName).IsUnique();
+            entity.HasIndex(account => account.Email).IsUnique();
+            entity.HasIndex(account => account.CitizenId).IsUnique();
+            entity.HasIndex(account => account.PhoneNumber).IsUnique();
+            entity.ToTable(table =>
+            {
+                table.HasCheckConstraint("CK_UserAccounts_UserName_NoAt", "\"UserName\" NOT LIKE '%@%'");
+                table.HasCheckConstraint("CK_UserAccounts_CitizenId", "\"CitizenId\" ~ '^[0-9]{12}$'");
+                table.HasCheckConstraint("CK_UserAccounts_PhoneNumber", "\"PhoneNumber\" ~ '^[0-9]{10}$'");
+                table.HasCheckConstraint("CK_UserAccounts_Email", "position('@' in \"Email\") > 1");
+            });
+        });
+
+        modelBuilder.Entity<Role>(entity =>
+        {
+            entity.HasKey(role => role.Id);
+            entity.Property(role => role.Code).HasMaxLength(50).IsRequired();
+            entity.Property(role => role.Name).HasMaxLength(120).IsRequired();
+            entity.Property(role => role.Description).HasMaxLength(500).IsRequired();
+            entity.HasIndex(role => role.Code).IsUnique();
+        });
+
+        modelBuilder.Entity<Permission>(entity =>
+        {
+            entity.HasKey(permission => permission.Id);
+            entity.Property(permission => permission.Code).HasMaxLength(80).IsRequired();
+            entity.Property(permission => permission.Name).HasMaxLength(200).IsRequired();
+            entity.HasIndex(permission => permission.Code).IsUnique();
+        });
+
+        modelBuilder.Entity<UserRole>(entity =>
+        {
+            entity.HasKey(link => new { link.UserAccountId, link.RoleId });
+            entity.HasOne<UserAccount>().WithMany().HasForeignKey(link => link.UserAccountId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<Role>().WithMany().HasForeignKey(link => link.RoleId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(link => link.RoleId);
+        });
+
+        modelBuilder.Entity<RolePermission>(entity =>
+        {
+            entity.HasKey(link => new { link.RoleId, link.PermissionId });
+            entity.HasOne<Role>().WithMany().HasForeignKey(link => link.RoleId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<Permission>().WithMany().HasForeignKey(link => link.PermissionId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(link => link.PermissionId);
+        });
+
+        modelBuilder.Entity<AuthSession>(entity =>
+        {
+            entity.HasKey(session => session.Id);
+            entity.Property(session => session.TokenHash).HasMaxLength(64).IsRequired();
+            entity.Property(session => session.Kind).HasMaxLength(16).IsRequired();
+            entity.HasIndex(session => session.TokenHash).IsUnique();
+            entity.HasIndex(session => new { session.UserAccountId, session.ExpiresAtUtc });
+            entity.HasOne<UserAccount>().WithMany().HasForeignKey(session => session.UserAccountId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.ToTable(table =>
+            {
+                table.HasCheckConstraint("CK_AuthSessions_TokenHash", "\"TokenHash\" ~ '^[0-9A-F]{64}$'");
+                table.HasCheckConstraint("CK_AuthSessions_Kind", "\"Kind\" IN ('Normal', 'Restricted')");
+                table.HasCheckConstraint("CK_AuthSessions_Expiry", "\"ExpiresAtUtc\" > \"CreatedAtUtc\"");
+                table.HasCheckConstraint("CK_AuthSessions_RestrictedNotRemembered", "\"Kind\" <> 'Restricted' OR NOT \"Remembered\"");
+            });
+        });
+
+        modelBuilder.Entity<AuditRecord>(entity =>
+        {
+            entity.HasKey(record => record.Id);
+            entity.Property(record => record.Action).HasMaxLength(100).IsRequired();
+            entity.Property(record => record.TargetType).HasMaxLength(40).IsRequired();
+            entity.Property(record => record.BeforeJson).HasColumnType("jsonb");
+            entity.Property(record => record.AfterJson).HasColumnType("jsonb");
+            entity.Property(record => record.Reason).HasMaxLength(1000);
+            entity.HasIndex(record => new { record.TargetAccountId, record.OccurredAtUtc });
+            entity.HasIndex(record => new { record.TargetType, record.TargetId, record.OccurredAtUtc });
+            entity.HasIndex(record => new { record.ActorAccountId, record.OccurredAtUtc });
+            entity.HasOne<UserAccount>().WithMany().HasForeignKey(record => record.ActorAccountId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<UserAccount>().WithMany().HasForeignKey(record => record.TargetAccountId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.ToTable(table => table.HasCheckConstraint("CK_AuditRecords_TargetType", "\"TargetType\" <> ''"));
         });
     }
 }
