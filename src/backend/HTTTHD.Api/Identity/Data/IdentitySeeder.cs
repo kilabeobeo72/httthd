@@ -95,8 +95,24 @@ public sealed class IdentitySeeder(AppDbContext db)
             var passwordHasher = new PasswordHasher<object>();
             foreach (var specification in IdentityDemoAccountCatalog.Accounts)
             {
-                if (await db.UserAccounts.AnyAsync(account => account.UserName == specification.UserName,
-                    cancellationToken)) continue;
+                var existing = await db.UserAccounts.SingleOrDefaultAsync(
+                    account => account.UserName == specification.UserName, cancellationToken);
+                if (existing is not null)
+                {
+                    if (existing.IsBootstrapAdmin ||
+                        !string.Equals(existing.Email, specification.Email, StringComparison.OrdinalIgnoreCase) ||
+                        existing.CitizenId != specification.CitizenId ||
+                        existing.PhoneNumber != specification.PhoneNumber)
+                        throw new InvalidOperationException(
+                            $"Identity demo seed conflicts with existing account '{specification.UserName}'.");
+                    continue;
+                }
+
+                if (await db.UserAccounts.AnyAsync(account => account.Email == specification.Email ||
+                    account.CitizenId == specification.CitizenId ||
+                    account.PhoneNumber == specification.PhoneNumber, cancellationToken))
+                    throw new InvalidOperationException(
+                        $"Identity demo seed identifiers for '{specification.UserName}' are already in use.");
 
                 var account = new UserAccount
                 {

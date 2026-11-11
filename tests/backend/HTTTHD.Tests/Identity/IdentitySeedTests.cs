@@ -68,6 +68,8 @@ public sealed class IdentitySeedTests
                 var sales = await db.UserAccounts.SingleAsync(a => a.UserName == "demo.sales");
                 sales.PasswordHash = "changed-hash";
                 sales.IsLocked = true;
+                var locked = await db.UserAccounts.SingleAsync(a => a.UserName == "demo.locked");
+                locked.IsLocked = false;
                 var salesRole = await db.Roles.Where(r => r.Code == "SALES").Select(r => r.Id).SingleAsync();
                 db.UserRoles.Remove(await db.UserRoles.SingleAsync(link =>
                     link.UserAccountId == sales.Id && link.RoleId == salesRole));
@@ -83,6 +85,45 @@ public sealed class IdentitySeedTests
             Assert.Equal("changed-hash", changed.PasswordHash);
             Assert.True(changed.IsLocked);
             Assert.False(await rerun.UserRoles.AnyAsync(link => link.UserAccountId == changed.Id));
+            Assert.False((await rerun.UserAccounts.SingleAsync(a => a.UserName == "demo.locked")).IsLocked);
+        });
+    }
+
+    [PostgresFact]
+    [Trait("Category", "PostgreSQL")]
+    public async Task DemoSeedRejectsConflictingUsernameWithoutCreatingOtherDemoAccounts()
+    {
+        await WithTemporaryDatabaseAsync(async connectionString =>
+        {
+            await using var db = CreateContext(connectionString);
+            await db.Database.MigrateAsync();
+            await new IdentitySeeder(db).SeedAsync(Bootstrap);
+            db.UserAccounts.Add(Account("demo.sales", "unrelated@example.test", "000000009001", "0000090001"));
+            await db.SaveChangesAsync();
+
+            var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                new IdentitySeeder(db).SeedAsync(Bootstrap, Demo));
+            Assert.Contains("demo.sales", error.Message);
+            Assert.Equal(2, await db.UserAccounts.CountAsync());
+        });
+    }
+
+    [PostgresFact]
+    [Trait("Category", "PostgreSQL")]
+    public async Task DemoSeedRejectsIdentifierOwnedByAnotherUsername()
+    {
+        await WithTemporaryDatabaseAsync(async connectionString =>
+        {
+            await using var db = CreateContext(connectionString);
+            await db.Database.MigrateAsync();
+            await new IdentitySeeder(db).SeedAsync(Bootstrap);
+            db.UserAccounts.Add(Account("unrelated", "demo.sales@example.test", "000000009001", "0000090001"));
+            await db.SaveChangesAsync();
+
+            var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                new IdentitySeeder(db).SeedAsync(Bootstrap, Demo));
+            Assert.Contains("demo.sales", error.Message);
+            Assert.Equal(2, await db.UserAccounts.CountAsync());
         });
     }
 
