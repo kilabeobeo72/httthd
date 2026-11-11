@@ -14,8 +14,6 @@ $env:Identity__BootstrapAdmin__FullName = "Quản trị hệ thống"
 $env:Identity__BootstrapAdmin__CitizenId = "123456789012"
 $env:Identity__BootstrapAdmin__PhoneNumber = "0123456789"
 $env:Identity__BootstrapAdmin__Password = Read-Host "Mật khẩu Admin ban đầu"
-$env:Identity__DemoAccounts__Enabled = "true"
-$env:Identity__DemoAccounts__Password = Read-Host "Mật khẩu tạm cho tài khoản demo"
 dotnet run --project src/backend/HTTTHD.Api --launch-profile http
 ```
 
@@ -27,11 +25,11 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Mở `http://127.0.0.1:5173/`. API chạy tại `http://127.0.0.1:5000`; Vite chuyển `/api` về API cùng hostname để cookie hoạt động. Kiểm tra `http://127.0.0.1:5000/health` nếu trang không kết nối. Admin phải đổi mật khẩu sau lần đăng nhập đầu tiên, rồi đăng nhập lại. Phiên thường trong `pnpm dev` vào màn quản lý tài khoản **dữ liệu minh họa**; có nút đổi mật khẩu và đăng xuất. Có thể mở `http://127.0.0.1:5173/?preview=users` để xem riêng giao diện mà không cần đăng nhập. Bản build production vẫn vào màn chào. Mật khẩu khởi tạo cần ít nhất 8 ký tự, có chữ hoa, chữ thường và số. Không commit mật khẩu hoặc `.env`.
+Mở `http://127.0.0.1:5173/`. API chạy tại `http://127.0.0.1:5000`; Vite chuyển `/api` về API cùng hostname để cookie hoạt động. Kiểm tra `http://127.0.0.1:5000/health` nếu trang không kết nối. Admin phải đổi mật khẩu sau lần đăng nhập đầu tiên, rồi đăng nhập lại. Phiên thường trong `pnpm dev` vào màn quản lý tài khoản **dữ liệu minh họa**; có nút đổi mật khẩu và đăng xuất. Có thể mở `http://127.0.0.1:5173/?preview=users` để xem riêng giao diện mà không cần đăng nhập. Bản build production vẫn vào màn chào. Mật khẩu khởi tạo cần ít nhất 8 ký tự, có chữ hoa, chữ thường và số. Không commit mật khẩu Admin hoặc `.env`.
 
 Khi API khởi động, EF Core áp dụng migration, sau đó seed 6 vai trò, 35 quyền theo ma trận T02 và Admin đầu tiên. Nếu DB chưa có Admin và thiếu cấu hình bootstrap, API dừng và chỉ rõ trường thiếu. Khởi động lại không ghi đè mật khẩu/quyền đã chỉnh. Dùng thông tin CCCD/SĐT phù hợp với môi trường; giá trị trên chỉ dành cho demo cục bộ.
 
-Khi bật `Identity:DemoAccounts:Enabled` trong môi trường `Development`, API tạo thêm tài khoản mẫu dưới đây. Tất cả dùng mật khẩu tạm từ `Identity:DemoAccounts:Password` (ít nhất 8 ký tự, có chữ hoa, chữ thường và số), lưu dưới dạng băm và phải đổi sau lần đăng nhập đầu. Production không seed các tài khoản này.
+Trong môi trường `Development`, seed demo được bật mặc định và dùng mật khẩu tạm công khai `Demo1234` từ `appsettings.Development.json`. Có thể ghi đè bằng `Identity__DemoAccounts__Password` hoặc tắt bằng `Identity__DemoAccounts__Enabled=false`. Mật khẩu được băm trong DB; tài khoản hoạt động phải đổi sau lần đăng nhập đầu. Production không tạo tài khoản demo dù cấu hình này được bật.
 
 | Username | Vai trò | Trạng thái |
 | --- | --- | --- |
@@ -44,7 +42,7 @@ Khi bật `Identity:DemoAccounts:Enabled` trong môi trường `Development`, AP
 
 Email tương ứng có dạng `<username>@example.test`. Seed chỉ tạo username còn thiếu; chạy lại không đặt lại mật khẩu, khóa/mở khóa hay vai trò đã thay đổi. Danh sách trên giao diện T10 vẫn là bản xem trước độc lập, chưa đọc DB.
 
-Có thể chạy API riêng trong Compose bằng cách sao chép `.env.example` thành `.env`, điền các biến `IDENTITY_ADMIN_*`; nếu cần tài khoản mẫu thì đặt `IDENTITY_DEMO_ENABLED=true` và `IDENTITY_DEMO_PASSWORD`, rồi chạy `docker compose up --build`; API tại `http://localhost:5080`. Compose là cấu hình phát triển qua HTTP và đặt `ASPNETCORE_ENVIRONMENT=Development`. Frontend Vite mặc định kết nối API chạy trực tiếp ở cổng 5000 như hướng dẫn trên.
+Có thể chạy API riêng trong Compose bằng cách sao chép `.env.example` thành `.env`, điền các biến `IDENTITY_ADMIN_*`, rồi chạy `docker compose up --build`; API tại `http://localhost:5080`. Compose đặt `ASPNETCORE_ENVIRONMENT=Development` và dùng mật khẩu demo mặc định `Demo1234`; có thể đổi bằng `IDENTITY_DEMO_PASSWORD` hoặc tắt seed bằng `IDENTITY_DEMO_ENABLED=false`. Không dùng mật khẩu demo công khai ngoài môi trường phát triển; không commit `.env` hay mật khẩu Admin. Sau khi Admin đã được tạo, các giá trị bootstrap không cần cung cấp trong lần khởi động tiếp theo. Frontend Vite mặc định kết nối API trực tiếp ở cổng 5000 như hướng dẫn trên.
 
 Phiên không ghi nhớ có cookie phiên trình duyệt và hết hạn server sau 8 giờ; phiên ghi nhớ tối đa 7 ngày. Phiên hạn chế khi phải đổi mật khẩu dùng 30 phút **tạm thời** chờ T03.3 xác nhận. Đổi mật khẩu thu hồi toàn bộ phiên hiện có. Danh sách trên màn T10 là dữ liệu giả lập, không đọc `UserAccounts`; các nút tạo/reset/khóa/mở khóa chưa lưu thay đổi. API T07 và guard vai trò/quyền T09.1 chưa được triển khai. Xem [hướng dẫn frontend](src/frontend/README.md), [bàn giao T10](docs/requirements/t10-user-management-ui-handoff.md) và [kế hoạch demo xác thực](docs/requirements/t06-auth-demo-completion-plan.md).
 

@@ -33,8 +33,8 @@ services:
       Identity__BootstrapAdmin__CitizenId: ${IDENTITY_ADMIN_CITIZEN_ID:-}
       Identity__BootstrapAdmin__PhoneNumber: ${IDENTITY_ADMIN_PHONE_NUMBER:-}
       Identity__BootstrapAdmin__Password: ${IDENTITY_ADMIN_PASSWORD:-}
-      Identity__DemoAccounts__Enabled: ${IDENTITY_DEMO_ENABLED:-false}
-      Identity__DemoAccounts__Password: ${IDENTITY_DEMO_PASSWORD:-}
+      Identity__DemoAccounts__Enabled: ${IDENTITY_DEMO_ENABLED:-true}
+      Identity__DemoAccounts__Password: ${IDENTITY_DEMO_PASSWORD:-Demo1234}
     ports:
       - "5080:8080"
 
