@@ -1,0 +1,18 @@
+:root {
+  --font-ui: Inter, 'Segoe UI', Arial, sans-serif;
+  --ink: #191f2c;
+  --muted: #737c89;
+  --brand-dark: #10182a;
+  --brand-deep: #0c1528;
+  --brand-blue: #3049ad;
+  --brand-blue-hover: #263d9c;
+  --focus: #4575d4;
+  --border: #dce0e5;
+  --surface: #fff;
+  --surface-soft: #f4f7fc;
+  --success: #2d755d;
+  --danger: #ba3d48;
+  --radius-sm: 7px;
+  --radius-md: 10px;
+  --shadow-dialog: 0 18px 44px rgba(13, 24, 44, .14);
+}

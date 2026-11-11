@@ -4,7 +4,25 @@ stages:
 verify:
   stage: verify
   image: mcr.microsoft.com/dotnet/sdk:10.0
+  services:
+    - name: postgres:17
+      alias: postgres
+  variables:
+    POSTGRES_DB: postgres
+    POSTGRES_USER: httthd_test
+    POSTGRES_PASSWORD: httthd_test_ci
+    HTTTHD_TEST_POSTGRES: "Host=postgres;Port=5432;Username=httthd_test;Password=httthd_test_ci"
   script:
     - dotnet restore HTTTHD.slnx
     - dotnet build HTTTHD.slnx --configuration Release --no-restore
     - dotnet test HTTTHD.slnx --configuration Release --no-build --no-restore
+
+verify_frontend:
+  stage: verify
+  image: node:22
+  script:
+    - npm install --global pnpm@11.10.0
+    - cd src/frontend
+    - pnpm install --frozen-lockfile
+    - pnpm test
+    - pnpm build
