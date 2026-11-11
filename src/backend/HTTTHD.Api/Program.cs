@@ -2,6 +2,7 @@ using HTTTHD.Api.Agent;
 using HTTTHD.Api.Conversations;
 using HTTTHD.Api.Data;
 using HTTTHD.Api.Identity.Data;
+using HTTTHD.Api.Identity.Authentication;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -10,6 +11,15 @@ var connectionString = builder.Configuration.GetConnectionString("Postgres")
     ?? throw new InvalidOperationException("ConnectionStrings:Postgres is required.");
 builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
 builder.Services.AddScoped<IdentitySeeder>();
+builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
+builder.Services.AddSingleton<IPasswordHashService, PasswordHashService>();
+var restrictedMinutes = builder.Configuration.GetValue("Auth:RestrictedMinutes", 30);
+if (restrictedMinutes <= 0) throw new InvalidOperationException("Auth:RestrictedMinutes must be positive.");
+builder.Services.AddSingleton(new AuthSessionOptions(
+    TimeSpan.FromHours(8), TimeSpan.FromDays(7), TimeSpan.FromMinutes(restrictedMinutes)));
+builder.Services.AddScoped<IAuthStore, EfAuthStore>();
+builder.Services.AddScoped<AuthService>();
+builder.Services.AddAuthCors(builder.Configuration);
 builder.Services.AddScoped<IConversationRepository, EfConversationRepository>();
 builder.Services.AddScoped<ConversationService>();
 builder.Services.AddSingleton(new AgentOptions(
@@ -38,6 +48,9 @@ using (var scope = app.Services.CreateScope())
 }
 
 if (app.Environment.IsDevelopment()) app.MapOpenApi();
+
+app.UseCors(AuthCors.PolicyName);
+app.MapAuthEndpoints();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 
