@@ -7,7 +7,11 @@ namespace HTTTHD.Api.Identity.Data;
 
 public sealed class IdentitySeeder(AppDbContext db)
 {
-    public async Task SeedAsync(IdentityBootstrapOptions bootstrap, CancellationToken cancellationToken = default)
+    public Task SeedAsync(IdentityBootstrapOptions bootstrap, CancellationToken cancellationToken = default) =>
+        SeedAsync(bootstrap, new IdentityDemoSeedOptions(false, null), cancellationToken);
+
+    public async Task SeedAsync(IdentityBootstrapOptions bootstrap, IdentityDemoSeedOptions demo,
+        CancellationToken cancellationToken = default)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         // Serialize seed on multi-instance startup; unique indexes remain the final DB guard.
@@ -15,6 +19,7 @@ public sealed class IdentitySeeder(AppDbContext db)
 
         var hasBootstrapAdmin = await db.UserAccounts.AnyAsync(account => account.IsBootstrapAdmin, cancellationToken);
         if (!hasBootstrapAdmin) ValidateBootstrap(bootstrap);
+        if (demo.Enabled) ValidateDemo(demo);
 
         var roles = await db.Roles.ToDictionaryAsync(role => role.Code, StringComparer.Ordinal, cancellationToken);
         var permissions = await db.Permissions.ToDictionaryAsync(permission => permission.Code,
@@ -85,6 +90,41 @@ public sealed class IdentitySeeder(AppDbContext db)
             });
         }
 
+        if (demo.Enabled)
+        {
+            var passwordHasher = new PasswordHasher<object>();
+            foreach (var specification in IdentityDemoAccountCatalog.Accounts)
+            {
+                if (await db.UserAccounts.AnyAsync(account => account.UserName == specification.UserName,
+                    cancellationToken)) continue;
+
+                var account = new UserAccount
+                {
+                    Id = Guid.NewGuid(),
+                    UserName = specification.UserName,
+                    Email = specification.Email,
+                    FullName = specification.FullName,
+                    CitizenId = specification.CitizenId,
+                    PhoneNumber = specification.PhoneNumber,
+                    PasswordHash = passwordHasher.HashPassword(new object(), demo.Password!),
+                    IsLocked = specification.IsLocked,
+                    RequiresPasswordChange = true,
+                    CreatedAtUtc = DateTimeOffset.UtcNow
+                };
+                db.UserAccounts.Add(account);
+                db.UserRoles.Add(new UserRole
+                {
+                    UserAccountId = account.Id, RoleId = roles[specification.RoleCode].Id
+                });
+                db.AuditRecords.Add(new AuditRecord
+                {
+                    Id = Guid.NewGuid(), Action = "DEMO_ACCOUNT_SEEDED",
+                    TargetAccountId = account.Id, TargetType = "Account", TargetId = account.Id,
+                    OccurredAtUtc = account.CreatedAtUtc
+                });
+            }
+        }
+
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }
@@ -106,5 +146,14 @@ public sealed class IdentitySeeder(AppDbContext db)
             !options.Password.Any(char.IsUpper) || !options.Password.Any(char.IsLower) ||
             !options.Password.Any(char.IsDigit))
             throw new InvalidOperationException("Identity:BootstrapAdmin:Password must have at least 8 characters, uppercase, lowercase and a digit.");
+    }
+
+    private static void ValidateDemo(IdentityDemoSeedOptions options)
+    {
+        if (options.Password is null || options.Password.Length < 8 ||
+            !options.Password.Any(char.IsUpper) || !options.Password.Any(char.IsLower) ||
+            !options.Password.Any(char.IsDigit))
+            throw new InvalidOperationException(
+                "Identity:DemoAccounts:Password must have at least 8 characters, uppercase, lowercase and a digit.");
     }
 }
