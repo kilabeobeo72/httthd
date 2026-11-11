@@ -11,3 +11,6 @@
 .superpowers/
 docs/superpowers/plans/
 docs/superpowers/specs/
+src/frontend/node_modules/
+src/frontend/dist/
+src/frontend/*.tsbuildinfo

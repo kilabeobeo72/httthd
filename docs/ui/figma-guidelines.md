@@ -1,17 +1,16 @@
-# Nguyên tắc UI và prototype trong Figma
+# Hướng dẫn UI và Figma cho US quản lý người dùng
 
-Chưa tạo file Figma vì dự án chưa có nghiệp vụ cụ thể. Khi thiết kế, dùng luồng hội thoại mẫu dưới đây làm điểm bắt đầu và đổi tên/luồng theo sản phẩm thật.
+Nguồn nghiệp vụ là [đề bài](../requirements/QTKD_DATH.pdf), kế hoạch `QTKD_DATH.xlsm` (sheet `Công việc`, `Phân công`), [Use Case](../requirements/use-cases.md) và [quy tắc đã chốt](../requirements/us-rules-acceptance.md). Luồng hội thoại/AI trong bộ khung ban đầu chỉ là mẫu kỹ thuật, không phải màn hình của US này.
 
-## UI
+## Thiết kế đang tham chiếu
 
-1. Tạo trang **Foundations**: màu, kiểu chữ, khoảng cách, lưới và trạng thái focus; bảo đảm tương phản và khả năng dùng bàn phím.
-2. Tạo component có biến thể cho nút, ô nhập, thẻ tin nhắn, trạng thái tải, lỗi và trạng thái rỗng. Dùng Auto Layout và tên lớp rõ nghĩa.
-3. Thiết kế desktop và mobile cho ba trạng thái: hội thoại mới, đang trả lời, hội thoại có lịch sử. Hiển thị rõ phản hồi AI và thông báo khi Agent chưa được cấu hình/không sẵn sàng.
-4. Quy định chiều dài tin nhắn tối đa 4000 ký tự theo API. Không đặt API key hoặc dữ liệu thật trong file thiết kế.
+| Task | Figma | Giao diện trong repository |
+| --- | --- | --- |
+| T04.4 đăng nhập | [Màn đăng nhập](https://www.figma.com/design/fyAYUBnTLKRm3fB3kXkkOL/Untitled?node-id=0-1) | `src/frontend/src/features/auth/` — đăng nhập, ghi nhớ phiên, đổi mật khẩu. |
+| T04.1 quản lý người dùng | [Màn quản lý tài khoản](https://www.figma.com/design/ZGKVyD75yJDA4nhbxzQ1nA/Untitled?node-id=0-1) | `src/frontend/src/features/users-preview/` — bản xem trước dùng dữ liệu giả lập. |
 
-## Prototype
+Font Inter (gồm tiếng Việt), màu, focus và khoảng cách dùng chung ở `src/frontend/src/shared/styles/`; icon và điều khiển dùng chung ở `src/frontend/src/shared/ui/`. Màn quản lý cần có danh sách, tìm kiếm theo họ tên/username/email/CCCD/SĐT, lọc trạng thái và vai trò, phân trang 10 hàng, che CCCD; hộp thoại tạo, khóa/mở khóa và reset mật khẩu. Theo [US-ACC-02](../requirements/us-rules-acceptance.md), **không có thao tác sửa thông tin tài khoản** dù kế hoạch T04.1/T10 ban đầu có nhắc “sửa”. Tạo tài khoản thường cho phép chọn nhiều vai trò không gồm `ADMIN`.
 
-1. Nối luồng **mở màn hình → nhập câu hỏi → gửi → trạng thái tải → phản hồi → xem lịch sử**.
-2. Thêm nhánh lỗi: tin nhắn trống, hội thoại không tồn tại, AI Provider không sẵn sàng.
-3. Dùng cùng component giữa các màn hình và ghi chú endpoint tương ứng ở phần mô tả frame.
-4. Kiểm tra prototype bằng bàn phím và ở kích thước mobile; bàn giao link Figma, component và hành vi từng trạng thái khi có file chính thức.
+Khi review, kiểm tra trạng thái trống, đang tải, lỗi tải và kết quả thao tác; kiểm tra desktop/mobile, cuộn ngang bảng trên màn hẹp, focus bàn phím và nội dung hộp thoại. Bản xem trước tại `?preview=users` chỉ minh họa UI, không đọc tài khoản thật hoặc lưu thay đổi. Luồng đăng nhập demo và các giới hạn được ghi trong [bàn giao T10](../requirements/t10-user-management-ui-handoff.md).
+
+Giá trị pixel từ Figma Inspect chưa được xác minh trực tiếp do quyền truy cập file. Link Figma cho T04.2/T04.3 (vai trò/phân quyền) chưa được ghi trong repository; cần bổ sung khi thiết kế và bàn giao T11 được xác nhận.

@@ -16,3 +16,13 @@ verify:
     - dotnet restore HTTTHD.slnx
     - dotnet build HTTTHD.slnx --configuration Release --no-restore
     - dotnet test HTTTHD.slnx --configuration Release --no-build --no-restore
+
+verify_frontend:
+  stage: verify
+  image: node:22
+  script:
+    - npm install --global pnpm@11.10.0
+    - cd src/frontend
+    - pnpm install --frozen-lockfile
+    - pnpm test
+    - pnpm build
