@@ -42,7 +42,9 @@ using (var scope = app.Services.CreateScope())
         builder.Configuration["Identity:BootstrapAdmin:FullName"],
         builder.Configuration["Identity:BootstrapAdmin:CitizenId"],
         builder.Configuration["Identity:BootstrapAdmin:PhoneNumber"],
-        builder.Configuration["Identity:BootstrapAdmin:Password"]));
+        builder.Configuration["Identity:BootstrapAdmin:Password"]), new IdentityDemoSeedOptions(
+        app.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("Identity:DemoAccounts:Enabled"),
+        builder.Configuration["Identity:DemoAccounts:Password"]));
 }
 
 if (app.Environment.IsDevelopment()) app.MapOpenApi();
