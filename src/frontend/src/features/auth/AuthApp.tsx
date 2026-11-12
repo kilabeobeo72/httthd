@@ -5,12 +5,14 @@ import { ChangePassword } from './ChangePassword';
 import { ConfirmLogout } from './ConfirmLogout';
 import { LoginForm } from './LoginForm';
 import type { AuthGateway, Session } from './authGateway';
+import type { UserGateway } from '../users/userGateway';
 
 const DemoUsers = import.meta.env.DEV
   ? lazy(async () => ({ default: (await import('../users-preview/UserManagementPreview')).UserManagementPreview }))
   : null;
+const RealUsers = lazy(async () => ({ default: (await import('../users/UserManagement')).UserManagement }));
 
-export function AuthApp({ gateway }: { gateway: AuthGateway }) {
+export function AuthApp({ gateway, userGateway }: { gateway: AuthGateway; userGateway?: UserGateway }) {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [notice, setNotice] = useState('');
   const [changing, setChanging] = useState(false);
@@ -69,22 +71,19 @@ export function AuthApp({ gateway }: { gateway: AuthGateway }) {
 
   if (session === undefined) return <div className="app-loading" role="status">Đang kiểm tra phiên làm việc...</div>;
   const modalOpen = !!session && (session.kind === 'restricted' || changing || confirmingLogout);
-  return <div className={session?.kind === 'normal' && DemoUsers ? 'demo-app' : 'auth-shell'}>
-    {session?.kind === 'normal' && DemoUsers ? <div inert={modalOpen} aria-hidden={modalOpen}>
+  const UsersComponent = userGateway ? RealUsers : (DemoUsers ?? RealUsers);
+
+  return <div className={session?.kind === 'normal' ? 'demo-app' : 'auth-shell'}>
+    {session?.kind === 'normal' ? <div inert={modalOpen} aria-hidden={modalOpen}>
       <Suspense fallback={<div className="app-loading" role="status">Đang mở màn quản lý tài khoản...</div>}>
-        <DemoUsers sessionControls={{ displayName: session.displayName,
+        <UsersComponent gateway={userGateway} sessionControls={{ displayName: session.displayName,
           onChangePassword: () => { setLogoutError(''); setChanging(true); },
           onLogout: () => setConfirmingLogout(true), logoutError }}/>
       </Suspense>
     </div> : <div className="auth-shell__layout" inert={modalOpen} aria-hidden={modalOpen}>
       <BrandPanel/>
       {session === null ? <LoginForm gateway={gateway} onSession={value => { setNotice(''); setLogoutError(''); setConfirmingLogout(false); setSession(value); }} notice={notice}/>
-        : session.kind === 'normal' ? <main className="auth-main"><div className="welcome-card">
-          <span className="section-mark"><Icon name="shield" size={23}/></span>
-          <h2>Xin chào, {session.displayName}</h2><p className="intro">Bạn đã đăng nhập vào hệ thống ABC Logistics.</p>
-          {logoutError && !changing && !confirmingLogout && <div className="notice notice--error" role="alert">{logoutError}</div>}
-          <div className="welcome-actions"><button className="button button--primary" onClick={() => setChanging(true)}>Đổi mật khẩu</button><button className="button button--secondary" onClick={() => setConfirmingLogout(true)}>Đăng xuất</button></div>
-        </div></main> : <main className="auth-main"/>}
+        : <main className="auth-main"/>}
     </div>}
     {session && (session.kind === 'restricted' || changing) &&
       <ChangePassword gateway={gateway} forced={session.kind === 'restricted'} logoutError={logoutError} suspended={confirmingLogout}
