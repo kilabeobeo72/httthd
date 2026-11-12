@@ -6,19 +6,30 @@ import { ConfirmLogout } from './ConfirmLogout';
 import { LoginForm } from './LoginForm';
 import type { AuthGateway, Session } from './authGateway';
 import type { UserGateway } from '../users/userGateway';
+import type { RoleGateway } from '../roles/roleGateway';
 
 const DemoUsers = import.meta.env.DEV
   ? lazy(async () => ({ default: (await import('../users-preview/UserManagementPreview')).UserManagementPreview }))
   : null;
 const RealUsers = lazy(async () => ({ default: (await import('../users/UserManagement')).UserManagement }));
+const RealRoles = lazy(async () => ({ default: (await import('../roles/RoleManagement')).RoleManagement }));
 
-export function AuthApp({ gateway, userGateway }: { gateway: AuthGateway; userGateway?: UserGateway }) {
+export function AuthApp({
+  gateway,
+  userGateway,
+  roleGateway,
+}: {
+  gateway: AuthGateway;
+  userGateway?: UserGateway;
+  roleGateway?: RoleGateway;
+}) {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [notice, setNotice] = useState('');
   const [changing, setChanging] = useState(false);
   const [logoutError, setLogoutError] = useState('');
   const [confirmingLogout, setConfirmingLogout] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [currentTab, setCurrentTab] = useState<'users' | 'roles'>('users');
 
   useEffect(() => {
     let active = true;
@@ -75,11 +86,38 @@ export function AuthApp({ gateway, userGateway }: { gateway: AuthGateway; userGa
 
   return <div className={session?.kind === 'normal' ? 'demo-app' : 'auth-shell'}>
     {session?.kind === 'normal' ? <div inert={modalOpen} aria-hidden={modalOpen}>
-      <Suspense fallback={<div className="app-loading" role="status">Đang mở màn quản lý tài khoản...</div>}>
-        <UsersComponent gateway={userGateway} sessionControls={{ displayName: session.displayName,
-          onChangePassword: () => { setLogoutError(''); setChanging(true); },
-          onLogout: () => setConfirmingLogout(true), logoutError }}/>
-      </Suspense>
+      {currentTab === 'roles' ? (
+        <Suspense fallback={<div className="app-loading" role="status">Đang mở màn quản lý vai trò...</div>}>
+          <RealRoles
+            gateway={roleGateway}
+            sessionControls={{
+              displayName: session.displayName,
+              onChangePassword: () => { setLogoutError(''); setChanging(true); },
+              onLogout: () => setConfirmingLogout(true),
+              logoutError,
+            }}
+            onNavigateTab={(tab) => {
+              if (tab === 'users') setCurrentTab('users');
+            }}
+          />
+        </Suspense>
+      ) : (
+        <Suspense fallback={<div className="app-loading" role="status">Đang mở màn quản lý tài khoản...</div>}>
+          <UsersComponent
+            gateway={userGateway}
+            roleGateway={roleGateway}
+            sessionControls={{
+              displayName: session.displayName,
+              onChangePassword: () => { setLogoutError(''); setChanging(true); },
+              onLogout: () => setConfirmingLogout(true),
+              logoutError,
+            }}
+            onNavigateTab={(tab) => {
+              if (tab === 'roles') setCurrentTab('roles');
+            }}
+          />
+        </Suspense>
+      )}
     </div> : <div className="auth-shell__layout" inert={modalOpen} aria-hidden={modalOpen}>
       <BrandPanel/>
       {session === null ? <LoginForm gateway={gateway} onSession={value => { setNotice(''); setLogoutError(''); setConfirmingLogout(false); setSession(value); }} notice={notice}/>

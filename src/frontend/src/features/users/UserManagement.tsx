@@ -3,7 +3,10 @@ import { Icon, type IconName } from '../../shared/ui/Icon';
 import { maskCitizenId, roleLabels } from '../users-preview/usersPreviewData';
 import { httpUserGateway } from './httpUserGateway';
 import { UserDialogs, type UserActionDialog } from './UserDialogs';
-import type { CreateUserData, UserGateway, UserPage } from './userGateway';
+import type { CreateUserData, UserGateway, UserListItem, UserPage } from './userGateway';
+import { UserRoleAssignDrawer } from '../roles/UserRoleAssignDrawer';
+import type { RoleGateway, RoleItem } from '../roles/roleGateway';
+import { httpRoleGateway } from '../roles/httpRoleGateway';
 import './userManagement.css';
 
 const navigation: { label: string; icon: IconName; active?: boolean }[] = [
@@ -29,10 +32,14 @@ function initials(name: string) {
 
 export function UserManagement({
   gateway = httpUserGateway,
+  roleGateway = httpRoleGateway,
   sessionControls,
+  onNavigateTab,
 }: {
   gateway?: UserGateway;
+  roleGateway?: RoleGateway;
   sessionControls?: SessionControls;
+  onNavigateTab?: (tab: string) => void;
 }) {
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<'all' | 'active' | 'locked'>('all');
@@ -45,7 +52,13 @@ export function UserManagement({
   const [listError, setListError] = useState<string | null>(null);
   const [banner, setBanner] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [dialog, setDialog] = useState<UserActionDialog | null>(null);
+  const [assigningUser, setAssigningUser] = useState<UserListItem | null>(null);
+  const [availableRoles, setAvailableRoles] = useState<RoleItem[]>([]);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  useEffect(() => {
+    roleGateway.listRoles().then(setAvailableRoles).catch(() => {});
+  }, [roleGateway]);
 
   const displayName = sessionControls?.displayName ?? 'Quản trị hệ thống';
 
@@ -110,7 +123,7 @@ export function UserManagement({
 
   return (
     <div className="users-preview">
-      <div className="users-preview__shell" inert={Boolean(dialog)}>
+      <div className="users-preview__shell" inert={Boolean(dialog) || Boolean(assigningUser)}>
         {sidebarOpen && (
           <button
             className="users-preview__scrim"
@@ -135,6 +148,11 @@ export function UserManagement({
                 key={item.label}
                 className={`users-sidebar__item${item.active ? ' is-active' : ''}`}
                 aria-current={item.active ? 'page' : undefined}
+                onClick={() => {
+                  if (item.label === 'Vai trò & phân quyền') {
+                    onNavigateTab?.('roles');
+                  }
+                }}
               >
                 <Icon name={item.icon} size={18} />
                 {item.label}
@@ -402,6 +420,14 @@ export function UserManagement({
                               <div className="users-table__actions">
                                 <button
                                   className="user-preview-icon-button"
+                                  title={`Gán vai trò ${user.userName}`}
+                                  aria-label={`Gán vai trò ${user.userName}`}
+                                  onClick={() => setAssigningUser(user)}
+                                >
+                                  <Icon name="shield" size={17} />
+                                </button>
+                                <button
+                                  className="user-preview-icon-button"
                                   title={`Đặt lại mật khẩu ${user.userName}`}
                                   aria-label={`Đặt lại mật khẩu ${user.userName}`}
                                   onClick={() => setDialog({ kind: 'reset', user })}
@@ -484,6 +510,22 @@ export function UserManagement({
           onLock={handleLock}
           onUnlock={handleUnlock}
           onResetPassword={handleResetPassword}
+        />
+      )}
+
+      {assigningUser && (
+        <UserRoleAssignDrawer
+          user={assigningUser}
+          roles={availableRoles}
+          onClose={() => setAssigningUser(null)}
+          onSave={async (userId, roleCodes) => {
+            await roleGateway.assignUserRoles(userId, roleCodes);
+            setBanner({
+              type: 'success',
+              message: `Đã cập nhật vai trò cho người dùng ${assigningUser.userName} thành công.`,
+            });
+            await loadUsers();
+          }}
         />
       )}
     </div>

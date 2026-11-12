@@ -5,6 +5,7 @@ using HTTTHD.Api.Identity.Accounts;
 using HTTTHD.Api.Identity.Data;
 using HTTTHD.Api.Identity.Authentication;
 using HTTTHD.Api.Identity.Authorization;
+using HTTTHD.Api.Identity.Roles;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -23,6 +24,7 @@ builder.Services.AddScoped<IAuthStore, EfAuthStore>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<PermissionService>();
 builder.Services.AddScoped<AccountAdminService>();
+builder.Services.AddScoped<RoleAdminService>();
 builder.Services.AddAuthCors(builder.Configuration);
 builder.Services.AddScoped<IConversationRepository, EfConversationRepository>();
 builder.Services.AddScoped<ConversationService>();
@@ -56,6 +58,7 @@ if (app.Environment.IsDevelopment()) app.MapOpenApi();
 app.UseCors(AuthCors.PolicyName);
 app.MapAuthEndpoints();
 app.MapAccountEndpoints();
+app.MapRoleEndpoints();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 

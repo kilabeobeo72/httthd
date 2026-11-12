@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-export type IconName = 'box' | 'login' | 'user' | 'users' | 'lock' | 'unlock' | 'key' | 'search' | 'plus' | 'chevronLeft' | 'chevronRight' | 'close' | 'menu' | 'settings' | 'eye' | 'eyeOff' | 'arrow' | 'shield' | 'file' | 'chart' | 'calculator' | 'headphones' | 'info' | 'check';
+export type IconName = 'box' | 'login' | 'user' | 'users' | 'lock' | 'unlock' | 'key' | 'search' | 'plus' | 'chevronLeft' | 'chevronRight' | 'chevronDown' | 'chevronUp' | 'close' | 'menu' | 'settings' | 'eye' | 'eyeOff' | 'arrow' | 'shield' | 'file' | 'chart' | 'calculator' | 'headphones' | 'info' | 'check' | 'pencil' | 'triangleAlert' | 'save';
 
 export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
   const paths: Record<IconName, ReactNode> = {
@@ -15,6 +15,8 @@ export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
     plus: <path d="M12 5v14M5 12h14"/>,
     chevronLeft: <path d="m15 18-6-6 6-6"/>,
     chevronRight: <path d="m9 18 6-6-6-6"/>,
+    chevronDown: <path d="m6 9 6 6 6-6"/>,
+    chevronUp: <path d="m18 15-6-6-6 6"/>,
     close: <path d="M5 5l14 14M19 5 5 19"/>,
     menu: <path d="M4 7h16M4 12h16M4 17h16"/>,
     settings: <><circle cx="12" cy="12" r="3"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></>,
@@ -28,6 +30,9 @@ export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
     headphones: <><path d="M4 14v-3a8 8 0 0 1 16 0v3M4 14h3v6H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 1-2Zm16 0h-3v6h2a2 2 0 0 0 2-2v-2a2 2 0 0 0-1-2Z"/></>,
     info: <><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></>,
     check: <path d="m5 12 4 4L19 6"/>,
+    pencil: <><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></>,
+    triangleAlert: <><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4m0 4h.01"/></>,
+    save: <><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></>,
   };
   return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">{paths[name]}</svg>;
 }
