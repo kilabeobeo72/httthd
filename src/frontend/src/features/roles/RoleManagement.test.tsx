@@ -204,8 +204,8 @@ describe('RoleManagement Component', () => {
     await user.click(screen.getByText('Cấu hình phân quyền'));
     expect(screen.getByText('Cấu hình Phân quyền Vai trò SALES')).toBeInTheDocument();
 
-    // Click breadcrumb link "Vai trò"
-    const backBtn = screen.getByRole('button', { name: /Vai trò/ });
+    // Click back button
+    const backBtn = screen.getByRole('button', { name: 'Quay lại danh mục vai trò' });
     await user.click(backBtn);
 
     expect(screen.getByText('Quản lý Vai trò Hệ thống')).toBeInTheDocument();

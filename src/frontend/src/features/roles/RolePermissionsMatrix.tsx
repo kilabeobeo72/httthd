@@ -113,15 +113,26 @@ export function RolePermissionsMatrix({
   return (
     <div className="role-matrix-shell">
       <div className="role-matrix-content">
-        {/* Breadcrumb */}
-        <nav className="role-breadcrumb" aria-label="Đường dẫn phân quyền">
-          <button type="button" className="role-breadcrumb__link" onClick={onBack}>
-            <Icon name="shield" size={15} />
-            <span>Vai trò</span>
+        {/* Breadcrumb & Back button */}
+        <div className="role-matrix-top-nav">
+          <button
+            type="button"
+            className="role-back-nav-btn"
+            onClick={onBack}
+            aria-label="Quay lại danh mục vai trò"
+          >
+            <Icon name="chevronLeft" size={18} />
+            <span>Quay lại danh mục vai trò</span>
           </button>
-          <span className="role-breadcrumb__separator">/</span>
-          <span className="role-breadcrumb__current">Phân quyền {role.code}</span>
-        </nav>
+          <nav className="role-breadcrumb" aria-label="Đường dẫn phân quyền">
+            <span className="role-breadcrumb__link">
+              <Icon name="shield" size={15} />
+              <span>Vai trò</span>
+            </span>
+            <span className="role-breadcrumb__separator">/</span>
+            <span className="role-breadcrumb__current">Phân quyền {role.code}</span>
+          </nav>
+        </div>
 
         {/* Header */}
         <div className="role-matrix-header">
@@ -133,15 +144,25 @@ export function RolePermissionsMatrix({
               {role.name} {role.description ? `· ${role.description}` : ''}
             </p>
           </div>
-          <button
-            type="button"
-            className="role-btn role-btn--primary"
-            onClick={() => setShowConfirm(true)}
-            disabled={busy || role.isSystem && role.code === 'ADMIN'}
-          >
-            <Icon name="save" size={16} />
-            <span>Lưu phân quyền</span>
-          </button>
+          <div className="role-matrix-header__actions">
+            <button
+              type="button"
+              className="role-btn role-btn--secondary"
+              onClick={onBack}
+            >
+              <Icon name="chevronLeft" size={16} />
+              <span>Quay lại</span>
+            </button>
+            <button
+              type="button"
+              className="role-btn role-btn--primary"
+              onClick={() => setShowConfirm(true)}
+              disabled={busy || (role.isSystem && role.code === 'ADMIN')}
+            >
+              <Icon name="save" size={16} />
+              <span>Lưu phân quyền</span>
+            </button>
+          </div>
         </div>
 
         {/* Warning Banner */}
