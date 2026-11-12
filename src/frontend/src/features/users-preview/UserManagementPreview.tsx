@@ -3,17 +3,8 @@ import { Icon, type IconName } from '../../shared/ui/Icon';
 import { UserPreviewDialog, type PreviewDialog, type PreviewState } from './UserPreviewDialog';
 import { filterPreviewUsers, maskCitizenId, pagePreviewUsers, previewUsers,
   roleLabels, type PreviewRole, type PreviewStatus } from './usersPreviewData';
+import { AppSidebar } from '../../shared/ui/AppSidebar';
 import './usersPreview.css';
-
-const navigation: { label: string; icon: IconName; active?: boolean }[] = [
-  { label: 'Tổng quan', icon: 'chart' },
-  { label: 'Hợp đồng', icon: 'file' },
-  { label: 'Bảng giá', icon: 'calculator' },
-  { label: 'Sản lượng', icon: 'box' },
-  { label: 'Quản lý người dùng', icon: 'users', active: true },
-  { label: 'Vai trò & phân quyền', icon: 'shield' },
-  { label: 'Nhật ký hoạt động', icon: 'settings' },
-];
 
 const total = previewUsers.length;
 const active = previewUsers.filter(user => user.status === 'Active').length;
@@ -47,18 +38,13 @@ export function UserManagementPreview({ sessionControls }: { sessionControls?: D
 
   return <div className="users-preview">
     <div className="users-preview__shell" inert={Boolean(dialog)}>
-      {sidebarOpen && <button className="users-preview__scrim" aria-label="Đóng điều hướng" onClick={() => setSidebarOpen(false)}/>}
-      <aside className={`users-sidebar${sidebarOpen ? ' is-open' : ''}`}>
-        <div className="users-sidebar__brand"><span className="users-sidebar__logo"><Icon name="box" size={20}/></span>
-          <span><strong>ABC Logistics</strong><small>Business platform</small></span></div>
-        <nav aria-label="Điều hướng hệ thống">
-          <p className="users-sidebar__section">HỆ THỐNG</p>
-          {navigation.map(item => <span key={item.label} className={`users-sidebar__item${item.active ? ' is-active' : ''}`}
-            aria-current={item.active ? 'page' : undefined}><Icon name={item.icon} size={18}/>{item.label}</span>)}
-        </nav>
-        <div className="users-sidebar__account"><span className="users-sidebar__avatar">{initials(displayName)}</span>
-          <span><strong>{displayName}</strong><small>{sessionControls ? 'Phiên đăng nhập demo' : 'Quản trị hệ thống'}</small></span></div>
-      </aside>
+      <AppSidebar
+        currentTab="users"
+        displayName={displayName}
+        roleTitle={sessionControls ? 'Phiên đăng nhập demo' : 'Quản trị hệ thống'}
+        sidebarOpen={sidebarOpen}
+        onCloseSidebar={() => setSidebarOpen(false)}
+      />
 
       <div className="users-preview__workspace">
         <header className="users-topbar">

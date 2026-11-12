@@ -12,21 +12,8 @@ import type {
   UpdateRoleData,
 } from './roleGateway';
 import { httpRoleGateway } from './httpRoleGateway';
+import { AppSidebar } from '../../shared/ui/AppSidebar';
 import './roleManagement.css';
-
-const navigation: { label: string; icon: IconName; id: string }[] = [
-  { label: 'Tổng quan', icon: 'chart', id: 'overview' },
-  { label: 'Hợp đồng', icon: 'file', id: 'contracts' },
-  { label: 'Bảng giá', icon: 'calculator', id: 'prices' },
-  { label: 'Sản lượng', icon: 'box', id: 'volume' },
-  { label: 'Quản lý người dùng', icon: 'users', id: 'users' },
-  { label: 'Vai trò & phân quyền', icon: 'shield', id: 'roles' },
-  { label: 'Nhật ký hoạt động', icon: 'settings', id: 'audit' },
-];
-
-function initials(name: string) {
-  return name.split(' ').slice(-2).map((p) => p[0]).join('').toLocaleUpperCase('vi');
-}
 
 export function RoleManagement({
   gateway = httpRoleGateway,
@@ -103,68 +90,14 @@ export function RoleManagement({
   return (
     <div className="role-management-page">
       <div className="role-shell" inert={isModalActive}>
-        {sidebarOpen && (
-          <button
-            className="role-sidebar__scrim"
-            aria-label="Đóng điều hướng"
-            onClick={() => setSidebarOpen(false)}
-          />
-        )}
-
-        {/* Sidebar */}
-        <aside className={`role-sidebar${sidebarOpen ? ' is-open' : ''}`}>
-          <div className="role-sidebar__brand">
-            <span className="role-sidebar__logo">
-              <Icon name="box" size={20} />
-            </span>
-            <span>
-              <strong>ABC Logistics</strong>
-              <small>ENTERPRISE PLATFORM</small>
-            </span>
-          </div>
-
-          <nav aria-label="Điều hướng hệ thống">
-            <p className="role-sidebar__section">KHÔNG GIAN LÀM VIỆC</p>
-            {navigation.slice(0, 4).map((item) => (
-              <span
-                key={item.id}
-                className="role-sidebar__item"
-                onClick={() => onNavigateTab?.(item.id)}
-              >
-                <Icon name={item.icon} size={18} />
-                {item.label}
-              </span>
-            ))}
-
-            <p className="role-sidebar__section" style={{ marginTop: 24 }}>
-              QUẢN TRỊ HỆ THỐNG
-            </p>
-            {navigation.slice(4).map((item) => {
-              const isActive = item.id === 'roles';
-              return (
-                <span
-                  key={item.id}
-                  className={`role-sidebar__item${isActive ? ' is-active' : ''}`}
-                  aria-current={isActive ? 'page' : undefined}
-                  onClick={() => onNavigateTab?.(item.id)}
-                >
-                  <Icon name={item.icon} size={18} />
-                  {item.label}
-                </span>
-              );
-            })}
-          </nav>
-
-          <div className="role-sidebar__footer">
-            <div className="role-sidebar__account">
-              <span className="role-sidebar__avatar">{initials(displayName)}</span>
-              <div className="role-sidebar__account-info">
-                <strong>{displayName}</strong>
-                <small>Quản trị viên</small>
-              </div>
-            </div>
-          </div>
-        </aside>
+        <AppSidebar
+          currentTab="roles"
+          onNavigateTab={onNavigateTab}
+          displayName={displayName}
+          roleTitle="Quản trị viên"
+          sidebarOpen={sidebarOpen}
+          onCloseSidebar={() => setSidebarOpen(false)}
+        />
 
         {/* Main Content Area */}
         <div className="role-main-area">
