@@ -55,9 +55,11 @@ public sealed class AccountAdminService(AppDbContext db, IPasswordHashService pa
         }
 
         var total = await accounts.CountAsync(cancellationToken);
+        var offset = ((long)page - 1) * pageSize;
+        if (offset >= total) return new UserPage([], page, pageSize, total);
         var rows = await accounts.OrderByDescending(account => account.CreatedAtUtc)
             .ThenBy(account => account.UserName)
-            .Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(cancellationToken);
+            .Skip((int)offset).Take(pageSize).ToListAsync(cancellationToken);
 
         var ids = rows.Select(account => account.Id).ToList();
         var roleRows = await (

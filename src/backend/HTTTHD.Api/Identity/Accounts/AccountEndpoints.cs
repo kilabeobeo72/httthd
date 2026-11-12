@@ -26,7 +26,7 @@ public static class AccountEndpoints
                 new CreateUserCommand(request.UserName, request.Email, request.FullName, request.CitizenId,
                     request.PhoneNumber, request.Password), cancellationToken);
             return result.Status == AccountStatus.Success
-                ? Results.Created($"/api/users/{result.Value!.Id}", result.Value)
+                ? Results.Json(result.Value, statusCode: StatusCodes.Status201Created)
                 : Failure(result.Status, result.Fields);
         }).RequirePermission("USER_CREATE");
 

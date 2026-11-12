@@ -1,9 +1,15 @@
+using System.Net;
+using System.Net.Http.Json;
 using HTTTHD.Api.Data;
 using HTTTHD.Api.Identity.Accounts;
 using HTTTHD.Api.Identity.Authentication;
 using HTTTHD.Api.Identity.Authorization;
 using HTTTHD.Api.Identity.Data;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
 namespace HTTTHD.Tests.Identity;
@@ -40,6 +46,43 @@ public sealed class AccountAdminPostgresTests
             var details = (audit.BeforeJson ?? "") + (audit.AfterJson ?? "") + (audit.Reason ?? "");
             Assert.DoesNotContain("TempPass1", details);
             Assert.DoesNotContain(stored.PasswordHash, details);
+        });
+    }
+
+    [PostgresFact]
+    public async Task CreateResponseDoesNotAdvertiseMissingDetailRoute()
+    {
+        await WithDatabaseAsync(async (db, service, clock, actorId) =>
+        {
+            var admin = await db.UserAccounts.SingleAsync(account => account.Id == actorId);
+            admin.RequiresPasswordChange = false;
+            await db.SaveChangesAsync();
+            var login = await CreateAuth(db, clock).LoginAsync(new LoginCommand("admin", "StrongPass1", false));
+            Assert.Equal(LoginStatus.Success, login.Status);
+
+            var builder = WebApplication.CreateBuilder();
+            builder.Environment.EnvironmentName = "Testing";
+            builder.WebHost.UseTestServer();
+            builder.Services.AddSingleton(CreateAuth(db, clock));
+            builder.Services.AddSingleton(new PermissionService(db));
+            builder.Services.AddSingleton(service);
+            await using var app = builder.Build();
+            app.MapAccountEndpoints();
+            await app.StartAsync();
+            using var client = app.GetTestClient();
+            client.BaseAddress = new Uri("https://app.example.test");
+            using var request = new HttpRequestMessage(HttpMethod.Post, "/api/users")
+            {
+                Content = JsonContent.Create(new AccountEndpoints.CreateUserRequest(
+                    "an.nguyen", "an.nguyen@example.com", "Nguyen An", "000000000201", "0000000201", "TempPass1"))
+            };
+            request.Headers.Add("Origin", "https://app.example.test");
+            request.Headers.Add("Cookie", $"httthd.session={login.Token}");
+
+            using var response = await client.SendAsync(request);
+
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+            Assert.Null(response.Headers.Location);
         });
     }
 
@@ -94,6 +137,18 @@ public sealed class AccountAdminPostgresTests
             Assert.Equal(3, paged.TotalCount);
             Assert.Equal(0, (await service.ListAsync(new UserListQuery(Status: "locked"))).TotalCount);
             Assert.Contains(all.Items, item => item.UserName == "admin" && item.IsAdmin);
+        });
+    }
+
+    [PostgresFact]
+    public async Task ListWithVeryLargePageReturnsEmptyPage()
+    {
+        await WithDatabaseAsync(async (_, service, _, _) =>
+        {
+            var result = await service.ListAsync(new UserListQuery(Page: int.MaxValue, PageSize: 100));
+
+            Assert.Empty(result.Items);
+            Assert.Equal(1, result.TotalCount);
         });
     }
 
