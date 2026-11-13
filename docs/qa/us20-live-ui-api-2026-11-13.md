@@ -4,7 +4,7 @@
 
 ## Môi trường và dữ liệu
 
-- Code từ `main` tại `5b4e11a7`; Windows, Microsoft Edge 1284 × 705; frontend `http://127.0.0.1:5173/`, API `http://127.0.0.1:5000/`, PostgreSQL 17 trong container demo `httthd-live-demo-db` (host port 55434). Không dùng `?preview=users` vì đó là dữ liệu giả lập.
+- Vòng kiểm đầu chạy code từ `main` tại `5b4e11a7`; vòng tái kiểm lỗi form chạy trên nhánh MR !24 tại `e61ffb4`. Windows, Microsoft Edge 1284 × 705; frontend `http://127.0.0.1:5173/`, API `http://127.0.0.1:5000/`, PostgreSQL 17 trong container demo `httthd-live-demo-db` (host port 55434). Không dùng `?preview=users` vì đó là dữ liệu giả lập.
 - UI thao tác bằng Computer Use trên phiên Admin đã đăng nhập. API gọi bằng PowerShell HTTP client với Origin của frontend và cookie chỉ giữ trong bộ nhớ. Không ghi mật khẩu, cookie, token, hash hoặc CCCD đầy đủ vào tài liệu.
 - Fixture mới: tài khoản `qa.live13`, vai trò `QA_LIVE_13`; không thay đổi các tài khoản/vai trò demo gốc. Kết thúc ca: `qa.live13` **Locked**, vai trò vẫn có `AUDIT_VIEW` và `ROLE_VIEW`. US chưa có chức năng xóa tài khoản/vai trò nên fixture còn trong DB demo, không được mang sang DB nghiệm thu sạch.
 
@@ -13,7 +13,7 @@
 | ID | Ca kiểm thử | Kết quả quan sát | Đánh giá |
 | --- | --- | --- | --- |
 | UI-01 | Danh sách/tìm/lọc, che CCCD, bảo vệ Admin (AC-08/18/22) | Ban đầu 7 tài khoản, 6 Active/1 Locked; tìm `demo.sales` còn một dòng; lọc Locked với từ khóa này cho trạng thái rỗng; CCCD dạng `******0101`; hàng Admin chỉ xem, không có nút gán/reset/khóa. | Đạt các thao tác đã chạy; chưa thử mọi bộ lọc/phân trang. |
-| UI-02 | Form tạo: bỏ trống, username có `@`, CCCD 11 số, điện thoại 9 số, mật khẩu yếu (AC-07/21) | Form hiện lỗi cho sáu trường bắt buộc; gửi dữ liệu sai hiện lỗi riêng cho username, CCCD, điện thoại và mật khẩu yếu. Không tạo hàng mới từ lần gửi sai. | Đạt về validation; lỗi bố cục UI-01 đã tái kiểm sau sửa bên dưới. |
+| UI-02 | Form tạo: bỏ trống, username có `@`, CCCD 11 số, điện thoại 9 số, mật khẩu yếu (AC-07/21) | Form hiện lỗi cho sáu trường bắt buộc; gửi dữ liệu sai hiện lỗi riêng cho username, CCCD, điện thoại và mật khẩu yếu. Không tạo hàng mới từ lần gửi sai. | Đạt về validation; lỗi bố cục BUG-UI-01 đã tái kiểm sau sửa bên dưới. |
 | UI-03 | Tạo tài khoản rồi gán vai trò riêng (AC-07/13/19) | Tạo `qa.live13` thành công; danh sách tăng 7 → 8 và tài khoản chưa có vai trò. Gán `QA_LIVE_13` xong, UI hiện mã vai trò ở dòng tài khoản. | Đạt. |
 | UI-04 | Tạo vai trò, chọn quyền, xác nhận hiệu lực (AC-12/14/18) | Tạo `QA_LIVE_13`; màn phân quyền có 35 quyền, nhóm US 10 quyền; lưu `AUDIT_VIEW` và `ROLE_VIEW` qua bước xác nhận. Thu hồi rồi cấp lại `ROLE_VIEW` đều báo thành công. Vai trò `ADMIN` được bảo vệ, chỉ có nút xem chi tiết. | Đạt các bước đã chạy; chưa thử API ghi lên `ADMIN`. |
 | UI-05 | Khóa, mở khóa, reset mật khẩu tài khoản thử (AC-10/11) | Khóa có ô lý do và cảnh báo thu hồi phiên; trạng thái chuyển Locked. Mở khóa có lý do tùy chọn, chuyển Active. Reset báo thành công và thu hồi phiên. Sau kiểm thử đã khóa lại tài khoản. | Đạt các bước đã chạy; chưa thử bỏ lý do khóa và reset khi Locked. |
@@ -23,7 +23,7 @@
 | API-04 | Khóa/mở/reset và phiên (AC-04/10/11/25) | Sau khóa, cùng cookie chuyển 200 → 401 `SESSION_INVALID`; login mới khi Locked 423 `ACCOUNT_LOCKED`; sau mở khóa login mới 200 `normal`. Sau reset, mật khẩu trước reset bị 401 `INVALID_CREDENTIALS`, mật khẩu tạm mới cho phiên 200 `restricted`. | Đạt các bước đã chạy; chưa đo timeout 8 giờ/7 ngày. |
 | API-05 | Audit (AC-16/17) | `GET /api/audit?page=1&pageSize=100` bằng tài khoản có `AUDIT_VIEW` trả 200, 24 bản ghi tại thời điểm kiểm; có `ROLE_CREATE`, `ROLE_ASSIGN`, `PERM_ASSIGN`, `USER_LOCK`, `USER_UNLOCK`, `PASSWORD_CHANGED`, `LOGIN_SUCCEEDED` liên quan fixture. Payload không chứa mật khẩu thử dạng rõ, trường `passwordHash` hay `sessionToken`. | Một phần: chưa so đầy đủ `before/after` với DB và chưa thử 403 khi thiếu `AUDIT_VIEW`. |
 
-## Lỗi UI-01 — nút form tạo tài khoản bị khuất
+## Lỗi BUG-UI-01 — nút form tạo tài khoản bị khuất
 
 **Ưu tiên ban đầu:** P1, chặn thao tác chuột tại kích thước đã thử. **Trạng thái:** đã sửa trên nhánh MR !24 và tái kiểm một viewport; chờ TV4 Kiên rà code, TV5 Quỳnh chạy lại sau merge.
 
@@ -36,7 +36,7 @@
 
 **Nguyên nhân sau điều tra:** modal preview đặt body/footer trực tiếp trong section flex, còn form thật bọc chúng trong một thẻ `<form>`. Thẻ form không có bố cục flex/giới hạn chiều cao, khiến nội dung vượt section và bị cắt bởi `overflow: hidden`. Bản sửa cho form dùng flex column với `min-height: 0`, body cuộn và footer không co; chặn scroll chaining trên lớp modal.
 
-**Tái kiểm sau sửa bằng Computer Use:** Edge 1284 × 705, zoom 100%; mở form tạo tài khoản thấy ngay cả hai nút ở footer; wheel trong phần body đưa được đến ghi chú cuối form mà danh sách nền đứng yên. Gửi form rỗng làm hiện đủ sáu lỗi, footer vẫn hiển thị và bấm được. Đóng form bằng **Hủy**; không tạo dữ liệu mới ở vòng tái kiểm. Chưa kiểm mobile/keyboard, vì vậy chưa coi T14.2 hoàn tất.
+**Tái kiểm sau sửa bằng Computer Use tại commit `e61ffb4`:** Edge 1284 × 705, zoom 100%; mở form tạo tài khoản thấy ngay cả hai nút ở footer; wheel trong phần body đưa được đến ghi chú cuối form mà danh sách nền đứng yên. Gửi form rỗng làm hiện đủ sáu lỗi, footer vẫn hiển thị và bấm được. Đóng form bằng **Hủy**; không tạo dữ liệu mới ở vòng tái kiểm. Chưa kiểm mobile/keyboard, vì vậy chưa coi T14.2 hoàn tất.
 
 ## Giới hạn và vòng kiểm tiếp theo
 
