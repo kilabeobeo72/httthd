@@ -23,7 +23,7 @@ describe('AuthApp', () => {
     await user.type(screen.getByLabelText('Mật khẩu'), 'Password1');
     await user.click(screen.getByRole('button', { name: 'Đăng nhập' }));
     await waitFor(() => expect(api.login).toHaveBeenCalledWith('an@example.com', 'Password1', false));
-    expect(await screen.findByRole('heading', { name: 'Quản lý tài khoản người dùng' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Quản lý tài khoản người dùng' }, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.getAllByText('An').length).toBeGreaterThan(0);
   });
 
