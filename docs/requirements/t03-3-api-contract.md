@@ -1,6 +1,6 @@
 # T03.3 — Hợp đồng API US quản lý người dùng và phân quyền
 
-**Người phụ trách:** TV3 Dương. **Trạng thái:** Đã đối chiếu với code trên `main` tại `db2ac39c` ngày 13/11/2026; **chờ TV1/TV3/TV4 xác nhận sáu quyết định ở cuối tài liệu**, chưa phải hợp đồng đã chốt. Phần xác thực dựa trên [đề xuất T06](t06-auth-contract-proposal.md). T07, T08, T09.1 và T12.2 đã có code và test; T13 dùng tài liệu này để sửa kỳ vọng ca kiểm thử.
+**Người phụ trách:** TV3 Dương. **Trạng thái:** Đã đối chiếu với code trên `main` tại `db2ac39c` ngày 13/11/2026. Người yêu cầu đã **chốt giữ cả sáu hành vi hiện hành ngày 13/11/2026**; chờ TV3/TV4 rà soát hợp đồng và CI/MR trước khi đóng T03.3. Phần xác thực dựa trên [đề xuất T06](t06-auth-contract-proposal.md). T07, T08, T09.1 và T12.2 đã có code và test; T13 dùng tài liệu này để sửa kỳ vọng ca kiểm thử.
 
 Căn cứ: [quy tắc và tiêu chí nghiệm thu](us-rules-acceptance.md), [ma trận vai trò/quyền](role-permission-matrix.md), [Use Case](use-cases.md).
 
@@ -94,11 +94,11 @@ Body vai trò hiện hành: tạo `{code,name,description}`; sửa `{name,descri
 
 | Quyết định | Hành vi hiện có và đề xuất giữ cho US-20 | Người xác nhận / ngày |
 | --- | --- | --- |
-| Phiên `restricted` | `Auth:RestrictedMinutes = 30`; cookie phiên dù chọn ghi nhớ; đề xuất giữ. | Chờ TV1/TV3/TV4 |
-| Origin và cookie production | Cookie `SameSite=Lax`, `Path=/api`; Origin phải cùng host hoặc nằm trong `Auth:AllowedOrigins`; dev dùng proxy `/api`. Cần chốt URL frontend/API production và cấu hình origin thực tế trước demo. | Chờ TV1/TV3/TV4 |
-| Tạo tài khoản kèm vai trò | `POST /api/users` tạo tài khoản không vai trò, sau đó `PUT /api/users/{id}/roles` yêu cầu `ROLE_ASSIGN`; đề xuất giữ hai bước để không vượt quyền `USER_CREATE`. | Chờ TV1/TV3/TV4 |
-| API ngoài US (`D-05`) | API hội thoại/AI là luồng mẫu kỹ thuật, chưa qua guard US; đề xuất ghi ranh giới rõ trong README và xử lý bảo vệ khi các phân hệ đó được đưa vào phạm vi sản phẩm. | Chờ TV1/TV3/TV4 |
-| Định dạng username/email | Username 1–100 ký tự, không khoảng trắng hoặc `@`; email hợp lệ tối đa 254 ký tự, một `@`, không khoảng trắng, không giới hạn domain; đề xuất giữ validation hiện hành. | Chờ TV1/TV3/TV4 |
-| Lý do mở khóa | `reason` tùy chọn, tối đa 500 ký tự nếu có; khóa bắt buộc có lý do. Đề xuất giữ vì mở khóa có actor/time/audit dù không có reason. | Chờ TV1/TV3/TV4 |
+| Phiên `restricted` | `Auth:RestrictedMinutes = 30`; cookie phiên dù chọn ghi nhớ. | Người yêu cầu chốt giữ, 13/11/2026; chờ TV3/TV4 rà code |
+| Origin và cookie production | Cookie `SameSite=Lax`, `Path=/api`; Origin phải cùng host hoặc nằm trong `Auth:AllowedOrigins`; dev dùng proxy `/api`. URL frontend/API production cụ thể là cấu hình triển khai, cần điền trước demo production. | Người yêu cầu chốt giữ chính sách, 13/11/2026; chờ TV3/TV4 rà cấu hình |
+| Tạo tài khoản kèm vai trò | `POST /api/users` tạo tài khoản không vai trò, sau đó `PUT /api/users/{id}/roles` yêu cầu `ROLE_ASSIGN`; hai bước tránh vượt quyền `USER_CREATE`. | Người yêu cầu chốt giữ, 13/11/2026; chờ TV3/TV4 rà code |
+| API ngoài US (`D-05`) | API hội thoại/AI là luồng mẫu kỹ thuật, chưa qua guard US; README ghi ranh giới và các phân hệ đó phải được bảo vệ khi đưa vào phạm vi sản phẩm. | Người yêu cầu chốt giữ, 13/11/2026; chờ TV3/TV4 rà ranh giới |
+| Định dạng username/email | Username 1–100 ký tự, không khoảng trắng hoặc `@`; email hợp lệ tối đa 254 ký tự, một `@`, không khoảng trắng, không giới hạn domain; giữ validation hiện hành. | Người yêu cầu chốt giữ, 13/11/2026; chờ TV3/TV4 rà code |
+| Lý do mở khóa | `reason` tùy chọn, tối đa 500 ký tự nếu có; khóa bắt buộc có lý do. Mở khóa vẫn có actor/time/audit khi không có reason. | Người yêu cầu chốt giữ, 13/11/2026; chờ TV3/TV4 rà code |
 
-Khi nhóm xác nhận, ghi người/ngày và quyết định cuối vào cột cuối rồi đổi trạng thái tài liệu thành “đã chốt”. Không dùng việc đã có code làm bằng chứng thay cho xác nhận nghiệp vụ.
+Quyết định nghiệp vụ trên đã được người yêu cầu chốt; ghi thêm xác nhận rà soát của TV3/TV4 vào MR/issue #7 trước khi đổi trạng thái task sang hoàn thành. Không dùng việc đã có code làm bằng chứng thay cho review.
