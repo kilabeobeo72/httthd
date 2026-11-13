@@ -1,6 +1,6 @@
 # T03.3 — Hợp đồng API US quản lý người dùng và phân quyền
 
-**Người phụ trách:** TV3 Dương. **Trạng thái:** Bản đề xuất để TV1, TV4 và TV5 rà soát; chưa phải hợp đồng đã chốt. Phần xác thực dựa trên [đề xuất T06](t06-auth-contract-proposal.md); phần tài khoản (T07) đã có code trong cùng bản thay đổi. Phần vai trò/quyền (T08) và tra cứu audit mới là đặc tả, chưa có code.
+**Người phụ trách:** TV3 Dương. **Trạng thái:** Bản đề xuất để TV1, TV4 và TV5 rà soát; chưa phải hợp đồng đã chốt. Phần xác thực dựa trên [đề xuất T06](t06-auth-contract-proposal.md); phần tài khoản (T07) đã có code trong cùng bản thay đổi. Tra cứu audit (T12.2) đã có code; phần vai trò/quyền (T08) mới là đặc tả, chưa có code.
 
 Căn cứ: [quy tắc và tiêu chí nghiệm thu](us-rules-acceptance.md), [ma trận vai trò/quyền](role-permission-matrix.md), [Use Case](use-cases.md).
 
@@ -63,7 +63,15 @@ Không có route sửa thông tin tài khoản (`US-ACC-02`, `AC-22`).
 
 Đã ghi trong cùng giao dịch của T07 với `Action` là `USER_CREATE`, `USER_RESET_PASSWORD`, `USER_LOCK`, `USER_UNLOCK`; `TargetType = "Account"`; `ActorAccountId` là người thao tác; `BeforeJson`/`AfterJson` chỉ chứa trạng thái và cờ bắt buộc đổi mật khẩu; `Reason` là lý do khóa. Không chứa mật khẩu, hash hay token (`AC-17`). Hai hành động từ T06 (`LOGIN_SUCCEEDED`, `PASSWORD_CHANGED`) vẫn giữ nguyên.
 
-Đề xuất cho route tra cứu (chưa có code): `GET /api/audit?actor&target&action&from&to&page&pageSize`, quyền `AUDIT_VIEW`, chỉ đọc, sắp xếp mới nhất trước.
+### Tra cứu audit (T12.2, đã có code, chưa chạy build/test trên CI)
+
+`GET /api/audit?actor&target&action&from&to&page&pageSize`, quyền `AUDIT_VIEW`, chỉ đọc, header `Cache-Control: no-store`.
+
+- `actor`, `target`: GUID tài khoản. `target` khớp `TargetId` hoặc `TargetAccountId`. `action`: mã chính xác, ví dụ `USER_LOCK`. `from`, `to`: ISO 8601, bao gồm hai đầu mút, quy về UTC.
+- Các bộ lọc kết hợp bằng AND. `page` mặc định 1 (tối thiểu 1); `pageSize` mặc định 20, giới hạn 1–100.
+- Sắp xếp `OccurredAtUtc` giảm dần, rồi `Id` giảm dần.
+- 200: `{ items: [{ id, occurredAtUtc, action, actorAccountId, actorUserName, targetType, targetId, targetAccountId, targetUserName, before, after, reason }], page, pageSize, totalCount }`. Bản ghi không có người thao tác (ví dụ `ADMIN_BOOTSTRAPPED`) có `actorUserName = null`.
+- 400 `INVALID_INPUT` kèm `fields` (`INVALID_FORMAT`, `TOO_LONG`, `INVALID_RANGE`). 401/403/423 theo guard chung.
 
 ## Vai trò và quyền (T08, chỉ đặc tả)
 

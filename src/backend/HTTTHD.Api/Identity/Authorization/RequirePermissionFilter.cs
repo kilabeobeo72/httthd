@@ -30,7 +30,7 @@ public sealed class RequirePermissionFilter(string permissionCode) : IEndpointFi
         if (result.Session!.Kind != AuthSessionKind.Normal)
             return Error(StatusCodes.Status403Forbidden, "SESSION_RESTRICTED");
 
-        var permissions = http.RequestServices.GetRequiredService<PermissionService>();
+        var permissions = http.RequestServices.GetRequiredService<IPermissionService>();
         if (!await permissions.HasPermissionAsync(result.Session.AccountId, permissionCode, http.RequestAborted))
             return Error(StatusCodes.Status403Forbidden, "FORBIDDEN");
 
