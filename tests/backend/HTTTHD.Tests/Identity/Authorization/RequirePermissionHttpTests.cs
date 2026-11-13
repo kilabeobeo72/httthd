@@ -23,6 +23,7 @@ public sealed class RequirePermissionHttpTests
 
         Assert.Equal(HttpStatusCode.Unauthorized, none.StatusCode);
         Assert.Contains("SESSION_INVALID", await none.Content.ReadAsStringAsync());
+        Assert.Equal("no-store", none.Headers.CacheControl?.ToString());
         Assert.Equal(HttpStatusCode.Unauthorized, unknown.StatusCode);
     }
 

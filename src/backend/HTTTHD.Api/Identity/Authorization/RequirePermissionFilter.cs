@@ -17,6 +17,7 @@ public sealed class RequirePermissionFilter(string[] permissionCodes) : IEndpoin
         EndpointFilterDelegate next)
     {
         var http = context.HttpContext;
+        http.Response.Headers.CacheControl = "no-store";
         if (!HttpMethods.IsGet(http.Request.Method) && !HttpMethods.IsHead(http.Request.Method) &&
             !AuthCookie.HasAllowedOrigin(http))
             return Error(StatusCodes.Status403Forbidden, "CSRF_ORIGIN_INVALID");

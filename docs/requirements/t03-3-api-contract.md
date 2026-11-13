@@ -1,6 +1,6 @@
 # T03.3 — Hợp đồng API US quản lý người dùng và phân quyền
 
-**Người phụ trách:** TV3 Dương. **Trạng thái:** Bản đề xuất để TV1, TV4 và TV5 rà soát; chưa phải hợp đồng đã chốt. Phần xác thực dựa trên [đề xuất T06](t06-auth-contract-proposal.md). API tài khoản (T07), vai trò/quyền (T08) và tra cứu audit (T12.2) đã có code; các bên vẫn cần xác nhận hợp đồng trước khi đóng T03.3.
+**Người phụ trách:** TV3 Dương. **Trạng thái:** Đã đối chiếu với code trên `main` tại `db2ac39c` ngày 13/11/2026. Người yêu cầu đã **chốt giữ cả sáu hành vi hiện hành ngày 13/11/2026**; chờ TV3/TV4 rà soát hợp đồng và CI/MR trước khi đóng T03.3. Phần xác thực dựa trên [đề xuất T06](t06-auth-contract-proposal.md). T07, T08, T09.1 và T12.2 đã có code và test; T13 dùng tài liệu này để sửa kỳ vọng ca kiểm thử.
 
 Căn cứ: [quy tắc và tiêu chí nghiệm thu](us-rules-acceptance.md), [ma trận vai trò/quyền](role-permission-matrix.md), [Use Case](use-cases.md).
 
@@ -8,8 +8,8 @@ Căn cứ: [quy tắc và tiêu chí nghiệm thu](us-rules-acceptance.md), [ma 
 
 - Tiền tố `/api`, JSON camelCase, xác thực bằng cookie `httthd.session`. Mọi route trong tài liệu này trả `Cache-Control: no-store`.
 - Lỗi: `{ "code": string, "message": string }`; lỗi trường thêm `fields`: `{ "<tên trường>": "<mã lỗi trường>" }`. Không trả mật khẩu, hash, token hay định danh nào sai khi xác thực.
-- Request `POST` kiểm tra `Origin` trước mọi việc khác (`403 CSRF_ORIGIN_INVALID`).
-- Mỗi request qua guard quyền theo thứ tự: Origin → phiên → quyền. Quyền và trạng thái khóa đọc từ DB **ở mỗi request**, không lưu trong cookie.
+- Mọi request ghi (`POST`, `PUT`, v.v.) kiểm tra `Origin` trước phiên và quyền (`403 CSRF_ORIGIN_INVALID`). `GET`/`HEAD` không cần Origin. Frontend dùng `credentials: include` và gửi Origin qua trình duyệt.
+- Guard quyền kiểm tra theo thứ tự Origin → phiên → phiên hạn chế → quyền. Quyền và trạng thái khóa đọc từ DB **ở mỗi request**, không lưu trong cookie. Với cookie đã thu hồi do khóa/reset/đổi mật khẩu, request tiếp theo thường là `401 SESSION_INVALID`; `423 ACCOUNT_LOCKED` áp dụng khi guard còn nhận diện được tài khoản đang khóa.
 
 | HTTP | `code` | Khi nào |
 | --- | --- | --- |
@@ -30,12 +30,14 @@ Mã lỗi trường: `REQUIRED`, `INVALID_FORMAT`, `TOO_LONG`, `WEAK_PASSWORD`, 
 
 | Route | Kết quả | Ghi chú |
 | --- | --- | --- |
-| `POST /api/auth/login` | `200 {kind, displayName, permissions}` + cookie | `400 INVALID_INPUT`, `401 INVALID_CREDENTIALS`, `423 ACCOUNT_LOCKED` |
+| `POST /api/auth/login` body `{identifier,password,rememberSession}` | `200 {kind, displayName, permissions}` + cookie | `400 INVALID_INPUT`, `401 INVALID_CREDENTIALS`, `423 ACCOUNT_LOCKED` |
 | `GET /api/auth/session` | `200 {kind, displayName, permissions}` | `401 SESSION_INVALID`, `423 ACCOUNT_LOCKED` |
-| `POST /api/auth/change-password` | `204`, thu hồi mọi phiên | `400 INVALID_CURRENT_PASSWORD`/`WEAK_PASSWORD`/`PASSWORD_UNCHANGED` |
+| `POST /api/auth/change-password` body `{currentPassword,newPassword}` | `204`, thu hồi mọi phiên | `400 INVALID_CURRENT_PASSWORD`/`WEAK_PASSWORD`/`PASSWORD_UNCHANGED` |
 | `POST /api/auth/logout` | `204`, luôn xóa cookie, lặp lại an toàn | |
 
 `permissions` là mảng mã quyền hiệu lực hiện tại, sắp xếp theo mã; phiên hạn chế trả mảng rỗng. Frontend dùng mảng này để hiển thị thao tác, còn backend kiểm tra lại quyền từ DB ở từng request.
+
+Cookie `httthd.session` là `HttpOnly`, `SameSite=Lax`, `Path=/api`. Phiên thường không ghi nhớ là cookie phiên với hạn server tuyệt đối 8 giờ; phiên thường ghi nhớ có `Expires`/`Max-Age` và hạn server 7 ngày. Phiên hạn chế luôn là cookie phiên, không ghi nhớ, hạn 30 phút theo cấu hình hiện hành. Đăng xuất chỉ thu hồi cookie hiện tại; đổi/reset mật khẩu và khóa tài khoản thu hồi mọi phiên của tài khoản.
 
 ## Quản lý tài khoản (T07, đã có code)
 
@@ -86,11 +88,17 @@ Không có route sửa thông tin tài khoản (`US-ACC-02`, `AC-22`).
 | `PUT /api/users/{id}/roles` | `ROLE_ASSIGN` | Thay toàn bộ tập vai trò không phải `ADMIN`; từ chối đích là Admin |
 | `PUT /api/roles/{id}/permissions` | `PERM_ASSIGN` | Thay tập quyền của vai trò; hiệu lực từ request kế tiếp |
 
+Body vai trò hiện hành: tạo `{code,name,description}`; sửa `{name,description}` (không nhận sửa `code`); gán quyền `{permissions:[mã quyền]}`; gán vai trò cho tài khoản `{roles:[mã hoặc id vai trò]}`. Danh sách/chi tiết vai trò có `id,code,name,description,isSystem,permissions,userCount`; danh mục quyền có `code,name,module,requiresContext`. API vai trò trả `403 TARGET_NOT_ALLOWED` khi sửa quyền `ADMIN` hoặc tác động đối tượng Admin; `404 NOT_FOUND` khi vai trò không có. Tạo vai trò trả `201`, sửa trả `200`, gán vai trò/quyền trả `204`.
+
 ## Điểm cần nhóm chốt
 
-1. **Thời hạn phiên `restricted`:** code đang cấu hình 30 phút (`Auth:RestrictedMinutes`). Cần xác nhận.
-2. **Origin và cookie:** origin frontend khi chạy dev và production, và cách chạy cùng site hoặc proxy `/api` vì cookie đang là `SameSite=Lax`.
-3. **Tạo tài khoản kèm vai trò:** đề xuất tạo trước, gán vai trò sau bằng `ROLE_ASSIGN`. Nếu muốn một bước thì cần quyết định quyền nào bắt buộc.
-4. **Phạm vi API ngoài US cần xác thực** (`D-05`): API hội thoại và AI hiện chưa qua guard.
-5. **Quy tắc định dạng do T07 thêm:** tên đăng nhập không chứa khoảng trắng; email chỉ một dấu `@` và không có khoảng trắng. Các quy tắc này chặt hơn ràng buộc DB hiện có.
-6. **Lý do khi mở khóa:** đang để tùy chọn.
+| Quyết định | Hành vi hiện có và đề xuất giữ cho US-20 | Người xác nhận / ngày |
+| --- | --- | --- |
+| Phiên `restricted` | `Auth:RestrictedMinutes = 30`; cookie phiên dù chọn ghi nhớ. | Người yêu cầu chốt giữ, 13/11/2026; chờ TV3/TV4 rà code |
+| Origin và cookie production | Cookie `SameSite=Lax`, `Path=/api`; Origin phải cùng host hoặc nằm trong `Auth:AllowedOrigins`; dev dùng proxy `/api`. URL frontend/API production cụ thể là cấu hình triển khai, cần điền trước demo production. | Người yêu cầu chốt giữ chính sách, 13/11/2026; chờ TV3/TV4 rà cấu hình |
+| Tạo tài khoản kèm vai trò | `POST /api/users` tạo tài khoản không vai trò, sau đó `PUT /api/users/{id}/roles` yêu cầu `ROLE_ASSIGN`; hai bước tránh vượt quyền `USER_CREATE`. | Người yêu cầu chốt giữ, 13/11/2026; chờ TV3/TV4 rà code |
+| API ngoài US (`D-05`) | API hội thoại/AI là luồng mẫu kỹ thuật, chưa qua guard US; README ghi ranh giới và các phân hệ đó phải được bảo vệ khi đưa vào phạm vi sản phẩm. | Người yêu cầu chốt giữ, 13/11/2026; chờ TV3/TV4 rà ranh giới |
+| Định dạng username/email | Username 1–100 ký tự, không khoảng trắng hoặc `@`; email hợp lệ tối đa 254 ký tự, một `@`, không khoảng trắng, không giới hạn domain; giữ validation hiện hành. | Người yêu cầu chốt giữ, 13/11/2026; chờ TV3/TV4 rà code |
+| Lý do mở khóa | `reason` tùy chọn, tối đa 500 ký tự nếu có; khóa bắt buộc có lý do. Mở khóa vẫn có actor/time/audit khi không có reason. | Người yêu cầu chốt giữ, 13/11/2026; chờ TV3/TV4 rà code |
+
+Quyết định nghiệp vụ trên đã được người yêu cầu chốt; ghi thêm xác nhận rà soát của TV3/TV4 vào MR/issue #7 trước khi đổi trạng thái task sang hoàn thành. Không dùng việc đã có code làm bằng chứng thay cho review.
