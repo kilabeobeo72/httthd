@@ -10,7 +10,7 @@
 | Phạm vi, Use Case, quy tắc, ma trận | [Phạm vi](us-scope.md), [Use Case](use-cases.md), [AC-01–26](us-rules-acceptance.md), [vai trò/quyền](role-permission-matrix.md) | Có trong repo; `AC-15`/`AC-20` chờ phân hệ khác |
 | API và kiểm thử | [T03.3](t03-3-api-contract.md), [T13](t13-test-plan-and-test-cases.md) | Đã đối chiếu source; người yêu cầu chốt giữ 6 quyết định ngày 13/11, chờ TV3/TV4 review |
 | Chạy hệ thống và UI | [README](../../README.md), [frontend README](../../src/frontend/README.md), [Figma/UI](../ui/figma-guidelines.md) | Chạy API/Vite được trên DB cô lập; chưa đối chiếu pixel Figma |
-| Kịch bản và kết quả | [T15.1](t15-1-user-guide-acceptance-script.md), [QA từng phần](../qa/us20-partial-results.md), [hồi quy](../qa/us20-regression-results.md) | Có bản nháp và kết quả tự động; chờ UI thật, Figma, TV5/TV1 xác nhận |
+| Kịch bản và kết quả | [Lời dẫn thuyết trình và demo](t15-2-demo-presentation-script.md), [T15.1](t15-1-user-guide-acceptance-script.md), [QA từng phần](../qa/us20-partial-results.md), [hồi quy](../qa/us20-regression-results.md) | Đã soạn lời dẫn và có kết quả tự động; chờ chạy thử UI thật, đối chiếu Figma, TV5/TV1 xác nhận |
 
 ## Kịch bản demo trên DB sạch
 
