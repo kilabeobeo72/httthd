@@ -77,6 +77,21 @@ public sealed class RequirePermissionHttpTests
     }
 
     [Fact]
+    public async Task ARouteCanAllowEitherViewingOrAssigningRoles()
+    {
+        await using var h = await GuardHarness.CreateAsync();
+        var cookie = await h.LoginAsync();
+        Assert.Equal(HttpStatusCode.Forbidden, (await h.GetAsync("/test/view-or-assign", cookie)).StatusCode);
+
+        h.Permissions.Grant("ROLE_ASSIGN");
+        Assert.Equal(HttpStatusCode.OK, (await h.GetAsync("/test/view-or-assign", cookie)).StatusCode);
+
+        h.Permissions.Revoke("ROLE_ASSIGN");
+        h.Permissions.Grant("ROLE_VIEW");
+        Assert.Equal(HttpStatusCode.OK, (await h.GetAsync("/test/view-or-assign", cookie)).StatusCode);
+    }
+
+    [Fact]
     public async Task LockedAccountReturns423EvenWithPermission()
     {
         await using var h = await GuardHarness.CreateAsync();
@@ -202,6 +217,8 @@ public sealed class RequirePermissionHttpTests
             app.MapGet("/test/view", (HttpContext context) => Results.Ok(context.GetActor().AccountId))
                 .RequirePermission("USER_VIEW");
             app.MapPost("/test/create", () => Results.Ok()).RequirePermission("USER_CREATE");
+            app.MapGet("/test/view-or-assign", () => Results.Ok())
+                .RequireAnyPermission("ROLE_VIEW", "ROLE_ASSIGN");
             await app.StartAsync();
             var client = app.GetTestClient();
             client.BaseAddress = new Uri(Origin);

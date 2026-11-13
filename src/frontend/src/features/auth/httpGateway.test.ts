@@ -5,7 +5,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('httpGateway', () => {
   it('sends rememberSession and cookies without persisting the password in browser storage', async () => {
-    const fetcher = vi.fn().mockResolvedValue(new Response(JSON.stringify({ kind: 'normal', displayName: 'An' }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+    const fetcher = vi.fn().mockResolvedValue(new Response(JSON.stringify({ kind: 'normal', displayName: 'An', permissions: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
     vi.stubGlobal('fetch', fetcher);
     await httpGateway.login('an', 'Password1', true);
     expect(fetcher).toHaveBeenCalledWith('/api/auth/login', expect.objectContaining({
@@ -17,6 +17,13 @@ describe('httpGateway', () => {
   it('treats an unauthorized session lookup as signed out', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 401 })));
     expect(await httpGateway.currentSession()).toBeNull();
+  });
+
+  it('reads current permissions from the session response', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      kind: 'normal', displayName: 'An', permissions: ['ROLE_VIEW'],
+    }), { status: 200 })));
+    expect((await httpGateway.currentSession())?.permissions).toEqual(['ROLE_VIEW']);
   });
 
   it('reports an expired session instead of bad credentials when change password gets 401', async () => {

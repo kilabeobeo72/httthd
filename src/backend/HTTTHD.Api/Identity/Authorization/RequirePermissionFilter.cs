@@ -8,10 +8,10 @@ namespace HTTTHD.Api.Identity.Authorization;
 /// 1. CSRF: state-changing methods need an allowed Origin (403 CSRF_ORIGIN_INVALID).
 /// 2. Session: missing/expired/revoked → 401 SESSION_INVALID; account Locked → 423 ACCOUNT_LOCKED.
 /// 3. Restricted session (must change password first) → 403 SESSION_RESTRICTED.
-/// 4. Permission read from the database now → 403 FORBIDDEN when the effective set lacks it.
+/// 4. Permission read from the database now → 403 FORBIDDEN when the effective set lacks every allowed code.
 /// On success the <see cref="AuthSessionView"/> is stored in <c>HttpContext.Items</c>.
 /// </summary>
-public sealed class RequirePermissionFilter(string permissionCode) : IEndpointFilter
+public sealed class RequirePermissionFilter(string[] permissionCodes) : IEndpointFilter
 {
     public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context,
         EndpointFilterDelegate next)
@@ -31,7 +31,8 @@ public sealed class RequirePermissionFilter(string permissionCode) : IEndpointFi
             return Error(StatusCodes.Status403Forbidden, "SESSION_RESTRICTED");
 
         var permissions = http.RequestServices.GetRequiredService<IPermissionService>();
-        if (!await permissions.HasPermissionAsync(result.Session.AccountId, permissionCode, http.RequestAborted))
+        var effective = await permissions.GetEffectivePermissionsAsync(result.Session.AccountId, http.RequestAborted);
+        if (!permissionCodes.Any(effective.Contains))
             return Error(StatusCodes.Status403Forbidden, "FORBIDDEN");
 
         http.Items[typeof(AuthSessionView)] = result.Session;
@@ -46,7 +47,11 @@ public static class PermissionEndpointExtensions
 {
     public static TBuilder RequirePermission<TBuilder>(this TBuilder builder, string permissionCode)
         where TBuilder : IEndpointConventionBuilder =>
-        builder.AddEndpointFilter(new RequirePermissionFilter(permissionCode));
+        builder.AddEndpointFilter(new RequirePermissionFilter([permissionCode]));
+
+    public static TBuilder RequireAnyPermission<TBuilder>(this TBuilder builder, params string[] permissionCodes)
+        where TBuilder : IEndpointConventionBuilder =>
+        builder.AddEndpointFilter(new RequirePermissionFilter(permissionCodes));
 
     /// <summary>The authenticated actor stored by <see cref="RequirePermissionFilter"/>.</summary>
     public static AuthSessionView GetActor(this HttpContext context) =>

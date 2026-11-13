@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http;
+using HTTTHD.Api.Identity.Authorization;
 
 namespace HTTTHD.Api.Identity.Authentication;
 
@@ -13,7 +14,7 @@ public static class AuthEndpoints
             return await next(context);
         });
 
-        group.MapPost("/login", async (LoginRequest request, AuthService service,
+        group.MapPost("/login", async (LoginRequest request, AuthService service, IPermissionService permissions,
             TimeProvider clock, HttpContext context, CancellationToken cancellationToken) =>
         {
             if (!AuthCookie.HasAllowedOrigin(context))
@@ -26,11 +27,12 @@ public static class AuthEndpoints
                 return Error(StatusCodes.Status401Unauthorized, "INVALID_CREDENTIALS");
             if (result.Status == LoginStatus.Locked)
                 return Error(StatusCodes.Status423Locked, "ACCOUNT_LOCKED");
+            var response = await ToResponseAsync(result.Session!, permissions, cancellationToken);
             AuthCookie.Append(context, result.Token!, result.Session!, clock);
-            return Results.Ok(ToResponse(result.Session!));
+            return Results.Ok(response);
         });
 
-        group.MapGet("/session", async (AuthService service, HttpContext context,
+        group.MapGet("/session", async (AuthService service, IPermissionService permissions, HttpContext context,
             CancellationToken cancellationToken) =>
         {
             var result = await service.GetSessionAsync(AuthCookie.Read(context.Request), cancellationToken);
@@ -38,7 +40,7 @@ public static class AuthEndpoints
                 return Error(StatusCodes.Status423Locked, "ACCOUNT_LOCKED");
             if (result.Status != SessionStatus.Valid)
                 return Error(StatusCodes.Status401Unauthorized, "SESSION_INVALID");
-            return Results.Ok(ToResponse(result.Session!));
+            return Results.Ok(await ToResponseAsync(result.Session!, permissions, cancellationToken));
         });
 
         group.MapPost("/change-password", async (ChangePasswordRequest request, AuthService service,
@@ -77,11 +79,20 @@ public static class AuthEndpoints
         return endpoints;
     }
 
-    private static object ToResponse(AuthSessionView session) => new
+    private static async Task<object> ToResponseAsync(AuthSessionView session, IPermissionService permissions,
+        CancellationToken cancellationToken)
     {
-        kind = session.Kind == AuthSessionKind.Normal ? "normal" : "restricted",
-        displayName = session.DisplayName
-    };
+        var codes = session.Kind == AuthSessionKind.Normal
+            ? (await permissions.GetEffectivePermissionsAsync(session.AccountId, cancellationToken))
+                .OrderBy(code => code, StringComparer.Ordinal).ToArray()
+            : Array.Empty<string>();
+        return new
+        {
+            kind = session.Kind == AuthSessionKind.Normal ? "normal" : "restricted",
+            displayName = session.DisplayName,
+            permissions = codes
+        };
+    }
 
     private static IResult Error(int statusCode, string code) =>
         Results.Json(new { code, message = code }, statusCode: statusCode);
