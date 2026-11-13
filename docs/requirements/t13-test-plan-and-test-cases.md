@@ -1,507 +1,258 @@
-# Kế hoạch kiểm thử và Bộ kịch bản Test Case chuẩn (Task T13)
-
-- **Mã công việc:** T13 — Viết test case và chuẩn bị dữ liệu kiểm thử
-- **Thuộc US:** US — Quản lý người dùng và phân quyền (US-20)
-- **Sprint:** Sprint 2
-- **Người thực hiện chính:** TV5
-- **Người phối hợp / rà soát:** TV2 (Quy), TV1 (Cường)
-- **Căn cứ tài liệu:**
-  - `docs/requirements/QTKD_DATH.pdf` (Đề bài tổng thể hệ thống QTKD logistics)
-  - `docs/requirements/QTKD_DATH.xlsm` (Kế hoạch nhóm cho US)
-  - `docs/requirements/us-scope.md` (Phạm vi nghiệp vụ T01.1)
-  - `docs/requirements/use-cases.md` (Đặc tả Use Case T01.2)
-  - `docs/requirements/us-rules-acceptance.md` (Quy tắc nghiệp vụ và Tiêu chí nghiệm thu T01.3)
-  - `docs/requirements/role-permission-matrix.md` (Ma trận vai trò và phân quyền T02)
-  - `docs/requirements/t03-auth-account-traceability.md` & `t03-role-audit-traceability.md` (Hợp đồng API & truy vết T03.1/T03.3)
-
----
-
-# PHẦN 1: KẾ HOẠCH KIỂM THỬ (TEST PLAN)
-
-## 1.1. Mục tiêu kiểm thử
-1. Đảm bảo toàn bộ các quy tắc nghiệp vụ (`US-ACC-*`, `US-AUTH-*`, `US-PWD-*`, `US-ADMIN-*`, `US-ROLE-*`, `US-PERM-*`, `US-AUDIT-*`) được xác thực chính xác.
-2. Kiểm tra độ tin cậy và bảo mật của cơ chế xác thực (Authentication), phân quyền (Authorization - RBAC), phiên làm việc (Session/Token) và tính toàn vẹn của dữ liệu nhật ký (Audit Log).
-3. Đảm bảo đáp ứng đầy đủ tiêu chí nghiệm thu của Task T13: *Có test case đăng nhập thành công, sai thông tin, tài khoản khóa, truy cập khi chưa đăng nhập, dữ liệu sai, thiếu quyền và đổi quyền; mỗi ca có đầu vào và kết quả mong đợi*.
-
-## 1.2. Phạm vi kiểm thử
-- **Trong phạm vi (In-Scope):**
-  - Xác thực người dùng: Đăng nhập (username/email), đăng xuất, phiên hạn chế đổi mật khẩu lần đầu.
-  - Quản lý mật khẩu: Tự đổi mật khẩu, Admin reset mật khẩu, kiểm tra chính sách mật khẩu mạnh, thu hồi phiên làm việc cũ.
-  - Quản lý tài khoản: Xem danh sách, tìm kiếm, tạo tài khoản thường, khóa có lý do và mở khóa tài khoản (không có chức năng sửa thông tin tài khoản qua US).
-  - Quản lý vai trò & phân quyền: Xem danh mục vai trò, tạo/sửa vai trò, gán/gỡ vai trò, cấp/thu hồi quyền theo vai trò.
-  - Cơ chế kiểm soát quyền (RBAC): Quyền hợp nhất từ nhiều vai trò, hiệu lực tức thì ở request kế tiếp, từ chối khi chưa đăng nhập (`401`) hoặc thiếu quyền (`403`).
-  - Kiểm toán: Ghi vết đầy đủ mọi thay đổi tài khoản, vai trò, quyền mà không lưu vết mật khẩu dạng rõ, hash hay token bí mật.
-- **Ngoài phạm vi (Out-of-Scope):**
-  - Nghiệp vụ chuyên sâu của các phân hệ khác (Khách hàng, Hợp đồng, Bảng giá, BTT, Duyệt hồ sơ APR-01) ngoài việc xác thực và phân quyền truy cập.
-
-## 1.3. Phương pháp & Kỹ thuật kiểm thử
-- **Kiểm thử hộp đen (Black-box Testing):** Dựa trên đặc tả Use Case, User Story, hợp đồng API và tiêu chí nghiệm thu.
-- **Phân vùng tương đương (Equivalence Partitioning) & Phân tích giá trị biên (Boundary Value Analysis):** Áp dụng cho độ dài CCCD (12 số), Số điện thoại (10 số), định dạng Email, độ mạnh mật khẩu (>= 8 ký tự, gồm chữ hoa, chữ thường, chữ số).
-- **Kiểm thử bảo mật & Phân quyền (Security & Access Control Testing):** Kiểm thử ma trận quyền RBAC, kiểm tra token giả mạo, token hết hạn, token bị thu hồi sau khi đổi mật khẩu/khóa tài khoản, và chặn truy cập trái phép.
-
-## 1.4. Môi trường & Công cụ kiểm thử
-- **Hệ thống Backend:** .NET 10 Web API, PostgreSQL 17 database.
-- **Công cụ kiểm thử API:** Postman / REST Client / cURL.
-- **Công cụ kiểm thử tự động:** xUnit, WebApplicationFactory, FluentAssertions.
-- **Công cụ kiểm tra CSDL:** DBeaver / pgAdmin / psql CLI.
-
-## 1.5. Tiêu chí Đạt / Không đạt (Pass / Fail Criteria)
-- **Đạt (Pass):** Mã trạng thái HTTP trả về khớp với thiết kế (`200 OK`, `201 Created`, `400 Bad Request`, `401 Unauthorized`, `403 Forbidden`, `404 Not Found`, `409 Conflict`), nội dung dữ liệu trả về và dữ liệu cập nhật trong DB/Audit khớp 100% với kỳ vọng.
-- **Không đạt (Fail):** Phát sinh mã lỗi 500 Unhandled Exception, sai mã HTTP, dữ liệu cập nhật thiếu tính toàn vẹn, bảo mật bị lộ (lộ mật khẩu/hash trong API/Audit), hoặc vi phạm quy tắc phân quyền.
-
----
-
-# PHẦN 2: BỘ DỮ LIỆU KIỂM THỬ CHUẨN (STANDARD TEST DATA SETS)
-
-### Bảng 2.1: Danh sách tài khoản mẫu khởi tạo (Pre-seeded Test Accounts)
-
-Đây là fixture đề xuất cho môi trường kiểm thử; cần tạo/cô lập dữ liệu này trước khi chạy ca, không coi là dữ liệu đã có trong ứng dụng.
-
-| Tên đăng nhập | Email | Mật khẩu mẫu | Trạng thái | Yêu cầu đổi MK (`require_pwd_change`) | Vai trò gán | Mục đích kiểm thử |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `sysadmin` | `admin@translog.vn` | `Admin@123456` | `Active` | `false` | `ADMIN` | Quản trị viên hệ thống có sẵn từ DB seed, có toàn quyền US. |
-| `sales_lead` | `ha.nguyen@translog.vn` | `HaNguyen@123` | `Active` | `false` | `SALES` | Tài khoản kinh doanh hoạt động bình thường. |
-| `ops_staff` | `dung.tran@translog.vn` | `DungTran@123` | `Active` | `false` | `OPERATIONS` | Tài khoản khai thác hoạt động bình thường. |
-| `acct_user` | `lan.mai@translog.vn` | `LanMai@1234` | `Active` | `false` | `ACCOUNTING` | Tài khoản kế toán hoạt động bình thường. |
-| `legal_user` | `minh.pham@translog.vn` | `MinhPham@123` | `Active` | `false` | `LEGAL` | Tài khoản pháp chế hoạt động bình thường. |
-| `locked_user` | `khoa.test@translog.vn` | `KhoaTest@123` | `Locked` | `false` | `SALES` | Tài khoản bị khóa (lý do: *Tạm nghỉ việc*), kiểm tra từ chối đăng nhập & API. |
-| `newbie_user` | `tan.le@translog.vn` | `TempPass@123` | `Active` | `true` | `SALES` | Tài khoản mới tạo/vừa reset, bắt buộc phải đổi mật khẩu ở lần đăng nhập tiếp theo. |
-| `multi_role_user`| `nam.vu@translog.vn` | `NamVu@12345` | `Active` | `false` | `SALES`, `OPERATIONS` | Tài khoản được gán nhiều vai trò, kiểm tra hợp quyền. |
-| `no_role_user` | `khong.vai@translog.vn` | `KhongVai@123`| `Active` | `false` | *(Trống)* | Tài khoản nội bộ chưa gán vai trò, kiểm tra quyền nền `AUTH_CHANGE_PASSWORD`. |
-
----
-
-### Bảng 2.2: Dữ liệu kiểm tra hợp lệ và ranh giới (Validation & Boundary Test Data)
-
-| Trường thông tin | Dữ liệu hợp lệ mẫu | Dữ liệu không hợp lệ / Ranh giới mẫu | Quy tắc kiểm tra liên quan |
-| :--- | :--- | :--- | :--- |
-| **Username** | `hoang_nam`, `staff_01` (4–30 ký tự, chỉ chữ, số, gạch dưới) | `"abc"` (3 ký tự), chuỗi 31 ký tự, `hoang nam`, `hoang.nam`, `hoang@nam`, rỗng `""`, đã tồn tại trong DB | `US-ACC-01`, `US-ACC-03` |
-| **Email** | `staff@translog.vn`, `user.test@gmail.com` | `abc`, `test@`, `@translog.vn`, `test@translog`, đã tồn tại trong DB | `US-ACC-01`, `US-ACC-03` |
-| **CCCD** | `001098012345` (đúng 12 chữ số) | `001098` (< 12 số), `00109801234567` (> 12 số), `00109801234a` (chứa chữ), đã tồn tại | `US-ACC-01`, `US-ACC-03` |
-| **Số điện thoại** | `0912345678` (đúng 10 chữ số, bắt đầu bằng 0) | `091234567` (9 số), `091234567890` (12 số), `091234567a`, `1912345678` (không bắt đầu bằng 0), đã tồn tại | `US-ACC-01`, `US-ACC-03` |
-| **Mật khẩu** | `MatKhau@123`, `Pass_word99` (>= 8 ký tự, có chữ HOA, chữ thường, chữ số) | `1234567` (< 8 ký tự), `matkhau123` (thiếu HOA), `MATKHAU123` (thiếu thường), `MatKhauABC` (thiếu số) | `US-PWD-05` |
-| **Mã vai trò** | `WAREHOUSE_LEAD`, `LOGISTICS_DISPATCHER` (chữ in hoa, số, gạch dưới) | Chứa dấu cách (`WAREHOUSE LEAD`), chữ thường, rỗng, trùng lặp mã đã có | `US-ROLE-01` |
-
----
-
-# PHẦN 3: BỘ KỊCH BẢN TEST CASE CHI TIẾT (TEST CASES SPECIFICATION)
-
----
-
-## NHÓM 1: XÁC THỰC VÀ QUẢN LÝ PHIÊN (AUTHENTICATION & SESSION)
-
-| Trường thông tin | Nội dung chi tiết |
-| :--- | :--- |
-| **Test case ID** | **TC-AUTH-01** |
-| **Test case name** | Đăng nhập thành công bằng Tên đăng nhập (Username) hợp lệ |
-| **Description** | Kiểm tra người dùng đăng nhập hệ thống bằng username và mật khẩu chính xác khi tài khoản đang ở trạng thái `Active` và không yêu cầu đổi mật khẩu. |
-| **Related Use case** | `UC-01` Đăng nhập |
-| **Input Data** | - `username`: `"sales_lead"`<br>- `password`: `"HaNguyen@123"` |
-| **Expected Output** | 1. Hệ thống xác thực thành công, trả về HTTP `200 OK`.<br>2. Trả về access token/phiên làm việc hợp lệ kèm thông tin tài khoản hiện hành (`userId`, `username`, `fullName`, danh sách vai trò `["SALES"]`).<br>3. `requirePasswordChange = false`, chuyển hướng người dùng vào trang chủ/dashboard nghiệp vụ. |
-| **Test steps** | 1. Mở trang Đăng nhập hệ thống.<br>2. Nhập Tên đăng nhập: `"sales_lead"`.<br>3. Nhập Mật khẩu: `"HaNguyen@123"`.<br>4. Nhấn nút "Đăng nhập".<br>5. Kiểm tra phản hồi từ hệ thống và giao diện hiển thị. |
-
----
-
-| Trường thông tin | Nội dung chi tiết |
-| :--- | :--- |
-| **Test case ID** | **TC-AUTH-02** |
-| **Test case name** | Đăng nhập thành công bằng Địa chỉ Email hợp lệ |
-| **Description** | Kiểm tra người dùng có thể đăng nhập bằng email doanh nghiệp hoặc email cá nhân hợp lệ thay cho username (`US-AUTH-01`, `US-ACC-01`). |
-| **Related Use case** | `UC-01` Đăng nhập |
-| **Input Data** | Ca (a): `ha.nguyen@translog.vn` / `HaNguyen@123`; ca (b): fixture tài khoản đang Active có email `user.test@gmail.com` và mật khẩu hợp lệ. |
-| **Expected Output** | Cả hai ca trả `200 OK`, tạo phiên và định danh đúng tài khoản, tương đương đăng nhập bằng username của cùng tài khoản. Không giới hạn email vào domain doanh nghiệp. |
-| **Test steps** | Chuẩn bị riêng fixture Gmail; với từng tài khoản, đăng nhập bằng username rồi email, so sánh `userId` và trạng thái phiên. |
-
----
-
-| Trường thông tin | Nội dung chi tiết |
-| :--- | :--- |
-| **Test case ID** | **TC-AUTH-03** |
-| **Test case name** | Đăng nhập thất bại do sai mật khẩu hoặc định danh không tồn tại |
-| **Description** | Kiểm tra hệ thống từ chối đăng nhập khi sai thông tin và hiển thị thông báo lỗi chung, không để lộ thông tin tài khoản có tồn tại hay không (`US-AUTH-01`). |
-| **Related Use case** | `UC-01` Đăng nhập |
-| **Input Data** | - Ca 3a: `username`: `"sales_lead"`, `password`: `"SaiMatKhau@999"`<br>- Ca 3b: `username`: `"khong_ton_tai"`, `password`: `"Admin@123456"` |
-| **Expected Output** | 1. Hệ thống từ chối đăng nhập, trả về HTTP `401 Unauthorized`.<br>2. Không cấp bất kỳ token/phiên làm việc nào.<br>3. Hiển thị thông báo bảo mật chung: *"Tên đăng nhập/email hoặc mật khẩu không chính xác"*. |
-| **Test steps** | 1. Mở trang Đăng nhập.<br>2. Nhập thông tin đăng nhập sai theo Ca 3a (hoặc Ca 3b).<br>3. Nhấn "Đăng nhập".<br>4. Quan sát mã phản hồi HTTP và thông báo lỗi trên giao diện. |
-
----
-
-| Trường thông tin | Nội dung chi tiết |
-| :--- | :--- |
-| **Test case ID** | **TC-AUTH-04** |
-| **Test case name** | Đăng nhập thất bại do tài khoản đang bị khóa (`Locked`) |
-| **Description** | Kiểm tra hệ thống từ chối đăng nhập dù nhập đúng mật khẩu nếu tài khoản đang ở trạng thái `Locked` (`US-AUTH-01`, `AC-04`). |
-| **Related Use case** | `UC-01` Đăng nhập |
-| **Input Data** | - `username`: `"locked_user"`<br>- `password`: `"KhoaTest@123"` |
-| **Expected Output** | 1. Hệ thống từ chối đăng nhập, trả về HTTP `403 Forbidden` hoặc `401 Unauthorized` (theo mã lỗi `ACCOUNT_LOCKED`).<br>2. Không cấp token phiên làm việc.<br>3. Thông báo hiển thị: *"Tài khoản của bạn đã bị khóa. Vui lòng liên hệ Quản trị viên"*. |
-| **Test steps** | 1. Mở trang Đăng nhập.<br>2. Nhập Username của tài khoản đang bị khóa: `"locked_user"`.<br>3. Nhập mật khẩu đúng: `"KhoaTest@123"`.<br>4. Nhấn "Đăng nhập".<br>5. Xác nhận hệ thống chặn đăng nhập và thông báo lý do tài khoản bị khóa. |
-
----
-
-| Trường thông tin | Nội dung chi tiết |
-| :--- | :--- |
-| **Test case ID** | **TC-AUTH-05** |
-| **Test case name** | Đăng nhập tài khoản yêu cầu đổi mật khẩu lần đầu (`require_password_change = true`) |
-| **Description** | Kiểm tra tài khoản mới được cấp hoặc vừa được Admin reset mật khẩu chỉ được cấp phiên hạn chế, bắt buộc phải đổi mật khẩu trước khi vào hệ thống (`US-PWD-03`, `AC-19`). |
-| **Related Use case** | `UC-01` Đăng nhập |
-| **Input Data** | - `username`: `"newbie_user"`<br>- `password`: `"TempPass@123"` |
-| **Expected Output** | 1. Đăng nhập bằng mật khẩu tạm trả `requirePasswordChange = true`, chỉ cho gọi API đổi mật khẩu và đăng xuất; API nghiệp vụ bị chặn.<br>2. Sau khi đổi sang mật khẩu hợp lệ mới, phiên cũ bị thu hồi.<br>3. Đăng nhập lại bằng mật khẩu mới trả `requirePasswordChange = false`; tài khoản được dùng chức năng mà vai trò `SALES` cho phép. |
-| **Test steps** | 1. Đăng nhập `newbie_user` bằng `"TempPass@123"`, kiểm tra phiên hạn chế và API nghiệp vụ bị chặn.<br>2. Trong luồng bắt buộc, đổi sang `"TempPass@New2026"`; kiểm tra token cũ nhận `401`.<br>3. Đăng nhập lại bằng mật khẩu mới, kiểm tra cờ đã tắt và gọi một API có quyền của `SALES` với fixture hợp lệ.<br>4. Mật khẩu tạm cũ không còn đăng nhập được. |
-
----
-
-| Trường thông tin | Nội dung chi tiết |
-| :--- | :--- |
-| **Test case ID** | **TC-AUTH-06** |
-| **Test case name** | Tự đổi mật khẩu cá nhân thành công và thu hồi toàn bộ phiên làm việc cũ |
-| **Description** | Kiểm tra người dùng tự đổi mật khẩu thành công khi nhập đúng mật khẩu hiện tại và mật khẩu mới đạt chuẩn; kiểm tra hiệu lực thu hồi tất cả các phiên làm việc trước đó (`US-PWD-01`, `US-PWD-02`, `US-PWD-05`, `AC-09`). |
-| **Related Use case** | `UC-03` Tự đổi mật khẩu |
-| **Input Data** | - Phiên đăng nhập của tài khoản `sales_lead`<br>- `currentPassword`: `"HaNguyen@123"`<br>- `newPassword`: `"HaNguyen@New2026"`<br>- `confirmPassword`: `"HaNguyen@New2026"` |
-| **Expected Output** | 1. Hệ thống đổi mật khẩu thành công, trả về HTTP `200 OK`.<br>2. Mật khẩu mới được băm bảo mật trong DB, cờ `requirePasswordChange` chuyển về `false`.<br>3. Toàn bộ phiên đăng nhập cũ bị thu hồi ngay lập tức (các request cũ dùng token cũ đều nhận `401 Unauthorized`).<br>4. Hệ thống ghi 01 bản ghi Audit Log về sự kiện đổi mật khẩu (không chứa mật khẩu/hash).<br>5. Đăng nhập bằng mật khẩu cũ bị từ chối; mật khẩu mới `"HaNguyen@New2026"` dùng được. |
-| **Test steps** | 1. Đăng nhập `sales_lead` trên hai trình duyệt A/B.<br>2. Tại A, đổi sang mật khẩu mới theo Input Data.<br>3. Dùng phiên cũ ở A/B gọi API bảo vệ và kiểm tra `401`.<br>4. Thử đăng nhập bằng mật khẩu cũ, kiểm tra bị từ chối; đăng nhập bằng mật khẩu mới phải thành công.<br>5. Kiểm tra audit không chứa bí mật. |
-
----
-
-| Trường thông tin | Nội dung chi tiết |
-| :--- | :--- |
-| **Test case ID** | **TC-AUTH-07** |
-| **Test case name** | Đổi mật khẩu thất bại do mật khẩu mới không đạt chuẩn chính sách |
-| **Description** | Kiểm tra hệ thống từ chối đổi mật khẩu khi mật khẩu mới dưới 8 ký tự, hoặc thiếu chữ hoa, chữ thường, chữ số (`US-PWD-05`, `AC-09`). |
-| **Related Use case** | `UC-03` Tự đổi mật khẩu |
-| **Input Data** | Phiên hợp lệ của `sales_lead`, `currentPassword = "HaNguyen@123"`; chạy riêng từng `newPassword` và `confirmPassword` giống nhau: (a) `"Aa12345"` (7 ký tự); (b) `"hanguyen123"` (thiếu hoa); (c) `"HANGUYEN123"` (thiếu thường); (d) `"HaNguyenABC"` (thiếu số). |
-| **Expected Output** | Mỗi ca trả lỗi validation `400 Bad Request` chỉ rõ điều kiện vi phạm; mật khẩu hiện hành, `require_password_change`, trạng thái tài khoản và mọi phiên hợp lệ giữ nguyên; không có audit đổi mật khẩu thành công. |
-| **Test steps** | 1. Với từng ca (a)–(d), dựng lại fixture ban đầu và tạo phiên hợp lệ.<br>2. Gửi yêu cầu đổi mật khẩu với giá trị tương ứng.<br>3. Kiểm tra lỗi và so sánh DB/phiên/audit trước–sau; đăng nhập bằng mật khẩu cũ vẫn thành công. |
-
----
-
-| Trường thông tin | Nội dung chi tiết |
-| :--- | :--- |
-| **Test case ID** | **TC-AUTH-08** |
-| **Test case name** | Đăng xuất người dùng (`UC-02`) và vô hiệu hóa phiên làm việc |
-| **Description** | Kiểm tra sau khi người dùng chủ động đăng xuất, token/phiên làm việc đó không thể tái sử dụng để gọi API bảo vệ (`US-AUTH-02`, `AC-05`). |
-| **Related Use case** | `UC-02` Đăng xuất |
-| **Input Data** | - Access token của tài khoản đang đăng nhập hợp lệ. |
-| **Expected Output** | 1. Hệ thống xác nhận đăng xuất thành công, trả về HTTP `200 OK`.<br>2. Token hiện tại bị vô hiệu hóa trong hệ thống/blacklist cache.<br>3. Dùng lại token vừa đăng xuất gửi request đến bất kỳ API nào đều bị từ chối với HTTP `401 Unauthorized`. |
-| **Test steps** | 1. Đăng nhập vào hệ thống và lấy Access Token.<br>2. Gửi request `POST /api/auth/logout`.<br>3. Nhận phản hồi đăng xuất thành công.<br>4. Gửi tiếp request `GET /api/users/me` kèm token vừa đăng xuất.<br>5. Kiểm tra hệ thống trả về HTTP `401 Unauthorized`. |
-
----
-
-## NHÓM 2: QUẢN LÝ TÀI KHOẢN NGƯỜI DÙNG (ACCOUNT MANAGEMENT)
-
-| Trường thông tin | Nội dung chi tiết |
-| :--- | :--- |
-| **Test case ID** | **TC-ACC-01** |
-| **Test case name** | Admin xem danh sách và tìm kiếm người dùng (`UC-04`) |
-| **Description** | Kiểm tra tài khoản có quyền `USER_VIEW` (Admin) có thể tra cứu, phân trang, lọc người dùng; bảo đảm trường CCCD được che một phần và không lộ mật khẩu/hash (`US-ACC-02`). |
-| **Related Use case** | `UC-04` Xem danh sách và tìm kiếm người dùng |
-| **Input Data** | - Phiên đăng nhập của tài khoản `sysadmin` (có quyền `USER_VIEW`).<br>- Tham số tìm kiếm: `keyword = "Nguyen"`, `status = "Active"`, `pageIndex = 1`, `pageSize = 10`. |
-| **Expected Output** | 1. Hệ thống trả về danh sách phân trang với mã HTTP `200 OK`.<br>2. Danh sách kết quả chứa các trường: `userId`, `username`, `fullName`, `email`, `phoneNumber`, `status`, `maskedCccd` (ví dụ: `"001098******"`), danh sách vai trò.<br>3. Tuyệt đối không xuất hiện các trường nhạy cảm: `password`, `passwordHash`, `tempPassword`. |
-| **Test steps** | 1. Đăng nhập bằng tài khoản Admin `sysadmin`.<br>2. Truy cập phân hệ "Quản lý người dùng".<br>3. Nhập từ khóa tìm kiếm: `"Nguyen"`, chọn lọc trạng thái `"Active"`.<br>4. Nhấn "Tìm kiếm".<br>5. Kiểm tra kết quả trả về, định dạng che số CCCD và kiểm tra payload không chứa trường mật khẩu. |
-
----
-
-| Trường thông tin | Nội dung chi tiết |
-| :--- | :--- |
-| **Test case ID** | **TC-ACC-02** |
-| **Test case name** | Tạo tài khoản thường mới thành công với đầy đủ dữ liệu chuẩn (`UC-05`) |
-| **Description** | Kiểm tra Admin tạo tài khoản nhân viên mới với đầy đủ thông tin định danh hợp lệ, tài khoản sinh ra ở trạng thái `Active`, cờ `requirePasswordChange = true` và được ghi audit log (`US-ACC-01`, `US-ACC-02`, `US-PWD-03`, `US-AUDIT-01`, `AC-08`, `AC-16`, `AC-19`). |
-| **Related Use case** | `UC-05` Tạo tài khoản |
-| **Input Data** | - `username`: `"duc_tran"`<br>- `fullName`: `"Trần Anh Đức"`<br>- `email`: `"duc.tran@translog.vn"`<br>- `phoneNumber`: `"0987654321"` (đủ 10 số)<br>- `cccd`: `"025095001234"` (đủ 12 số)<br>- `tempPassword`: `"KhoiTao@2026"`<br>- `roles`: `["OPERATIONS"]` |
-| **Expected Output** | 1. Hệ thống tạo tài khoản thành công, trả về HTTP `201 Created`.<br>2. Bản ghi trong DB: `status = "Active"`, `require_password_change = true`, mật khẩu tạm được băm.<br>3. Vai trò `OPERATIONS` được gán chính xác.<br>4. Ghi nhận 01 bản ghi Audit Log: hành động `USER_CREATE`, ghi nhận người tạo (`sysadmin`), đối tượng (`duc_tran`), không lưu mật khẩu rõ trong audit.<br>5. Tài khoản mới có thể đăng nhập bằng mật khẩu tạm và được chuyển vào luồng đổi mật khẩu bắt buộc. |
-| **Test steps** | 1. Đăng nhập bằng `sysadmin`.<br>2. Vào màn hình Quản lý người dùng -> Chọn "Thêm người dùng".<br>3. Điền đầy đủ thông tin theo Input Data.<br>4. Nhấn nút "Tạo tài khoản".<br>5. Xác nhận hệ thống thông báo tạo thành công.<br>6. Kiểm tra DB và Audit Log.<br>7. Đăng nhập thử bằng tài khoản `"duc_tran"` / `"KhoiTao@2026"` để kiểm chứng luồng đổi mật khẩu lần đầu. |
-
----
-
-| Trường thông tin | Nội dung chi tiết |
-| :--- | :--- |
-| **Test case ID** | **TC-ACC-03** |
-| **Test case name** | Tạo tài khoản thất bại do vi phạm tính duy nhất (Username, Email, CCCD, SĐT) |
-| **Description** | Kiểm tra hệ thống từ chối tạo tài khoản khi một trong các trường định danh duy nhất bị trùng lặp với tài khoản đã có trong hệ thống (`US-ACC-03`, `AC-07`). |
-| **Related Use case** | `UC-05` Tạo tài khoản |
-| **Input Data** | Fixture đã có `sales_lead` và một tài khoản tương đương `TC-ACC-02` (`cccd = "025095001234"`, `phoneNumber = "0987654321"`). Tạo tài khoản mới với: <br>- Ca 3a: trùng `username = "sales_lead"`<br>- Ca 3b: trùng `email = "ha.nguyen@translog.vn"`<br>- Ca 3c: trùng `cccd = "025095001234"`<br>- Ca 3d: trùng `phoneNumber = "0987654321"`. |
-| **Expected Output** | 1. Hệ thống từ chối tạo tài khoản, trả về HTTP `409 Conflict` (hoặc `400 Bad Request`).<br>2. Không có bản ghi tài khoản mới nào được lưu vào DB.<br>3. Báo lỗi chỉ rõ trường bị trùng lặp (ví dụ: *"Email đã được sử dụng bởi một tài khoản khác"*). |
-| **Test steps** | 1. Với từng Ca 3a–3d, bắt đầu từ payload hợp lệ riêng và chỉ thay trường đang kiểm tra.<br>2. Gửi yêu cầu tạo tài khoản.<br>3. Kiểm tra mã lỗi, tên trường bị trùng và xác nhận không có tài khoản mới trong DB. |
-
----
-
-| Trường thông tin | Nội dung chi tiết |
-| :--- | :--- |
-| **Test case ID** | **TC-ACC-09** |
-| **Test case name** | Từ chối tạo tài khoản thiếu trường bắt buộc hoặc sai định dạng (`AC-07`) |
-| **Related Use case** | `UC-05` Tạo tài khoản |
-| **Input Data** | Bắt đầu từ payload hợp lệ của `TC-ACC-02`, dùng định danh mới cho mỗi ca và chỉ đổi một trường: (a) bỏ lần lượt `username`, `fullName`, `email`, `phoneNumber`, `cccd`, `tempPassword`; (b) `email = "abc"`, `"test@"`, `"@translog.vn"`; (c) `cccd = "001098"`, `"00109801234567"`, `"00109801234a"`; (d) `phoneNumber = "091234567"`, `"091234567890"`, `"091234567a"`, `"1912345678"`; (e) `username = "abc"`, chuỗi 31 ký tự, `"hoang nam"`, `"hoang.nam"` hoặc `"hoang@nam"`. Kiểm tra đối chứng `email = "user.test@domain.vn"` hợp lệ. |
-| **Expected Output** | Mỗi ca (a)–(e) trả lỗi validation `400 Bad Request`, chỉ rõ trường cần sửa; không tạo tài khoản, không gán vai trò, không bật cờ đổi mật khẩu, không tạo audit thành công hoặc phiên. Ca đối chứng chấp nhận domain email hợp lệ ngoài Gmail nếu các trường khác đúng. |
-| **Test steps** | Gửi riêng từng payload qua API và form; đối chiếu mã lỗi, trường báo lỗi, số bản ghi tài khoản/vai trò/audit trước và sau mỗi lần. |
-
----
-
-| Trường thông tin | Nội dung chi tiết |
-| :--- | :--- |
-| **Test case ID** | **TC-ACC-10** |
-| **Test case name** | Từ chối tạo tài khoản với mật khẩu khởi tạo yếu (`AC-07`, `AC-21`) |
-| **Related Use case** | `UC-05` Tạo tài khoản |
-| **Input Data** | Từ payload hợp lệ của `TC-ACC-02`, dùng định danh mới mỗi ca; thay `tempPassword` lần lượt bằng `"Aa12345"` (7 ký tự), `"matkhau123"` (thiếu hoa), `"MATKHAU123"` (thiếu thường), `"MatKhauABC"` (thiếu số). |
-| **Expected Output** | Mỗi ca trả lỗi validation `400 Bad Request` chỉ rõ điều kiện vi phạm; không tạo tài khoản, không gán vai trò, không bật cờ đổi mật khẩu, không tạo phiên hoặc audit thành công. |
-| **Test steps** | Gửi từng ca qua API và form; đối chiếu số bản ghi tài khoản/vai trò/audit trước–sau mỗi lần. |
-
----
-
-| Trường thông tin | Nội dung chi tiết |
-| :--- | :--- |
-| **Test case ID** | **TC-ACC-04** |
-| **Test case name** | Ngăn chặn tạo tài khoản Admin hoặc gán vai trò `ADMIN` qua phân hệ US |
-| **Description** | Kiểm tra Admin ban đầu từ seed và ranh giới không cho tạo/quản lý Admin khác hoặc gán/gỡ vai trò `ADMIN` qua US (`US-ADMIN-01`, `AC-18`). |
-| **Related Use case** | `UC-05` Tạo tài khoản |
-| **Input Data** | Admin ban đầu từ DB seed; lần lượt thử tạo tài khoản thường với `roles = ["ADMIN"]`, gán/gỡ `ADMIN` qua `ROLE_ASSIGN`, khóa và reset mật khẩu tài khoản Admin ban đầu qua US. |
-| **Expected Output** | Admin seed có mật khẩu băm, đăng nhập và tự đổi mật khẩu được. UI không cho quản lý Admin khác; yêu cầu API tạo/gán/gỡ/khóa/reset Admin qua US bị từ chối, không đổi DB/phiên/audit thành công. |
-| **Test steps** | 1. Kiểm tra Admin seed và đăng nhập.<br>2. Gửi riêng từng thao tác trái quy tắc bằng phiên Admin, đối chiếu lỗi và DB/audit không đổi.<br>3. Kiểm tra Admin ban đầu vẫn tự đổi mật khẩu qua UC-03. |
-
----
-
-| Trường thông tin | Nội dung chi tiết |
-| :--- | :--- |
-| **Test case ID** | **TC-ACC-05** |
-| **Test case name** | Khóa tài khoản thường (`UC-07`) kèm lý do và thu hồi phiên làm việc tức thì |
-| **Description** | Kiểm tra Admin khóa tài khoản nhân viên đang hoạt động, yêu cầu bắt buộc nhập lý do, hệ thống chuyển trạng thái sang `Locked` và thu hồi tức thì toàn bộ phiên làm việc đang chạy (`US-ACC-02`, `US-PERM-01`, `US-AUDIT-01`, `AC-11`). |
-| **Related Use case** | `UC-07` Khóa và mở khóa tài khoản |
-| **Input Data** | Tài khoản `ops_staff` đang `Active` và có phiên; lần (a) Admin gửi khóa với `reason` rỗng, lần (b) gửi `reason = "Nghi vấn vi phạm chính sách bảo mật thông tin vận tải"`. |
-| **Expected Output** | (a) Yêu cầu không có lý do bị từ chối `400`, trạng thái/phiên/audit thành công không đổi. (b) Khóa thành công `200`, trạng thái thành `Locked`, mọi phiên cũ bị thu hồi ngay; request kế tiếp bị từ chối. Audit lưu lý do, người thao tác và thời điểm. |
-| **Test steps** | 1. Ghi trạng thái và token của `ops_staff`.<br>2. Thử khóa không có lý do; kiểm tra lỗi và DB/phiên không đổi.<br>3. Khóa lại với lý do hợp lệ; dùng token đã ghi gọi API bảo vệ ngay để xác nhận bị chặn.<br>4. Kiểm tra audit và giữ token cũ cho `TC-ACC-06`. |
-
----
-
-| Trường thông tin | Nội dung chi tiết |
-| :--- | :--- |
-| **Test case ID** | **TC-ACC-06** |
-| **Test case name** | Mở khóa tài khoản thường đang `Locked` (`UC-07`) |
-| **Description** | Kiểm tra Admin mở khóa tài khoản đang bị khóa; tài khoản chuyển về `Active` và cho phép đăng nhập mới, nhưng không phục hồi lại các phiên làm việc cũ đã bị hủy (`US-ACC-02`, `US-PERM-01`, `AC-11`). |
-| **Related Use case** | `UC-07` Khóa và mở khóa tài khoản |
-| **Input Data** | Tài khoản `ops_staff` đã khóa ở `TC-ACC-05` và token cũ đã bị thu hồi; Admin thực hiện mở khóa. Có thể dựng fixture tương đương để chạy độc lập. |
-| **Expected Output** | Mở khóa trả `200`, trạng thái thành `Active`, có audit. Token từ trước lúc khóa vẫn bị từ chối `401` sau mở khóa; đăng nhập mới bằng thông tin hợp lệ thành công. |
-| **Test steps** | 1. Admin mở khóa `ops_staff` và kiểm tra DB/audit.<br>2. Dùng lại token đã giữ từ trước khi khóa gọi API bảo vệ, kiểm tra `401`.<br>3. Đăng nhập mới bằng `"ops_staff"` / `"DungTran@123"`, kiểm tra thành công và có phiên mới. |
-
----
-
-| Trường thông tin | Nội dung chi tiết |
-| :--- | :--- |
-| **Test case ID** | **TC-ACC-07** |
-| **Test case name** | Admin đặt lại mật khẩu (Reset Password) cho tài khoản thường (`UC-08`) |
-| **Description** | Kiểm tra Admin cấp mật khẩu tạm mới cho người dùng; hệ thống băm mật khẩu, bật cờ bắt buộc đổi mật khẩu, thu hồi toàn bộ phiên cũ và ghi nhật ký (`US-PWD-01`, `US-PWD-03`, `US-PWD-04`, `AC-10`). |
-| **Related Use case** | `UC-08` Đặt lại mật khẩu |
-| **Input Data** | - Tài khoản đích: `"sales_lead"` (đang `Active`).<br>- `tempPassword`: `"ResetMatKhau@2026"`. |
-| **Expected Output** | 1. Hệ thống đặt lại mật khẩu thành công, trả về HTTP `200 OK`.<br>2. Mật khẩu tạm được băm và lưu vào DB; cờ `require_password_change` bật thành `true`.<br>3. Mọi phiên làm việc cũ của `"sales_lead"` bị thu hồi; mật khẩu cũ không còn xác thực được.<br>4. Ghi Audit Log hành động `USER_RESET_PASSWORD` (không ghi mật khẩu tạm/hash/token).<br>5. Người dùng đăng nhập bằng mật khẩu tạm chỉ vào luồng đổi mật khẩu.<br>6. Không phát sinh email khôi phục tự động; Admin tự bàn giao mật khẩu tạm theo kênh đã chốt. |
-| **Test steps** | 1. Ghi nhận phiên cũ, trạng thái DB, audit và outbox/email giả lập của `sales_lead`.<br>2. Admin reset với `"ResetMatKhau@2026"`.<br>3. Xác nhận phiên cũ nhận `401`, đăng nhập bằng `"HaNguyen@123"` bị từ chối, bằng mật khẩu tạm được phiên hạn chế.<br>4. Kiểm tra audit không lộ bí mật và outbox không có email khôi phục tự động. |
-
----
-
-| Trường thông tin | Nội dung chi tiết |
-| :--- | :--- |
-| **Test case ID** | **TC-ACC-08** |
-| **Test case name** | Admin reset mật khẩu cho tài khoản đang `Locked` (Đồng thời mở khóa sang `Active`) |
-| **Description** | Kiểm tra nghiệp vụ đặc biệt đã chốt: Khi Admin reset mật khẩu cho một tài khoản đang `Locked`, hệ thống đồng thời mở khóa tài khoản sang `Active`, thu hồi phiên cũ và bật cờ đổi mật khẩu (`US-PWD-03`, quyết định ngày 30/10/2026, `AC-10`). |
-| **Related Use case** | `UC-08` Đặt lại mật khẩu |
-| **Input Data** | - Tài khoản đích: `"locked_user"` (trạng thái hiện tại: `Locked`).<br>- `tempPassword`: `"MoKhoaVaReset@2026"`. |
-| **Expected Output** | 1. Hệ thống hiển thị cảnh báo: *"Đặt lại mật khẩu sẽ đồng thời mở khóa tài khoản này. Bạn có muốn tiếp tục?"*.<br>2. Khi xác nhận: Trả về HTTP `200 OK`.<br>3. Trạng thái tài khoản chuyển từ `Locked` sang `Active`.<br>4. `require_password_change = true`, toàn bộ phiên cũ bị hủy.<br>5. Ghi Audit Log ghi nhận sự kiện reset mật khẩu và chuyển trạng thái mở khóa. |
-| **Test steps** | 1. Admin vào chi tiết tài khoản `"locked_user"` (đang `Locked`).<br>2. Nhấn "Đặt lại mật khẩu".<br>3. Quan sát cảnh báo về việc đồng thời mở khóa tài khoản.<br>4. Nhập mật khẩu tạm và nhấn Xác nhận.<br>5. Kiểm tra trạng thái tài khoản chuyển thành `Active`.<br>6. Đăng nhập thử với mật khẩu tạm -> Đăng nhập thành công và yêu cầu đổi mật khẩu. |
-
----
-
-| Trường thông tin | Nội dung chi tiết |
-| :--- | :--- |
-| **Test case ID** | **TC-ACC-11** |
-| **Test case name** | Từ chối reset với mật khẩu tạm yếu (`AC-21`) |
-| **Related Use case** | `UC-08` Đặt lại mật khẩu |
-| **Input Data** | Tài khoản `locked_user` và phiên/trạng thái trước reset; Admin thử riêng từng `tempPassword`: `"Aa12345"`, `"matkhau123"`, `"MATKHAU123"`, `"MatKhauABC"`. |
-| **Expected Output** | Mỗi ca trả `400 Bad Request`; mật khẩu cũ, cờ `require_password_change`, trạng thái `Locked`, phiên và audit giữ nguyên; không có email khôi phục tự động. |
-| **Test steps** | Với mỗi ca, dựng lại fixture `Locked`, gửi reset và so sánh DB/phiên/audit/outbox trước–sau; mật khẩu cũ vẫn giữ hiệu lực xác thực sau khi mở khóa bằng một fixture riêng. |
-
----
-
-| Trường thông tin | Nội dung chi tiết |
-| :--- | :--- |
-| **Test case ID** | **TC-ACC-12** |
-| **Test case name** | Reset lỗi phải hoàn tác toàn bộ thay đổi (`AC-10`) |
-| **Related Use case** | `UC-08` Đặt lại mật khẩu |
-| **Input Data** | Tài khoản `locked_user`, mật khẩu tạm hợp lệ `"MoKhoaVaReset@2026"`; trong môi trường kiểm thử, gây lỗi có kiểm soát ở bước lưu reset trước khi giao dịch hoàn tất. |
-| **Expected Output** | Yêu cầu báo lỗi; hash mật khẩu, `require_password_change`, trạng thái `Locked`, phiên hợp lệ và audit đều giống trước yêu cầu; không gửi email tự động. Không có trạng thái reset/mở khóa từng phần. |
-| **Test steps** | Chụp DB/phiên/audit/outbox trước; bật điểm gây lỗi của test harness; gửi reset; so sánh toàn bộ trạng thái sau lỗi, rồi tắt điểm gây lỗi và dọn fixture. |
-
----
-
-| Trường thông tin | Nội dung chi tiết |
-| :--- | :--- |
-| **Test case ID** | **TC-ACC-13** |
-| **Test case name** | US không cho sửa thông tin tài khoản (`AC-22`) |
-| **Related Use case** | `UC-04` Xem tài khoản; ranh giới `US-ACC-02` |
-| **Input Data** | Admin mở chi tiết tài khoản thường `sales_lead`; thử thay `fullName`, `email`, `phoneNumber` bằng yêu cầu `PUT/PATCH` tới resource người dùng theo hợp đồng API khi đã chốt. |
-| **Expected Output** | UI không có thao tác sửa thông tin tài khoản; API của US không xử lý cập nhật (`404` hoặc `405` theo hợp đồng), dữ liệu định danh và audit giữ nguyên. Các thao tác khóa/mở/reset vẫn là luồng riêng. |
-| **Test steps** | 1. Ghi lại thông tin tài khoản trong DB.<br>2. Kiểm tra UI không có lệnh sửa.<br>3. Gửi trực tiếp yêu cầu cập nhật bằng Admin theo đường dẫn API thực tế khi chốt T03.3.<br>4. Xác nhận bị từ chối và DB/audit không đổi. |
-
----
-
-## NHÓM 3: QUẢN LÝ VAI TRÒ VÀ CẤU HÌNH PHÂN QUYỀN (ROLES & PERMISSIONS)
-
-| Trường thông tin | Nội dung chi tiết |
-| :--- | :--- |
-| **Test case ID** | **TC-ROLE-01** |
-| **Test case name** | Xem danh mục vai trò hệ thống và danh sách quyền chi tiết (`UC-09`) |
-| **Description** | Kiểm tra hiển thị đầy đủ 6 vai trò nền tảng (`ADMIN`, `SALES`, `OPERATIONS`, `ACCOUNTING`, `LEGAL`, `BOD`) và các vai trò tùy biến kèm theo danh sách quyền trực thuộc (`US-ROLE-01`, `AC-12`). |
-| **Related Use case** | `UC-09` Xem danh mục vai trò |
-| **Input Data** | Phiên đăng nhập Admin có quyền `ROLE_VIEW`. |
-| **Expected Output** | 1. Hệ thống trả về HTTP `200 OK`.<br>2. Danh sách vai trò hiển thị đủ 6 vai trò gốc và mô tả.<br>3. Khi chọn một vai trò cụ thể, danh sách các quyền chức năng gắn với vai trò đó được liệt kê chính xác theo ma trận T02. |
-| **Test steps** | 1. Đăng nhập bằng `sysadmin`.<br>2. Vào phân hệ "Quản lý vai trò & Phân quyền".<br>3. Kiểm tra danh sách hiển thị các vai trò.<br>4. Chọn vai trò "Kinh doanh" (SALES) -> Kiểm tra các quyền hiển thị: `CUSTOMER_VIEW`, `CUSTOMER_MANAGE`, `CONTRACT_VIEW`, `CONTRACT_CREATE`,... |
-
----
-
-| Trường thông tin | Nội dung chi tiết |
-| :--- | :--- |
-| **Test case ID** | **TC-ROLE-02** |
-| **Test case name** | Tạo vai trò tùy biến mới thành công (`UC-13`) |
-| **Description** | Kiểm tra Admin tạo thêm một vai trò mới với mã duy nhất, tên và mô tả hợp lệ (`US-ROLE-01`, `US-AUDIT-01`, `AC-12`, `AC-16`). |
-| **Related Use case** | `UC-13` Tạo vai trò mới |
-| **Input Data** | - `roleCode`: `"CUSTOMS_BROKER"`<br>- `roleName`: `"Nhân viên Khai báo Hải quan"`<br>- `description`: `"Phụ trách mở tờ khai và thông quan hàng hóa logistics"` |
-| **Expected Output** | 1. Hệ thống tạo vai trò thành công, trả về HTTP `201 Created`.<br>2. Vai trò mới xuất hiện trong danh mục vai trò hệ thống (ban đầu chưa có quyền).<br>3. Ghi 01 bản ghi Audit Log về sự kiện tạo vai trò mới. |
-| **Test steps** | 1. Vào màn hình Quản lý vai trò -> Chọn "Tạo vai trò mới".<br>2. Nhập `roleCode`, `roleName`, `description` theo Input Data.<br>3. Nhấn "Lưu vai trò".<br>4. Kiểm tra vai trò mới xuất hiện trong danh sách và kiểm tra Audit Log. |
-
----
-
-| Trường thông tin | Nội dung chi tiết |
-| :--- | :--- |
-| **Test case ID** | **TC-ROLE-03** |
-| **Test case name** | Cập nhật thông tin vai trò (`UC-14`) và kiểm tra tính bất biến của Mã vai trò |
-| **Description** | Kiểm tra cho phép chỉnh sửa Tên vai trò và Mô tả; không cho phép sửa Mã định danh vai trò (`roleCode`) (`US-ROLE-01`, `AC-12`). |
-| **Related Use case** | `UC-14` Cập nhật thông tin vai trò |
-| **Input Data** | - Sửa vai trò `"CUSTOMS_BROKER"`.<br>- `roleName`: `"Chuyên viên Khai báo Hải quan & C/O"` (đã sửa).<br>- `description`: `"Mô tả cập nhật 2026"`.<br>- Cố tình gửi thay đổi `roleCode`: `"NEW_BROKER"`. |
-| **Expected Output** | 1. Hệ thống lưu thành công Tên và Mô tả mới, trả về HTTP `200 OK`.<br>2. Trường `roleCode` vẫn giữ nguyên là `"CUSTOMS_BROKER"`, không bị thay đổi.<br>3. Ghi Audit Log lưu giá trị Before/After của `roleName` và `description`. |
-| **Test steps** | 1. Chọn vai trò `"CUSTOMS_BROKER"` -> Nhấn "Chỉnh sửa".<br>2. Thay đổi Tên vai trò và Mô tả.<br>3. Nhấn "Lưu thay đổi".<br>4. Xác nhận dữ liệu hiển thị cập nhật và mã vai trò không đổi. |
-
----
-
-| Trường thông tin | Nội dung chi tiết |
-| :--- | :--- |
-| **Test case ID** | **TC-ROLE-04** |
-| **Test case name** | Gán và gỡ vai trò cho người dùng thường (`UC-11`) |
-| **Description** | Kiểm tra gán thêm vai trò hoặc gỡ vai trò đối với tài khoản nhân viên; kiểm tra hệ thống cập nhật tức thì quyền hạn ở request tiếp theo (`US-ROLE-01`, `US-ROLE-02`, `US-PERM-01`, `AC-13`). |
-| **Related Use case** | `UC-11` Gán và gỡ vai trò cho người dùng |
-| **Input Data** | Fixture độc lập: `no_role_user` đang đăng nhập; Admin tạo vai trò thử `QA_ROLE_VIEW` và cấp cho vai trò này đúng quyền `ROLE_VIEW`. Gán lần lượt `SALES` và `QA_ROLE_VIEW` cho tài khoản, sau đó gỡ riêng `QA_ROLE_VIEW`. |
-| **Expected Output** | Trước khi gán, `GET /api/roles` bị `403`. Sau khi gán hai vai trò, danh sách vai trò là `[SALES, QA_ROLE_VIEW]`; quyền hiệu lực là hợp hai tập quyền và request kế tiếp `GET /api/roles` được phép. Ngay sau khi gỡ `QA_ROLE_VIEW`, tài khoản vẫn có `SALES` nhưng request kế tiếp tới cùng endpoint bị `403`, không cần đăng nhập lại. Audit ghi cả lần gán và gỡ với giá trị trước/sau. |
-| **Test steps** | 1. Chuẩn bị vai trò `QA_ROLE_VIEW` trong fixture và giữ nguyên phiên của `no_role_user`.<br>2. Gọi `GET /api/roles` trước khi gán để thấy `403`.<br>3. Admin gán `SALES` và `QA_ROLE_VIEW`; dùng cùng phiên gọi lại để thấy thành công.<br>4. Admin gỡ `QA_ROLE_VIEW`; gọi lại bằng cùng phiên để thấy `403`, kiểm tra `SALES` còn gán và audit đủ hai thay đổi.<br>5. Dọn vai trò/fixture sau test. |
-
----
-
-| Trường thông tin | Nội dung chi tiết |
-| :--- | :--- |
-| **Test case ID** | **TC-ROLE-05** |
-| **Test case name** | Cấu hình cấp / thu hồi quyền chức năng cho một vai trò (`UC-10`) |
-| **Description** | Kiểm tra Admin thêm hoặc bớt danh mục quyền chức năng của một vai trò; kiểm tra hiệu lực áp dụng tức thì cho tất cả người dùng đang nắm giữ vai trò đó (`US-PERM-01`, `AC-14`). |
-| **Related Use case** | `UC-10` Cấu hình quyền cho vai trò |
-| **Input Data** | Fixture độc lập: vai trò thử `QA_ROLE_VIEW` ban đầu không có quyền `ROLE_VIEW`; `no_role_user` chỉ giữ vai trò này và đang đăng nhập. Admin cấp `ROLE_VIEW` cho vai trò, sau đó thu hồi chính `ROLE_VIEW`. |
-| **Expected Output** | Cùng phiên `no_role_user`: `GET /api/roles` trả `403` trước khi cấp, được phép ở request ngay sau khi cấp, rồi trả `403` ở request ngay sau khi thu hồi. Không cần đăng nhập lại. Audit có bản ghi cấp và thu hồi với `addedPermissions`/`removedPermissions` đúng giá trị; quyền cuối cùng trở về fixture ban đầu. |
-| **Test steps** | 1. Dùng phiên hiện có gọi `GET /api/roles` và ghi `403`.<br>2. Admin cấp `ROLE_VIEW` cho `QA_ROLE_VIEW`, xác nhận lưu; gọi lại bằng cùng phiên và kiểm tra được phép.<br>3. Admin thu hồi `ROLE_VIEW` khỏi cùng vai trò; gọi lần nữa bằng cùng phiên và kiểm tra `403`.<br>4. So sánh DB/audit trước–sau từng bước, dọn fixture. |
-
----
-
-| Trường thông tin | Nội dung chi tiết |
-| :--- | :--- |
-| **Test case ID** | **TC-ROLE-06** |
-| **Test case name** | Ngăn chặn thu hồi quyền quản trị tối cao của Admin ban đầu (`UC-10`) |
-| **Description** | Kiểm tra hệ thống từ chối các thao tác cấu hình quyền làm mất khả năng quản trị tài khoản và phân quyền của Admin ban đầu (`US-ADMIN-01`, `AC-14`, `AC-18`). |
-| **Related Use case** | `UC-10` Cấu hình quyền cho vai trò |
-| **Input Data** | Chọn vai trò `"ADMIN"` -> Cố tình thu hồi các quyền cốt lõi: `USER_VIEW`, `USER_CREATE`, `PERM_ASSIGN`, `ROLE_ASSIGN`. |
-| **Expected Output** | 1. Hệ thống từ chối xử lý, trả về HTTP `400 Bad Request`.<br>2. Giữ nguyên tập quyền hiện tại của vai trò `ADMIN`, không lưu thay đổi vào DB.<br>3. Thông báo lỗi: *"Không được phép thu hồi các quyền quản trị cốt lõi của vai trò Quản trị viên"*. |
-| **Test steps** | 1. Chọn vai trò "ADMIN" -> Mở màn hình cấu hình quyền.<br>2. Bỏ chọn quyền `PERM_ASSIGN` và `USER_CREATE`.<br>3. Nhấn "Lưu cấu hình".<br>4. Quan sát hệ thống báo lỗi bảo vệ quyền Admin và không cho phép thực hiện. |
-
----
-
-## NHÓM 4: KIỂM SOÁT PHÂN QUYỀN THỰC THI (AUTHORIZATION & RBAC ENFORCEMENT)
-
-| Trường thông tin | Nội dung chi tiết |
-| :--- | :--- |
-| **Test case ID** | **TC-SEC-01** |
-| **Test case name** | Gọi API yêu cầu xác thực khi chưa đăng nhập / không gửi token |
-| **Description** | Kiểm tra cơ chế Middleware kiểm soát truy cập từ chối mọi request không có Access Token hợp lệ (`US-AUTH-02`, `AC-05`). |
-| **Related Use case** | Toàn bộ các API được bảo vệ (Protected Endpoints) |
-| **Input Data** | Gửi request `GET /api/users` hoặc `GET /api/roles` mà không đính kèm header `Authorization: Bearer <token>`. |
-| **Expected Output** | 1. Hệ thống chặn request ngay tại middleware xác thực.<br>2. Trả về HTTP `401 Unauthorized`.<br>3. Không trả về dữ liệu nội bộ. |
-| **Test steps** | 1. Dùng Postman tạo request `GET http://localhost:5000/api/users`.<br>2. Bỏ trống Authorization header.<br>3. Gửi request.<br>4. Kiểm tra Status Code là `401 Unauthorized`. |
-
----
-
-| Trường thông tin | Nội dung chi tiết |
-| :--- | :--- |
-| **Test case ID** | **TC-SEC-02** |
-| **Test case name** | Gọi API khi đã đăng nhập nhưng thiếu quyền chức năng (`403 Forbidden`) |
-| **Description** | Kiểm tra cơ chế kiểm tra quyền từ chối người dùng hợp lệ nếu vai trò của họ không sở hữu quyền thực hiện API đó (`US-AUTH-02`, `AC-06`, `AC-08`). |
-| **Related Use case** | `UC-05` Tạo tài khoản / `UC-10` Cấu hình quyền |
-| **Input Data** | Phiên hợp lệ của `sales_lead` (chỉ có `SALES`); lần lượt gửi payload hợp lệ tới các thao tác tạo, reset, khóa/mở khóa tài khoản thường (`USER_CREATE`, `USER_RESET_PASSWORD`, `USER_LOCK`) và tạo vai trò (`ROLE_MANAGE`). Đối chứng: Admin gửi cùng các yêu cầu với fixture độc lập. |
-| **Expected Output** | Mỗi thao tác của `sales_lead` nhận `403 Forbidden`, không đổi dữ liệu/phiên/audit thành công. Admin thực hiện được cùng các thao tác với tài khoản thường, có audit tương ứng. Mã lỗi phản ánh thiếu quyền theo hợp đồng API đã chốt. |
-| **Test steps** | 1. Chuẩn bị dữ liệu hợp lệ riêng cho từng thao tác.<br>2. Gửi từng request bằng phiên `sales_lead`, kiểm tra `403` và trạng thái không đổi.<br>3. Gửi cùng thao tác bằng `sysadmin`, kiểm tra kết quả thành công và audit.<br>4. Dọn fixture giữa các ca để không gây ảnh hưởng chéo. |
-
----
-
-| Trường thông tin | Nội dung chi tiết |
-| :--- | :--- |
-| **Test case ID** | **TC-SEC-03** |
-| **Test case name** | Tổng hợp quyền hiệu lực cho tài khoản có nhiều vai trò (Hợp các quyền) |
-| **Description** | Kiểm tra tài khoản được gán nhiều vai trò sẽ sở hữu tập quyền là hợp (Union) của tất cả các quyền thuộc các vai trò đó (`US-ROLE-02`, `AC-13`). |
-| **Related Use case** | `UC-11` Gán vai trò / Các luồng nghiệp vụ |
-| **Input Data** | Tài khoản `multi_role_user` có `SALES` (`CONTRACT_CREATE`) và `OPERATIONS` (`VOLUME_INPUT`), không có `ACCOUNTING` (`PAYMENT_CREATE`); dùng fixture hồ sơ hợp lệ và endpoint bảo vệ tương ứng khi các phân hệ tích hợp sẵn sàng. |
-| **Expected Output** | Tập quyền hiệu lực chứa `CONTRACT_CREATE` và `VOLUME_INPUT`, không chứa `PAYMENT_CREATE`, đúng ma trận T02. Khi endpoint tích hợp sẵn: request hợp lệ cho hai quyền đầu được phép; request yêu cầu `PAYMENT_CREATE` bị `403` và không đổi dữ liệu. Điều kiện phụ trách hồ sơ được thỏa riêng trong fixture để không che kết quả RBAC. |
-| **Test steps** | 1. Kiểm tra quyền hiệu lực của `multi_role_user`.<br>2. Khi có endpoint tích hợp, gửi từng request tương ứng với `CONTRACT_CREATE`, `VOLUME_INPUT`, `PAYMENT_CREATE` và đối chiếu trạng thái/DB.<br>3. Ghi nhận chưa chạy nếu endpoint của phân hệ khác chưa được bàn giao; không báo ca đạt chỉ từ ma trận tĩnh. |
-
----
-
-| Trường thông tin | Nội dung chi tiết |
-| :--- | :--- |
-| **Test case ID** | **TC-SEC-04** |
-| **Test case name** | Phiên hạn chế (`require_password_change = true`) cố tình gọi API nghiệp vụ |
-| **Description** | Kiểm tra người dùng chưa hoàn thành việc đổi mật khẩu lần đầu không thể gọi các API chức năng khác kể cả khi đã đăng nhập (`US-PWD-03`, `AC-19`). |
-| **Related Use case** | `UC-01` Đăng nhập / Toàn bộ API nghiệp vụ |
-| **Input Data** | - Dùng Access Token của tài khoản `newbie_user` (chưa đổi mật khẩu, token mang cờ restricted).<br>- Gửi request `GET /api/customers` hoặc `GET /api/users/me`. |
-| **Expected Output** | 1. Hệ thống phát hiện phiên hạn chế.<br>2. Trả về HTTP `403 Forbidden` (hoặc mã lỗi `PASSWORD_CHANGE_REQUIRED`).<br>3. Chặn hoàn toàn quyền đọc/ghi dữ liệu nghiệp vụ cho đến khi đổi mật khẩu thành công. |
-| **Test steps** | 1. Đăng nhập tài khoản `newbie_user` lấy token tạm.<br>2. Dùng token đó gửi request `GET /api/customers`.<br>3. Kiểm tra hệ thống chặn truy cập và báo lỗi yêu cầu đổi mật khẩu trước. |
-
----
-
-## NHÓM 5: NHẬT KÝ KIỂM TOÁN VÀ TRUY VẾT (AUDIT LOGGING)
-
-| Trường thông tin | Nội dung chi tiết |
-| :--- | :--- |
-| **Test case ID** | **TC-AUD-01** |
-| **Test case name** | Tra cứu nhật ký kiểm toán (`UC-12`) và xác minh tính bảo mật thông tin |
-| **Description** | Kiểm tra Admin có thể lọc và xem lịch sử biến động dữ liệu; kiểm tra dữ liệu nhật ký không chứa mật khẩu rõ, mật khẩu tạm, hash hay token bí mật (`US-AUDIT-01`, `AC-16`, `AC-17`). |
-| **Related Use case** | `UC-12` Tra cứu nhật ký |
-| **Input Data** | - Phiên đăng nhập Admin có quyền `AUDIT_VIEW`.<br>- Lọc nhật ký các hành động: `USER_CREATE`, `USER_RESET_PASSWORD`, `USER_LOCK`, `PERM_ASSIGN`. |
-| **Expected Output** | 1. Hệ thống trả về danh sách nhật ký, mã HTTP `200 OK`.<br>2. Mỗi bản ghi có đầy đủ: `auditId`, `action`, `actorUsername`, `targetType`, `targetId`, `timestamp`, `ipAddress`, `reason` (nếu có), `changes` (Before/After JSON).<br>3. Trong các bản ghi `USER_CREATE` và `USER_RESET_PASSWORD`: Trường mật khẩu tuyệt đối không hiển thị ở dạng chuỗi rõ, không chứa hash hoặc token (chỉ ghi nhận metadata: `{"password": "[UPDATED]"}`).<br>4. Không có nút hoặc API cho phép sửa hoặc xóa bản ghi nhật ký (Append-Only). |
-| **Test steps** | 1. Đăng nhập bằng `sysadmin`.<br>2. Truy cập phân hệ "Nhật ký kiểm toán" (Audit Logs).<br>3. Lọc sự kiện vừa thực hiện ở các test case trước (Reset mật khẩu, khóa tài khoản).<br>4. Mở xem chi tiết đối tượng Before/After.<br>5. Kiểm tra tính đầy đủ của thông tin và xác nhận không có bất kỳ thông tin nhạy cảm nào bị lộ. |
-
----
-
-# PHẦN 4: MA TRẬN TRUY VẾT TEST CASE VỚI TIÊU CHÍ NGHIỆM THU (TRACEABILITY MATRIX)
-
-Ma trận dưới đây ánh xạ **ca đã viết**, không phải kết quả chạy kiểm thử. `AC-15` và `AC-20` là tiêu chí tích hợp workflow/hồ sơ; cần test của phân hệ tương ứng khi API và dữ liệu assignee/phụ trách được bàn giao, nên chưa đánh dấu bao phủ bởi ca US.
-
-| Tiêu chí nghiệm thu (AC) | Mã quy tắc nghiệp vụ | Test Case ID bao phủ | Kết quả mong đợi tóm tắt |
-| :--- | :--- | :--- | :--- |
-| **AC-01** | `US-AUTH-01` | `TC-AUTH-01` | Đăng nhập thành công bằng Username, cấp phiên hợp lệ. |
-| **AC-02** | `US-ACC-01`, `US-AUTH-01` | `TC-AUTH-02` | Đăng nhập thành công bằng Email (doanh nghiệp / Gmail). |
-| **AC-03** | `US-AUTH-01` | `TC-AUTH-03` | Sai định danh hoặc mật khẩu không tạo phiên, không tiết lộ thành phần sai. |
-| **AC-04** | `US-AUTH-01`, `US-AUTH-02` | `TC-AUTH-04`, `TC-ACC-05` | Tài khoản khóa không đăng nhập và phiên cũ không vào API bảo vệ. |
-| **AC-05** | `US-AUTH-02` | `TC-SEC-01`, `TC-AUTH-08` | Thiếu/không hợp lệ phiên trả `401`, không đổi dữ liệu. |
-| **AC-06** | `US-AUTH-02` | `TC-SEC-02` | Có phiên nhưng thiếu quyền trả `403`, không đổi dữ liệu. |
-| **AC-07** | `US-ACC-01`, `US-ACC-03`, `US-PWD-05` | `TC-ACC-03`, `TC-ACC-09`, `TC-ACC-10` | Thiếu trường, sai định dạng, trùng định danh hoặc mật khẩu yếu đều bị từ chối; email hợp lệ ngoài Gmail được chấp nhận. |
-| **AC-08** | `US-ACC-02`, `US-AUTH-02`, `US-AUDIT-01` | `TC-SEC-02`, `TC-ACC-02`, `TC-ACC-05`–`TC-ACC-08` | Người thiếu quyền bị từ chối; Admin thao tác với tài khoản thường thành công và có audit. |
-| **AC-09** | `US-PWD-01`, `US-PWD-02` | `TC-AUTH-06` | Đổi mật khẩu thu hồi phiên cũ, từ chối mật khẩu cũ, nhận mật khẩu mới và không lộ bí mật. |
-| **AC-10** | `US-PWD-01`–`US-PWD-05`, `US-AUDIT-01` | `TC-ACC-07`, `TC-ACC-08`, `TC-ACC-12` | Reset Active/Locked, không gửi email tự động; lỗi reset hoàn tác toàn bộ. |
-| **AC-11** | `US-ACC-02`, `US-PERM-01`, `US-AUDIT-01` | `TC-ACC-05`, `TC-ACC-06` | Khóa cần lý do và chặn phiên ngay; mở khóa chỉ cho đăng nhập mới. |
-| **AC-12** | `US-ROLE-01`, `US-AUDIT-01` | `TC-ROLE-01`–`TC-ROLE-03`, `TC-SEC-02` | Admin xem/tạo/sửa vai trò có audit; người thiếu quyền bị từ chối. |
-| **AC-13** | `US-ROLE-01`, `US-ROLE-02`, `US-PERM-01` | `TC-ROLE-04`; `TC-SEC-03` khi tích hợp | Gán hai vai trò rồi gỡ một; quyền chỉ đến từ vai trò đã gỡ mất ở request kế tiếp. |
-| **AC-14** | `US-PERM-01` | `TC-ROLE-05` | Cấp rồi thu hồi cùng quyền với người giữ vai trò đang đăng nhập; hiệu lực ở request kế tiếp. |
-| **AC-15** | `US-PERM-02` | *Chờ test tích hợp workflow* | Người có `APPROVAL_ACTION` nhưng không phải assignee bước hiện tại không được duyệt; hồ sơ/bước không đổi. |
-| **AC-16** | `US-AUDIT-01` | `TC-ACC-02`, `TC-ACC-05`–`TC-ACC-08`, `TC-ROLE-02`–`TC-ROLE-05`, `TC-AUD-01` | Audit lưu người, thời điểm, đối tượng, thay đổi của thao tác tài khoản/vai trò/quyền. |
-| **AC-17** | `US-AUDIT-01` | `TC-AUD-01` | Audit mật khẩu không chứa chuỗi rõ, hash hay token. |
-| **AC-18** | `US-ADMIN-01` | `TC-ACC-04`, `TC-ROLE-06` | Admin seed đăng nhập/tự đổi mật khẩu được; US không tạo/quản lý Admin khác hoặc gán `ADMIN`. |
-| **AC-19** | `US-PWD-03`, `US-PWD-02` | `TC-ACC-02`, `TC-AUTH-05`, `TC-SEC-04` | Tài khoản mới chỉ vào luồng đổi mật khẩu rồi mới dùng chức năng khác. |
-| **AC-20** | `US-VIEW-01` | *Chờ test tích hợp hồ sơ* | Admin thấy hồ sơ; người phụ trách chỉ thấy hồ sơ được giao; người khác không thấy danh sách/chi tiết. |
-| **AC-21** | `US-PWD-05` | `TC-AUTH-07`, `TC-ACC-10`, `TC-ACC-11` | Từng biến thể mật khẩu yếu bị từ chối; mật khẩu/cờ/trạng thái/phiên giữ nguyên. |
-| **AC-22** | `US-ACC-02` | `TC-ACC-13` | UI không có sửa tài khoản và API trực tiếp không cập nhật thông tin. |
+# Kế hoạch kiểm thử và bộ Test Case — T13
+
+| Thuộc tính | Nội dung |
+| --- | --- |
+| Mã công việc | T13 — Viết test case và chuẩn bị dữ liệu kiểm thử |
+| Phạm vi | US Quản lý người dùng và phân quyền (T01.3) |
+| Người phụ trách theo kế hoạch | TV5/Quỳnh; phối hợp TV1, TV2 và nhóm triển khai |
+| Phiên bản | Bản cập nhật theo source hiện tại |
+| Trạng thái | T14.1 đã chạy một phần; kiểm thử PostgreSQL/tích hợp còn chờ môi trường test riêng |
+
+## 1. Mục tiêu và phạm vi
+
+Tài liệu xác định cách kiểm thử chức năng xác thực, quản lý tài khoản, vai trò, quyền và tra cứu audit; chuẩn bị fixture/dữ liệu kiểm thử; và truy vết các ca kiểm thử tới AC-01–AC-26. T13 chuẩn bị test case và dữ liệu, không thay thế việc thực thi kiểm thử chức năng một phần T14.1 hoặc tích hợp/kiểm thử lại T14.2.
+
+### Trong phạm vi US
+
+- Đăng nhập bằng username/email, phiên cookie, phiên hạn chế đổi mật khẩu, đăng xuất và hết hạn/thu hồi phiên.
+- Tạo tài khoản thường; liệt kê tài khoản; reset mật khẩu; khóa/mở khóa.
+- Tạo/sửa vai trò, gán/gỡ vai trò, cấp/thu hồi quyền; kiểm tra quyền hiệu lực và thay đổi quyền tức thời.
+- Phân quyền endpoint, tìm kiếm audit, bảo vệ thông tin bí mật và dữ liệu cá nhân.
+- Kiểm tra giao diện quản lý hiện có bằng test component và kiểm thử tích hợp với API khi môi trường T14 sẵn sàng.
+
+### Ngoài phạm vi hoặc phụ thuộc phân hệ
+
+- Workflow phê duyệt và người được giao xử lý ở bước hiện tại (AC-15, phụ thuộc phân hệ workflow và APR-01/APR-02).
+- Quyền xem danh sách/chi tiết hồ sơ theo người phụ trách (AC-20, phụ thuộc API của từng phân hệ hồ sơ).
+- Nghiệp vụ hội thoại/AI Agent trong README là luồng mẫu kỹ thuật, không phải nghiệp vụ US.
+- Tự khôi phục mật khẩu qua email và sửa thông tin tài khoản không thuộc US.
+
+## 2. Căn cứ và quy tắc kiểm thử
+
+Đọc song song đề bài tổng thể `docs/requirements/QTKD_DATH.pdf` và nội dung (không chạy macro) của sheet `Công việc`/`Phân công` trong `docs/requirements/QTKD_DATH.xlsm`. T13 chuẩn bị ca và dữ liệu; kế hoạch nhóm đặt kiểm thử chức năng một phần ở T14.1 và tích hợp/kiểm thử lại ở T14.2.
+
+Các tài liệu nghiệp vụ dùng để diễn giải tiêu chí:
+
+- [us-scope.md](./us-scope.md) — phạm vi US.
+- [use-cases.md](./use-cases.md) — UC-01–UC-14.
+- [role-permission-matrix.md](./role-permission-matrix.md) — mã quyền, vai trò và quyền theo ngữ cảnh.
+- [us-rules-acceptance.md](./us-rules-acceptance.md) — quy tắc US và AC-01–AC-26.
+- [t03-3-api-contract.md](./t03-3-api-contract.md) — hợp đồng API.
+- [README.md](../../README.md) — cách chạy và kiểm thử dự án.
+
+Quy tắc chung:
+
+1. Dùng `401` cho phiên thiếu/không hợp lệ; `403` cho phiên hợp lệ nhưng thiếu quyền hoặc là phiên hạn chế gọi chức năng thường; `423` cho tài khoản bị khóa.
+2. Các thao tác ghi yêu cầu Origin hợp lệ để chống CSRF. Không thay cookie phiên bằng Bearer token trong test.
+3. Mỗi test có dữ liệu độc lập, kiểm tra cả phản hồi HTTP và trạng thái sau thao tác; request bị từ chối không được tạo thay đổi một phần.
+4. Phân biệt **kết quả mong đợi theo yêu cầu** với **hành vi code hiện tại**. Nếu code không đáp ứng yêu cầu, ghi `Fail`/`Blocked` và mở defect; không hạ thấp expected để khớp code.
+5. Không xem test unit/component dùng mock là bằng chứng tích hợp UI–API hoặc PostgreSQL.
+
+## 3. Môi trường và công cụ
+
+| Lớp | Công cụ / cách chạy | Điều kiện và giới hạn |
+| --- | --- | --- |
+| Backend | .NET 10, xUnit v2/VSTest; `dotnet test HTTTHD.slnx` | Bao gồm test unit và HTTP TestServer. |
+| PostgreSQL integration | Test backend với `HTTTHD_TEST_POSTGRES` | Cần PostgreSQL thử nghiệm và quyền `CREATE DATABASE`; mỗi test tạo/xóa database riêng. CI có PostgreSQL service. Không trỏ vào production hay database dùng chung. Không có biến thì test liên quan bị `Skipped`, không được tính là pass. |
+| Frontend | React/Vite, Vitest, Testing Library; từ `src/frontend`: `pnpm test -- --maxWorkers=1` | Test component hiện chủ yếu mock gateway; không chứng minh API/backend thực. |
+| Frontend build | Từ `src/frontend`: `pnpm build` | Kiểm tra TypeScript và build production, không phải test chức năng. |
+| Tích hợp thủ công | API và giao diện cục bộ theo README | Cần PostgreSQL, cấu hình Admin cục bộ và cùng hostname cho frontend/API để cookie hoạt động. Chỉ dùng fixture thử nghiệm. |
+
+Test phải ghi commit SHA, môi trường, phiên bản SDK/runtime, cấu hình PostgreSQL đã/không có, lệnh, thời điểm và kết quả. Không lưu mật khẩu thật, cookie phiên, token hoặc CCCD/SĐT thật trong log hay báo cáo.
+
+## 4. Hợp đồng hiện tại cần dùng trong test
+
+### 4.1 Xác thực
+
+Cookie xác thực là `httthd.session`; response đăng nhập/session có `kind`, `displayName`, `permissions`. Giao diện không gửi Bearer token.
+
+| Method / route | Body / điều kiện | Kết quả chính |
+| --- | --- | --- |
+| `POST /api/auth/login` | `{ identifier, password, rememberSession }`; Origin hợp lệ | `200`; lỗi `400 INVALID_INPUT`, `401 INVALID_CREDENTIALS`, `423 ACCOUNT_LOCKED`, `403 CSRF_ORIGIN_INVALID`. Thành công đặt cookie. |
+| `GET /api/auth/session` | Cookie phiên | `200`; `401 SESSION_INVALID`; `423 ACCOUNT_LOCKED`. |
+| `POST /api/auth/change-password` | `{ currentPassword, newPassword }`; Origin hợp lệ | `204` và xóa cookie hiện tại; lỗi `400 INVALID_INPUT`, `INVALID_CURRENT_PASSWORD`, `WEAK_PASSWORD`, `PASSWORD_UNCHANGED`; `401 SESSION_INVALID`, `423 ACCOUNT_LOCKED`, `403 CSRF_ORIGIN_INVALID`. |
+| `POST /api/auth/logout` | Cookie phiên; Origin hợp lệ | `204`, thu hồi phiên hiện tại và xóa cookie; `403 CSRF_ORIGIN_INVALID` nếu Origin không hợp lệ. |
+
+Phiên thường không ghi nhớ hết hạn sau tối đa 8 giờ từ lúc đăng nhập; phiên ghi nhớ tối đa 7 ngày tuyệt đối, không trượt theo hoạt động. Đổi/reset mật khẩu hoặc khóa tài khoản thu hồi các phiên đã cấp. Đăng xuất thu hồi phiên hiện tại. Phiên bắt buộc đổi mật khẩu là phiên hạn chế, không được duy trì sau khi đóng/mở trình duyệt. Thời lượng 30 phút của phiên hạn chế là giá trị cấu hình tạm thời trong README, không chốt thành tiêu chí nghiệp vụ độc lập.
+
+### 4.2 Tài khoản
+
+| Method / route | Quyền | Hợp đồng hiện tại |
+| --- | --- | --- |
+| `GET /api/users?page&pageSize&search&status&role` | `USER_VIEW` | `200`, danh sách có phân trang/lọc. |
+| `POST /api/users` | `USER_CREATE` | Body `userName,email,fullName,citizenId,phoneNumber,password`; thành công `201`. Tạo tài khoản không đồng thời gán vai trò. |
+| `POST /api/users/{id}/reset-password` | `USER_RESET_PASSWORD` | Body `{ newPassword }`; thành công `204`. |
+| `POST /api/users/{id}/lock` | `USER_LOCK` | Body `{ reason }`; thành công `204`. |
+| `POST /api/users/{id}/unlock` | `USER_LOCK` | Body lý do tùy chọn; thành công `204`. |
+
+Các lỗi đáng kiểm tra: `400 INVALID_INPUT`, `409 DUPLICATE_FIELD`/`ACCOUNT_STATE_CONFLICT`, `403 TARGET_NOT_ALLOWED`, `404 USER_NOT_FOUND`, `401` phiên không hợp lệ, `423` tài khoản khóa. Tên đăng nhập không chứa `@`; email không bị giới hạn domain Gmail; tên đăng nhập/email/CCCD/SĐT phải duy nhất. Mật khẩu tối thiểu 8 ký tự, có chữ hoa, chữ thường và chữ số. Không có endpoint sửa thông tin tài khoản.
+
+### 4.3 Vai trò, quyền và audit
+
+| Method / route | Quyền | Hợp đồng hiện tại |
+| --- | --- | --- |
+| `GET /api/roles` | Một trong `ROLE_VIEW`, `ROLE_ASSIGN` | `200`. |
+| `GET /api/roles/{id}` | `ROLE_VIEW` | `200`; `404 NOT_FOUND`. |
+| `POST /api/roles` | `ROLE_MANAGE` | Body `{ code, name, description }`; thành công `201`. |
+| `PUT /api/roles/{id}` | `ROLE_MANAGE` | Body `{ name, description }`; thành công `200`; code không cập nhật qua route này. |
+| `PUT /api/roles/{id}/permissions` | `PERM_ASSIGN` | Body `{ permissions: [...] }`; thành công `204`. |
+| `GET /api/permissions` | `ROLE_VIEW` | `200`. |
+| `PUT /api/users/{id}/roles` | `ROLE_ASSIGN` | Body `{ roles: [...] }`; thành công `204`. |
+| `GET /api/audit?page&pageSize&actor&target&action&from&to` | `AUDIT_VIEW` | `200`; query sai trả `400 INVALID_INPUT`. |
+
+Role code được chuẩn hóa chữ hoa và phải phù hợp `[A-Z0-9_]{2,50}`. Vai trò `ADMIN`, tài khoản bootstrap Admin và tự gán vai trò bị bảo vệ theo quy tắc hiện hành. Quyền của nhiều vai trò là hợp; backend kiểm tra quyền hiện hành trên request, nên cấp/thu hồi phải có hiệu lực ở request kế tiếp. Audit trả `id,occurredAtUtc,action,actorAccountId,actorUserName,targetType,targetId,targetAccountId,targetUserName,before,after,reason`; không có trường `ipAddress`. Các action liên quan gồm `USER_CREATE`, `USER_RESET_PASSWORD`, `USER_LOCK`, `USER_UNLOCK`, `PASSWORD_CHANGED`, `ROLE_CREATE`, `ROLE_UPDATE`, `ROLE_ASSIGN`, `PERM_ASSIGN`.
+
+## 5. Fixture và quản lý dữ liệu
+
+Mỗi bộ test dùng fixture tách biệt; tối thiểu chuẩn bị:
+
+| Fixture | Mục đích |
+| --- | --- |
+| `AdminA` hoạt động | Thao tác quản trị được cấp quyền; được khởi tạo theo cấu hình test, không giả định mật khẩu cố định. |
+| `UserA` hoạt động, `UserB` hoạt động | Đối tượng tạo/reset/khóa/gán vai trò; có email domain ngoài Gmail để kiểm tra hợp lệ. |
+| `LockedUser` | Xác nhận không đăng nhập/gọi API sau khi khóa. |
+| `RoleA`, `RoleB` | Tập quyền khác nhau, dùng kiểm tra hợp quyền và thu hồi từng vai trò. |
+| `NoPermissionUser` | Đã đăng nhập nhưng thiếu quyền để phân biệt `403` với `401`. |
+| Tài khoản bắt buộc đổi mật khẩu | Kiểm tra restricted session và luồng đổi mật khẩu đầu tiên. |
+| Audit records | Tạo bằng các thao tác trong test, tránh phụ thuộc vào log seed/cũ. |
+
+Dùng CCCD/SĐT giả hợp lệ và duy nhất cho từng test. Tạo resource qua fixture/API/service phù hợp; dọn database sau test. Không phụ thuộc vào tài khoản demo `demo.sales`/`Demo1234` để làm chứng cứ nghiệm thu vì seed chỉ dành cho môi trường Development và trạng thái có thể đã đổi. Bootstrap Admin dùng cấu hình cục bộ/CI; không ghi mật khẩu vào tài liệu.
+
+## 6. Danh mục Test Case
+
+`Expected` trong bảng dưới là kết quả cần kiểm tra theo quy tắc/AC, không phải khẳng định rằng code hiện tại đã vượt qua. Khi thực thi, ghi kết quả và bằng chứng theo mẫu tại mục 8.
+
+### 6.1 Xác thực và phiên
+
+| ID | Tiền điều kiện / thao tác | Kết quả mong đợi | AC |
+| --- | --- | --- | --- |
+| `TC-AUTH-01` | Đăng nhập `UserA` bằng username và mật khẩu đúng; lặp lại bằng email đúng. | Cả hai lần xác định cùng tài khoản, trả `200`, đặt cookie; response có quyền hiệu lực. | AC-01, AC-02 |
+| `TC-AUTH-02` | Đăng nhập với username/email không tồn tại hoặc mật khẩu sai. | Không cấp cookie/phiên; trả `401 INVALID_CREDENTIALS`, không tiết lộ trường nào sai. | AC-03 |
+| `TC-AUTH-03` | Đăng nhập `LockedUser` bằng thông tin đúng; thử gọi endpoint được bảo vệ. | Không đăng nhập được; trả `423 ACCOUNT_LOCKED`, không truy cập nghiệp vụ. | AC-04 |
+| `TC-AUTH-04` | Gọi endpoint cần xác thực khi thiếu cookie, cookie sai/hết hạn; gọi endpoint thường bằng restricted session. | Phiên thiếu/sai trả `401`; restricted session gọi chức năng thường trả `403 SESSION_RESTRICTED`; không phát sinh thay đổi. | AC-05 |
+| `TC-AUTH-05` | Để trống `rememberSession`, đăng nhập và thử lại sau khi đóng/mở trình duyệt; kiểm tra thời hạn khi giữ trình duyệt mở. | Không tự phục hồi qua lần mở mới; phiên hết hạn tối đa 8 giờ từ login, hoạt động không kéo dài hạn. | AC-23 |
+| `TC-AUTH-06` | Chọn `rememberSession`, đóng/mở trình duyệt trước và sau mốc 7 ngày kể từ login. | Phiên tiếp tục hợp lệ trước hạn; hết hạn từ mốc 7 ngày, không gia hạn theo hoạt động. | AC-24 |
+| `TC-AUTH-07` | Từ hai phiên khác nhau lần lượt đăng xuất, đổi mật khẩu, Admin reset mật khẩu, khóa tài khoản; thử lại phiên cũ. Sau mở khóa thử lại. | Logout chỉ thu hồi phiên hiện tại; đổi/reset/khóa thu hồi mọi phiên. Mở khóa không phục hồi phiên cũ; request cũ bị từ chối. | AC-09, AC-10, AC-11, AC-25 |
+| `TC-AUTH-08` | Tài khoản phải đổi mật khẩu đăng nhập với `rememberSession=true`; đóng/mở trình duyệt rồi đổi mật khẩu hợp lệ. | Chỉ nhận restricted session; phiên không tự khôi phục sau đóng/mở. Sau đổi mật khẩu phải đăng nhập lại và tự chọn ghi nhớ nếu cần. | AC-19, AC-26 |
+| `TC-AUTH-09` | Gửi request POST không có Origin/Origin không được phép tới login, logout và change-password. | Trả `403 CSRF_ORIGIN_INVALID`; không cấp phiên hoặc thay đổi mật khẩu/trạng thái phiên. | AC-05, AC-09 |
+
+### 6.2 Quản lý tài khoản và mật khẩu
+
+| ID | Tiền điều kiện / thao tác | Kết quả mong đợi | AC |
+| --- | --- | --- | --- |
+| `TC-USER-01` | Admin tạo tài khoản với từng trường bắt buộc bị thiếu, username chứa `@`, email sai định dạng, hoặc email hợp lệ không phải Gmail. | Input không hợp lệ trả `400` và không tạo tài khoản; email hợp lệ domain ngoài Gmail được chấp nhận. | AC-07 |
+| `TC-USER-02` | Tạo tài khoản trùng lần lượt username, email, CCCD, SĐT; tạo tài khoản với các giá trị giả hợp lệ duy nhất. | Trùng trả `409 DUPLICATE_FIELD` kèm field tương ứng, không tạo thêm record; tạo mới trả `201`. | AC-07 |
+| `TC-USER-03` | Tạo tài khoản thường rồi đăng nhập bằng mật khẩu tạm được cấp. | Tài khoản phải đổi mật khẩu trước chức năng thường; đổi xong, mật khẩu cũ không dùng được và phiên cũ bị thu hồi. Không có email khôi phục tự động. | AC-08, AC-19 |
+| `TC-USER-04` | Dùng mật khẩu dưới 8 ký tự hoặc lần lượt thiếu chữ hoa/chữ thường/chữ số khi tạo, reset, tự đổi mật khẩu. | Từng trường hợp trả `400` (`WEAK_PASSWORD` hoặc lỗi validation tương ứng); không đổi mật khẩu, cờ bắt buộc đổi, trạng thái hoặc phiên đang hợp lệ. | AC-07, AC-21 |
+| `TC-USER-05` | Đổi mật khẩu với mật khẩu hiện tại sai, mật khẩu mới giống mật khẩu hiện tại, hoặc input rỗng. | Trả đúng lỗi `INVALID_CURRENT_PASSWORD`, `PASSWORD_UNCHANGED` hoặc `INVALID_INPUT`; dữ liệu và các phiên khác không bị đổi. | AC-09, AC-21 |
+| `TC-USER-06` | Admin reset mật khẩu tài khoản `Active` và `Locked`, lần lượt thử mật khẩu đạt/không đạt chuẩn. | Reset hợp lệ `204`; `Locked` chuyển `Active`, `Active` vẫn `Active`; các phiên cũ bị thu hồi; lần đăng nhập mới buộc đổi mật khẩu. Reset không hợp lệ không tạo thay đổi một phần. | AC-10, AC-21 |
+| `TC-USER-07` | Admin khóa UserA đang có phiên, thử request tiếp theo; mở khóa và thử login mới cùng phiên cũ. Thử khóa chính mình/bootstrap Admin/tài khoản không được phép. | Khóa `204`, request cũ bị chặn (`423`); mở khóa `204`, login mới được phép nhưng phiên cũ không hồi sinh. Đối tượng bị bảo vệ trả `403 TARGET_NOT_ALLOWED` hoặc lỗi hợp đồng tương ứng, không thay đổi trạng thái. | AC-08, AC-11, AC-18 |
+| `TC-USER-08` | Liệt kê tài khoản với mặc định, page/pageSize/search/status/role hợp lệ và biên ngoài hợp đồng. | Chỉ người có `USER_VIEW` đọc được; trang/lọc ổn định, dữ liệu không rò rỉ ngoài các trường được phép. | AC-05, AC-06 |
+| `TC-USER-09` | Kiểm tra danh sách và UI với CCCD test; kiểm tra JSON API và response tạo user. | UI chỉ hiển thị CCCD đã che theo yêu cầu; API không trả CCCD dạng rõ hoặc thông tin nhạy cảm ngoài hợp đồng. So sánh thực tế với GAP-01 tại mục 7. | AC-07, AC-16 |
+| `TC-USER-10` | Thử tìm thao tác cập nhật thông tin tài khoản; gửi request trực tiếp tới route sửa nếu có. | UI không cung cấp thao tác; API không cho phép sửa qua US, dữ liệu không thay đổi. | AC-22 |
+
+### 6.3 Vai trò, phân quyền và chặn truy cập
+
+| ID | Tiền điều kiện / thao tác | Kết quả mong đợi | AC |
+| --- | --- | --- | --- |
+| `TC-PERM-01` | Gọi API account/role/permission/audit khi chưa xác thực; lặp với user đã xác thực nhưng thiếu quyền. | Request thiếu phiên trả `401`; thiếu quyền trả `403`; mọi trường hợp từ chối không ghi dữ liệu. | AC-05, AC-06, AC-08 |
+| `TC-PERM-02` | Admin tạo role code hợp lệ; thử code sai định dạng, trùng, khác chữ hoa/thường, sửa code qua PUT. | Code được chuẩn hóa uppercase; input sai trả `400`, trùng trả `409`; PUT chỉ cập nhật name/description, không đổi code. | AC-12 |
+| `TC-PERM-03` | Thử tạo/sửa role `ADMIN`, gán `ADMIN`, gán role cho chính mình hoặc gán role cho bootstrap Admin. | Thao tác bị từ chối theo hợp đồng (`403 TARGET_NOT_ALLOWED`/lỗi tương ứng); role và membership được bảo vệ không đổi. | AC-18 |
+| `TC-PERM-04` | Admin tạo/sửa role, user thiếu `ROLE_MANAGE` thực hiện cùng request. | Admin thành công (`201`/`200`) và thay đổi được lưu; user thiếu quyền nhận `403`, dữ liệu không đổi. | AC-06, AC-12 |
+| `TC-PERM-05` | Gán RoleA và RoleB cho UserA, gọi endpoint chỉ từng vai trò cho phép; gỡ một role và thử lại. | Quyền hiệu lực là hợp của hai role; request sau khi gỡ chỉ mất quyền không còn được cấp. | AC-13 |
+| `TC-PERM-06` | Cấp rồi thu hồi permission cho role mà UserA đang có; gọi route được bảo vệ trước/sau từng thay đổi. | Thay đổi có hiệu lực ở request kế tiếp, không cần đăng nhập lại; thu hồi quyền dẫn tới `403`. | AC-14 |
+| `TC-PERM-07` | Kiểm tra matrix quyền cho route: `/api/users` (`USER_VIEW`), tạo (`USER_CREATE`), reset (`USER_RESET_PASSWORD`), lock/unlock (`USER_LOCK`); role list (`ROLE_VIEW` hoặc `ROLE_ASSIGN`), role detail/permissions (`ROLE_VIEW`), create/update (`ROLE_MANAGE`), assign permissions (`PERM_ASSIGN`), assign user roles (`ROLE_ASSIGN`), audit (`AUDIT_VIEW`). | Chỉ permission tương ứng mới cho phép; `GET /api/roles` chấp nhận một trong hai quyền được nêu; không dùng quyền frontend làm cơ chế bảo vệ thay backend. | AC-05, AC-06, AC-08, AC-12, AC-13, AC-14 |
+| `TC-PERM-08` | Gọi API hồ sơ workflow bằng người có quyền chức năng nhưng không phải assignee bước hiện tại; lặp bằng assignee đúng và trạng thái bước không hợp lệ. | Chỉ assignee đúng bước được xử lý; không duyệt nhảy bước hoặc duyệt lại; US permission không tự cấp quyền trên hồ sơ. Chờ tích hợp workflow để thực thi. | AC-15 |
+| `TC-PERM-09` | Gọi danh sách/chi tiết hồ sơ bằng Admin, người phụ trách và người không phụ trách. | Admin xem được; người nghiệp vụ chỉ xem hồ sơ được giao; người khác không thấy record trong list và không mở được detail. Chờ API hồ sơ tương ứng. | AC-20 |
+
+### 6.4 Audit
+
+| ID | Tiền điều kiện / thao tác | Kết quả mong đợi | AC |
+| --- | --- | --- | --- |
+| `TC-AUDIT-01` | Thực hiện create/reset/lock/unlock user; create/update role; assign/unassign role và permission; tự đổi password. | Có audit tương ứng, truy được actor, timestamp, target, action và before/after/reason theo thao tác; lịch sử giữ nguyên sau khi dữ liệu hiện tại đổi. | AC-08, AC-11, AC-12, AC-13, AC-14, AC-16 |
+| `TC-AUDIT-02` | Query audit theo actor, target, action, from/to; kết hợp filter, phân trang và thời gian không hợp lệ/đảo ngược. | Filter trả đúng record; page/pageSize hợp lệ; query sai trả `400 INVALID_INPUT` với field lỗi; chỉ `AUDIT_VIEW` được phép. | AC-16 |
+| `TC-AUDIT-03` | Tìm nội dung mật khẩu cũ/mới, mật khẩu tạm, hash hoặc token trong audit của đổi/reset mật khẩu và response tra cứu. | Không có bí mật trong `before`, `after`, `reason`, response hay log được kiểm tra; không kỳ vọng trường `ipAddress` vì chưa có trong DTO hiện tại. | AC-17 |
+
+### 6.5 Giao diện và kiểm thử xuyên lớp
+
+| ID | Tiền điều kiện / thao tác | Kết quả mong đợi | AC |
+| --- | --- | --- | --- |
+| `TC-UI-01` | Chạy component tests cho đăng nhập, danh sách/tạo user, role/permission và trạng thái lỗi. | Hiển thị đúng hành động theo quyền, loading/error/empty state, validation và dữ liệu trả về; ghi rõ test nào mock gateway. | AC-01–AC-14, AC-22–AC-26 |
+| `TC-UI-02` | Đăng nhập qua UI thật với username/email; tạo user, gán role, khóa/mở khóa, reset và tra audit qua API/PostgreSQL test. | Cookie/Origin/API/UI phối hợp đúng; dữ liệu lưu và quyền hiệu lực đồng nhất; không dùng preview mode làm chứng cứ tích hợp. | AC-01–AC-14, AC-16–AC-19 |
+| `TC-UI-03` | Thực hiện luồng kiểm tra các phiên và thao tác đã được yêu cầu ở TC-AUTH-05–08 trên trình duyệt thật. | Kết quả đúng mốc tuyệt đối 8 giờ/7 ngày và thu hồi phiên; nếu không thể chờ thời gian thực, dùng clock injection/test hỗ trợ và ghi rõ phương pháp, không suy luận từ UI mock. | AC-23–AC-26 |
+
+## 7. Khoảng cách yêu cầu/code và phụ thuộc
+
+| Mã | Phát hiện | Tác động tới test/kế hoạch xử lý |
+| --- | --- | --- |
+| `GAP-01` | `AccountAdminService.ToItem` hiện chiếu `CitizenId` nguyên dạng vào `UserListItem`; yêu cầu/UI cần dữ liệu CCCD được che. Frontend che khi hiển thị nhưng điều đó không bảo vệ API response. | `TC-USER-09` phải giữ expected không lộ CCCD dạng rõ. Ghi nhận là fail/defect nếu API vẫn trả CCCD nguyên dạng; cần sửa projection/hợp đồng trước khi nghiệm thu. Không đổi expected thành tên thuộc tính giả `maskedCccd`. |
+| `DEP-01` | AC-15 cần workflow, assignee và trạng thái bước; US hiện chỉ quản lý quyền chức năng. | Đánh dấu `Blocked/External` cho tới khi endpoint workflow và fixture sẵn sàng; không đánh pass bằng test permission đơn lẻ. |
+| `DEP-02` | AC-20 cần các API danh sách/chi tiết hồ sơ và dữ liệu phân công của từng phân hệ. | Đánh dấu `Blocked/External`; tích hợp ở T14.2 với owner phân hệ, không suy diễn từ API user/role. |
+| `LIMIT-01` | PostgreSQL integration tests bị skip khi không có `HTTTHD_TEST_POSTGRES`; component tests dùng mock không xác nhận hợp đồng xuyên lớp. | Báo số `Skipped` riêng; không tuyên bố đủ nghiệm thu tích hợp nếu thiếu PostgreSQL run. |
+| `LIMIT-02` | DTO audit hiện không có `ipAddress`; source AC tập trung actor/time/target/before-after/reason. | Không đưa `ipAddress` thành expected của test nếu chưa có quyết định nghiệp vụ và cập nhật hợp đồng. |
+| `LIMIT-03` | Thời lượng phiên restricted 30 phút được README ghi là tạm thời chờ T03.3 xác nhận. | Chỉ kiểm tra không persistent/không dùng chức năng thường theo AC; xác nhận TTL chính thức trước khi đưa thành ngưỡng nghiệm thu. |
+
+## 8. Truy vết AC-01–AC-26
+
+| AC | Ca kiểm thử chính | Trạng thái đặc tả |
+| --- | --- | --- |
+| AC-01 | TC-AUTH-01 | Đã có expected; chờ T14 |
+| AC-02 | TC-AUTH-01 | Đã có expected; chờ T14 |
+| AC-03 | TC-AUTH-02 | Đã có expected; chờ T14 |
+| AC-04 | TC-AUTH-03 | Đã có expected; chờ T14 |
+| AC-05 | TC-AUTH-04, TC-AUTH-09, TC-PERM-01, TC-PERM-07 | Đã có expected; chờ T14 |
+| AC-06 | TC-PERM-01, TC-PERM-04, TC-PERM-07 | Đã có expected; chờ T14 |
+| AC-07 | TC-USER-01, TC-USER-02, TC-USER-04, TC-USER-09 | Đã có expected; TC-USER-09 có GAP-01 |
+| AC-08 | TC-USER-03, TC-USER-07, TC-PERM-01, TC-PERM-07 | Đã có expected; chờ T14 |
+| AC-09 | TC-AUTH-07, TC-AUTH-09, TC-USER-05 | Đã có expected; chờ T14 |
+| AC-10 | TC-AUTH-07, TC-USER-06 | Đã có expected; chờ T14 |
+| AC-11 | TC-AUTH-07, TC-USER-07, TC-AUDIT-01 | Đã có expected; chờ T14 |
+| AC-12 | TC-PERM-02, TC-PERM-04, TC-PERM-07, TC-AUDIT-01 | Đã có expected; chờ T14 |
+| AC-13 | TC-PERM-05, TC-PERM-07, TC-AUDIT-01 | Đã có expected; chờ T14 |
+| AC-14 | TC-PERM-06, TC-PERM-07, TC-AUDIT-01 | Đã có expected; chờ T14 |
+| AC-15 | TC-PERM-08 | Chờ tích hợp workflow (DEP-01) |
+| AC-16 | TC-AUDIT-01, TC-AUDIT-02, TC-USER-09 | Đã có expected; chờ T14 |
+| AC-17 | TC-AUDIT-03 | Đã có expected; chờ T14 |
+| AC-18 | TC-USER-07, TC-PERM-03 | Đã có expected; chờ T14 |
+| AC-19 | TC-AUTH-08, TC-USER-03 | Đã có expected; chờ T14 |
+| AC-20 | TC-PERM-09 | Chờ tích hợp API hồ sơ (DEP-02) |
+| AC-21 | TC-USER-04, TC-USER-05, TC-USER-06 | Đã có expected; chờ T14 |
+| AC-22 | TC-USER-10 | Đã có expected; chờ T14 |
+| AC-23 | TC-AUTH-05, TC-UI-03 | Đã có expected; chờ kiểm thử phiên |
+| AC-24 | TC-AUTH-06, TC-UI-03 | Đã có expected; chờ kiểm thử phiên |
+| AC-25 | TC-AUTH-07 | Đã có expected; chờ T14 |
+| AC-26 | TC-AUTH-08, TC-UI-03 | Đã có expected; chờ T14 |
+
+## 9. Quy trình thực thi và ghi nhận
+
+1. Chốt commit cần kiểm thử; tạo database/fixture thử nghiệm riêng; xác nhận không dùng production/shared DB.
+2. Chạy backend tests. Ghi tổng `Passed`, `Failed`, `Skipped`; nếu có skip PostgreSQL, chạy lại trong môi trường có `HTTTHD_TEST_POSTGRES` trước khi kết luận về persistence/integration.
+3. Chạy frontend tests và build. Tách số test component dùng mock khỏi kết quả xuyên lớp.
+4. Thực thi TC theo thứ tự: auth/session → account/password → roles/permissions → audit → UI/integration. Thực thi AC-15/20 khi phụ thuộc phân hệ sẵn sàng.
+5. Mỗi lỗi phải ghi request/fixture đã khử dữ liệu nhạy cảm, expected, actual, log/evidence, commit và defect ID. Không đính kèm password, cookie, token, CCCD/SĐT thật.
+6. Sau khi sửa lỗi, chạy lại ca lỗi và regression liên quan; ghi rõ lần chạy lại. Không đánh dấu task T13/T14 hoặc AC hoàn thành chỉ dựa trên việc đã viết test.
+
+### Mẫu kết quả cho từng Test Case
+
+| Trường | Giá trị cần ghi |
+| --- | --- |
+| Test Case ID / AC |  |
+| Commit SHA / môi trường |  |
+| Fixture (đã ẩn dữ liệu nhạy cảm) |  |
+| Bước thực hiện / request |  |
+| Expected |  |
+| Actual / evidence |  |
+| Kết quả | Not Run / Pass / Fail / Blocked |
+| Defect ID / ghi chú |  |
+
+### Kết quả chạy T14.1 một phần — 2026-11-13, commit `db2ac39`
+
+| Lệnh / kiểm tra | Kết quả | Giới hạn |
+| --- | --- | --- |
+| `dotnet test HTTTHD.slnx` | **Pass** — 76 passed, 0 failed, 34 skipped (110 total). | `HTTTHD_TEST_POSTGRES` không được cấu hình nên 34 test PostgreSQL bị skip; không xác nhận persistence/migration/transaction/audit end-to-end. |
+| `pnpm test -- --maxWorkers=1` trong `src/frontend` | **Pass** — 65 tests, 10 test files. | Frontend component tests chủ yếu mock gateway; không xác nhận UI–API integration. |
+| `pnpm build` trong `src/frontend` | **Pass** — TypeScript và production build thành công. | Build không phải kiểm thử chức năng. |
+| Kiểm tra API/UI và phạm vi route | **Có phát hiện cần xử lý** — API user projection hiện trả CCCD nguyên dạng; UI chỉ che khi render. Không thấy API nghiệp vụ workflow/hồ sơ trong backend hiện tại. | Đây là rà soát source, không thay thế test runtime. |
+| PostgreSQL/browser end-to-end | **Chưa chạy**. Docker daemon không khả dụng; không dùng PostgreSQL local chưa xác nhận là test-only. | T14.1 chưa đủ điều kiện kết luận hoàn tất; T14.2 và AC-15/20 còn phụ thuộc. |
+
+Kết quả trên là lượt chạy thực tế trong phiên này. Backend unit/service và HTTP TestServer tests đã chạy; test PostgreSQL skip không được tính là pass. Trước khi nghiệm thu cần chạy lại với database PostgreSQL disposable có quyền `CREATE DATABASE`, xử lý GAP-01 và kiểm thử xuyên lớp; AC-15/20 phải chờ API/phân hệ phụ thuộc.
