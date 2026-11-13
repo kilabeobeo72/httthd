@@ -37,4 +37,4 @@ Phiên thường không ghi nhớ có cookie phiên trình duyệt và thời h�
 
 Màn tự đổi mật khẩu dùng cùng hộp thoại đổi lần đầu vì Figma chưa có frame riêng; TV5 cần rà soát. Giá trị pixel từ Figma Inspect chưa xác minh trực tiếp do quyền truy cập file.
 
-Kịch bản UI và API thật để nghiệm thu nằm trong [T15.1](../../docs/requirements/t15-1-user-guide-acceptance-script.md). T04.2/T04.3 (vai trò và phân quyền) chưa có link/frame Figma trong repository, nên phần đối chiếu thiết kế của T11 chưa thể xác nhận. Giao diện hiện chỉ có tab tài khoản và vai trò/quyền; tra cứu audit cần gọi `GET /api/audit` trực tiếp.
+Kịch bản UI và API thật để nghiệm thu nằm trong [T15.1](../../docs/requirements/t15-1-user-guide-acceptance-script.md). Link T04.2/T04.3 cho vai trò và phân quyền đã được ghi ở [hướng dẫn Figma/UI](../../docs/ui/figma-guidelines.md) từ bình luận bàn giao của TV5; phần đối chiếu trực quan và Figma Inspect vẫn chờ TV5/TV2. Giao diện hiện chỉ có tab tài khoản và vai trò/quyền; tra cứu audit cần gọi `GET /api/audit` trực tiếp.

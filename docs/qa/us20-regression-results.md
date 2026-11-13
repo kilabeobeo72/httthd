@@ -5,7 +5,7 @@
 ## Môi trường và dữ liệu
 
 - PostgreSQL 17 Alpine cô lập; backend xUnit tạo và xóa DB riêng từng test. DB `httthd_us20_demo` được tạo riêng để khởi động API và seed Admin giả, không dùng production. API khởi động được trên `http://localhost:5000`, Vite trên `http://127.0.0.1:5173` (13/11/2026). Không lưu credential hay cookie trong tài liệu.
-- Chưa xác minh thao tác UI trực tiếp. Truy cập GitLab bằng trình duyệt đã khôi phục, nhưng chưa chạy kịch bản T15.1 trên UI thật. Figma T04.1/T04.4 chưa được đối chiếu bằng Figma Inspect; link T04.2/T04.3 chưa có trong repo. Không dùng preview dữ liệu giả làm bằng chứng.
+- Chưa xác minh thao tác UI trực tiếp và chưa chạy kịch bản T15.1 trên UI thật. Link Figma T04.2/T04.3 đã tìm được trong bình luận bàn giao ở issue #9/#10 và ghi vào [hướng dẫn UI](../ui/figma-guidelines.md); chưa mở được file để đối chiếu trực quan hoặc Figma Inspect cho cả T04.1–T04.4. Không dùng preview dữ liệu giả làm bằng chứng.
 - Lệnh build frontend: `tsc -b` đạt; `vite build` đạt trên nhánh. Backend sau ca T09.2 và sửa header cache đạt 111/111, 0 skip với PostgreSQL test. Frontend riêng sau ca refresh quyền đạt 66/66. Cần CI và lần chạy cuối trên `main` sau merge.
 
 ## Ma trận AC và kết quả thực chạy

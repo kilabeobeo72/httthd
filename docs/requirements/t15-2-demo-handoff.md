@@ -25,7 +25,7 @@
 
 - Commit `main` cuối, MR đã merge và pipeline backend/frontend đạt; test PostgreSQL không bị skip, build frontend đạt.
 - Bảng kết quả T14.1/T14.2 có fixture, HTTP/UI/DB/audit, ảnh desktop/mobile đã bỏ cookie/mật khẩu, danh sách defect và lần chạy lại.
-- Link/frame Figma T04.1/T04.4 có quyền xem; T04.2/T04.3 hoặc nguồn thiết kế thay thế được TV5/TV2 chấp nhận. Ghi sai khác đã sửa hoặc lý do chấp nhận.
+- Link Figma T04.1–T04.4 đã ghi trong [hướng dẫn UI](../ui/figma-guidelines.md), trong đó T04.2/T04.3 lấy từ bình luận bàn giao issue #9/#10. TV5/TV2 cần mở file, đối chiếu frame/Inspect và UI thật, rồi ghi sai khác đã sửa hoặc lý do chấp nhận.
 - T03.3 ghi quyết định, người/ngày chốt; TV2/TV5 duyệt T13/T15.1; TV1/TV2/TV5 xác nhận bộ bàn giao và thời điểm demo.
 
 Hiện các bằng chứng cuối trên chưa đầy đủ; file này là checklist bàn giao có thể rà soát, không phải tuyên bố hoàn thành task.
