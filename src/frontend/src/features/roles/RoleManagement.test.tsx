@@ -67,6 +67,13 @@ function createMockGateway(overrides: Partial<RoleGateway> = {}): RoleGateway {
 }
 
 describe('RoleManagement Component', () => {
+  it('shows role data without mutations when the session only has ROLE_VIEW', async () => {
+    render(<RoleManagement gateway={createMockGateway()} grantedPermissions={['ROLE_VIEW']} />);
+    expect(await screen.findByText('Phòng Kinh doanh (SALES)')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Tạo vai trò mới/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cấu hình phân quyền' })).not.toBeInTheDocument();
+    expect(screen.queryByTitle('Sửa thông tin vai trò Phòng Kinh doanh')).not.toBeInTheDocument();
+  });
   it('renders role catalog grid with roles and statistics', async () => {
     const gateway = createMockGateway();
     render(<RoleManagement gateway={gateway} />);

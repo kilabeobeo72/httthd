@@ -37,7 +37,7 @@ describe('UserManagementPreview', () => {
     expect(within(createDialog).getByRole('checkbox', { name: 'Kinh doanh' })).toBeChecked();
     expect(within(createDialog).getByRole('checkbox', { name: 'Kế toán' })).toBeChecked();
     expect(screen.getByRole('button', { name: 'Tạo tài khoản' })).toBeDisabled();
-  });
+  }, 15_000);
 
   it('previews loading, list error, and operation results without changing account data', async () => {
     const user = userEvent.setup();

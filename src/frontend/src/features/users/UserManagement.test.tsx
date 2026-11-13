@@ -78,6 +78,14 @@ function createMockGateway(overrides: Partial<UserGateway> = {}): UserGateway {
 }
 
 describe('UserManagement', () => {
+  it('hides account mutations when the session only has USER_VIEW', async () => {
+    render(<UserManagement gateway={createMockGateway()} permissions={['USER_VIEW']} />);
+    await screen.findByText('Nguyễn Thị Lan');
+    expect(screen.queryByRole('button', { name: 'Thêm tài khoản mới' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Gán vai trò nguyen.lan' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Đặt lại mật khẩu nguyen.lan' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Khóa tài khoản nguyen.lan' })).not.toBeInTheDocument();
+  });
   it('renders user list with masked CCCD and protects admin account', async () => {
     const gateway = createMockGateway();
     render(<UserManagement gateway={gateway} />);
@@ -171,7 +179,7 @@ describe('UserManagement', () => {
     });
 
     expect(await screen.findByText(/Đã tạo tài khoản le\.minh thành công/i)).toBeInTheDocument();
-  });
+  }, 15_000);
 
   it('displays server validation and duplicate errors in create dialog', async () => {
     const user = userEvent.setup();

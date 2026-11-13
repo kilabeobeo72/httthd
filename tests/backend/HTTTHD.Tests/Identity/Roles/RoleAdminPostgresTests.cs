@@ -169,6 +169,14 @@ public sealed class RoleAdminPostgresTests
             var adminAssignAttempt = await service.AssignUserRolesAsync(actorId, testUser.Id, new AssignUserRolesRequest(["ADMIN"]));
             Assert.Equal(RoleAdminStatus.TargetNotAllowed, adminAssignAttempt.Status);
 
+            // Role identifiers may also be GUIDs; this must not bypass ADMIN protection.
+            var adminRoleId = await db.Roles.Where(r => r.Code == "ADMIN").Select(r => r.Id).SingleAsync();
+            var adminIdAttempt = await service.AssignUserRolesAsync(actorId, testUser.Id,
+                new AssignUserRolesRequest([adminRoleId.ToString()]));
+            Assert.Equal(RoleAdminStatus.TargetNotAllowed, adminIdAttempt.Status);
+            Assert.Empty(await db.UserRoles.Where(r => r.UserAccountId == testUser.Id).ToListAsync());
+            Assert.False(await db.AuditRecords.AnyAsync(a => a.Action == "ROLE_ASSIGN" && a.TargetId == testUser.Id));
+
             // Assign multiple roles: SALES and OPERATIONS
             var assignResult = await service.AssignUserRolesAsync(actorId, testUser.Id, new AssignUserRolesRequest(["SALES", "OPERATIONS"]));
             Assert.Equal(RoleAdminStatus.Success, assignResult.Status);

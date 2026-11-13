@@ -19,11 +19,17 @@ export function RoleManagement({
   gateway = httpRoleGateway,
   sessionControls,
   onNavigateTab,
+  grantedPermissions,
+  visibleNavItems,
 }: {
   gateway?: RoleGateway;
   sessionControls?: SessionControls;
   onNavigateTab?: (tab: string) => void;
+  grantedPermissions?: readonly string[];
+  visibleNavItems?: readonly string[];
 }) {
+  const canManage = grantedPermissions === undefined || grantedPermissions.includes('ROLE_MANAGE');
+  const canAssignPermissions = grantedPermissions === undefined || grantedPermissions.includes('PERM_ASSIGN');
   const [roles, setRoles] = useState<RoleItem[]>([]);
   const [permissions, setPermissions] = useState<PermissionItem[]>([]);
   const [loading, setLoading] = useState(false);
@@ -93,8 +99,9 @@ export function RoleManagement({
         <AppSidebar
           currentTab="roles"
           onNavigateTab={onNavigateTab}
+          visibleItems={visibleNavItems}
           displayName={displayName}
-          roleTitle="Quản trị viên"
+          roleTitle={sessionControls ? 'Tài khoản đang đăng nhập' : 'Quản trị hệ thống'}
           sidebarOpen={sidebarOpen}
           onCloseSidebar={() => setSidebarOpen(false)}
         />
@@ -169,6 +176,8 @@ export function RoleManagement({
           ) : (
             <RoleCatalogGrid
               roles={roles}
+              canManage={canManage}
+              canAssignPermissions={canAssignPermissions}
               loading={loading}
               error={error}
               onRetry={loadData}

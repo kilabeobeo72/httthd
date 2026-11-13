@@ -1,6 +1,6 @@
-# Giao diện xác thực và xem trước quản lý tài khoản
+# Giao diện xác thực, tài khoản và phân quyền
 
-React, TypeScript và Vite triển khai UC-01–03: đăng nhập, ghi nhớ phiên, đổi mật khẩu lần đầu và tự đổi mật khẩu. Màn quản lý tài khoản theo UC-04/05/07/08 hiện là bản xem trước T10, chưa nối API tài khoản. Màn đăng nhập bám [Figma T04.4](https://www.figma.com/design/fyAYUBnTLKRm3fB3kXkkOL/Untitled?node-id=0-1). Font Inter được đóng gói bằng `@fontsource/inter`, gồm tiếng Việt. Font, màu và khoảng cách dùng chung ở `src/shared/styles/`; icon và ô mật khẩu ở `src/shared/ui/`.
+React, TypeScript và Vite triển khai đăng nhập, đổi mật khẩu, quản lý tài khoản và vai trò/quyền. Giao diện chính kết nối API thật; bản xem trước tài khoản vẫn có ở `?preview=users` trong Development. Màn đăng nhập bám [Figma T04.4](https://www.figma.com/design/fyAYUBnTLKRm3fB3kXkkOL/Untitled?node-id=0-1). Font Inter được đóng gói bằng `@fontsource/inter`, gồm tiếng Việt. Font, màu và khoảng cách dùng chung ở `src/shared/styles/`; icon và ô mật khẩu ở `src/shared/ui/`.
 
 ## Chạy demo
 
@@ -11,11 +11,11 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Mở `http://127.0.0.1:5173/`. Vite chuyển `/api` tới `http://127.0.0.1:5000`; dùng đúng hostname `127.0.0.1` để cookie hoạt động. Client gửi cookie bằng `credentials: include`, không lưu mật khẩu hoặc token trong local storage. Sau khi Admin bootstrap đăng nhập lần đầu, giao diện yêu cầu đổi mật khẩu; phiên cũ bị thu hồi và người dùng đăng nhập lại. Trong môi trường `pnpm dev`, phiên thường sau đăng nhập mở màn quản lý tài khoản minh họa; vẫn có thể đổi mật khẩu và đăng xuất từ thanh trên cùng. Bản build production giữ màn chào hiện tại cho tới khi API T07 và kiểm tra quyền T09.1 sẵn sàng.
+Mở `http://127.0.0.1:5173/`. Vite chuyển `/api` tới `http://127.0.0.1:5000`; dùng đúng hostname `127.0.0.1` để cookie hoạt động. Client gửi cookie bằng `credentials: include`, không lưu mật khẩu hoặc token trong local storage. Sau khi Admin bootstrap đăng nhập lần đầu, giao diện yêu cầu đổi mật khẩu; phiên cũ bị thu hồi và người dùng đăng nhập lại. Phiên thường dùng quyền hiệu lực từ API phiên để mở màn quản lý tài khoản hoặc vai trò và chỉ hiện thao tác được phép. API kiểm tra quyền lại trên từng request.
 
 ### Xem trước màn quản lý người dùng
 
-Mở `http://127.0.0.1:5173/?preview=users` khi đang chạy `pnpm dev` để xem độc lập **không qua đăng nhập**, hoặc đăng nhập tại `/` để xem màn này cùng phiên demo. Trang bám [Figma T04.1](https://www.figma.com/design/ZGKVyD75yJDA4nhbxzQ1nA/Untitled?node-id=0-1) và trình bày danh sách, tìm kiếm/lọc, phân trang, cùng các hộp thoại tạo, khóa/mở khóa và đặt lại mật khẩu. Mục “Trạng thái minh họa” cho phép xem trạng thái tải, lỗi tải và kết quả thao tác. Dữ liệu trên trang hoàn toàn giả lập; không lấy `UserAccounts` từ DB và các nút xác nhận thay đổi bị vô hiệu hóa. API T07 và guard quyền T09.1 cần hoàn thành trước khi nối các thao tác thực tế. Xem [bàn giao T10](../../docs/requirements/t10-user-management-ui-handoff.md) để biết phạm vi và phần chưa triển khai.
+Mở `http://127.0.0.1:5173/?preview=users` khi đang chạy `pnpm dev` để xem độc lập **không qua đăng nhập**. Trang bám [Figma T04.1](https://www.figma.com/design/ZGKVyD75yJDA4nhbxzQ1nA/Untitled?node-id=0-1) và trình bày các trạng thái minh họa; dữ liệu giả lập và các nút xác nhận thay đổi bị vô hiệu hóa. Đăng nhập tại `/` để dùng giao diện thật với dữ liệu từ API.
 
 ## Kiểm thử frontend
 
@@ -28,7 +28,7 @@ pnpm build
 
 | Chức năng | API | Kết quả |
 | --- | --- | --- |
-| Kiểm tra phiên | `GET /api/auth/session` | `200` với `{ kind: "normal" | "restricted", displayName }`; `401` nếu không hợp lệ |
+| Kiểm tra phiên | `GET /api/auth/session` | `200` với `{ kind: "normal" | "restricted", displayName, permissions: string[] }`; `401` nếu không hợp lệ |
 | Đăng nhập | `POST /api/auth/login` | `{ identifier, password, rememberSession }`, trả phiên và cookie |
 | Đổi mật khẩu | `POST /api/auth/change-password` | `{ currentPassword, newPassword }`, thành công `204` và thu hồi mọi phiên |
 | Đăng xuất | `POST /api/auth/logout` | `204`, gọi lại vẫn `204` |

@@ -26,12 +26,17 @@ export function UserManagement({
   roleGateway = httpRoleGateway,
   sessionControls,
   onNavigateTab,
+  permissions,
+  visibleNavItems,
 }: {
   gateway?: UserGateway;
   roleGateway?: RoleGateway;
   sessionControls?: SessionControls;
   onNavigateTab?: (tab: string) => void;
+  permissions?: readonly string[];
+  visibleNavItems?: readonly string[];
 }) {
+  const allowed = (code: string) => permissions === undefined || permissions.includes(code);
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<'all' | 'active' | 'locked'>('all');
   const [role, setRole] = useState<string>('all');
@@ -118,6 +123,7 @@ export function UserManagement({
         <AppSidebar
           currentTab="users"
           onNavigateTab={onNavigateTab}
+          visibleItems={visibleNavItems}
           displayName={displayName}
           roleTitle={sessionControls ? 'Tài khoản đang đăng nhập' : 'Quản trị hệ thống'}
           sidebarOpen={sidebarOpen}
@@ -265,13 +271,13 @@ export function UserManagement({
                   ))}
                 </select>
               </label>
-              <button
+              {allowed('USER_CREATE') && <button
                 className="user-preview-primary users-toolbar__add"
                 onClick={() => setDialog({ kind: 'create' })}
               >
                 <Icon name="plus" size={18} />
                 Thêm tài khoản mới
-              </button>
+              </button>}
             </div>
 
             <div className="users-table-shell">
@@ -374,23 +380,23 @@ export function UserManagement({
                               <span className="users-table__protected">Tài khoản hệ thống</span>
                             ) : (
                               <div className="users-table__actions">
-                                <button
+                                {allowed('ROLE_ASSIGN') && <button
                                   className="user-preview-icon-button"
                                   title={`Gán vai trò ${user.userName}`}
                                   aria-label={`Gán vai trò ${user.userName}`}
                                   onClick={() => setAssigningUser(user)}
                                 >
                                   <Icon name="shield" size={17} />
-                                </button>
-                                <button
+                                </button>}
+                                {allowed('USER_RESET_PASSWORD') && <button
                                   className="user-preview-icon-button"
                                   title={`Đặt lại mật khẩu ${user.userName}`}
                                   aria-label={`Đặt lại mật khẩu ${user.userName}`}
                                   onClick={() => setDialog({ kind: 'reset', user })}
                                 >
                                   <Icon name="key" size={17} />
-                                </button>
-                                <button
+                                </button>}
+                                {allowed('USER_LOCK') && <button
                                   className="user-preview-icon-button"
                                   title={
                                     user.status === 'Active'
@@ -413,7 +419,9 @@ export function UserManagement({
                                     name={user.status === 'Active' ? 'lock' : 'unlock'}
                                     size={17}
                                   />
-                                </button>
+                                </button>}
+                                {!allowed('ROLE_ASSIGN') && !allowed('USER_RESET_PASSWORD') && !allowed('USER_LOCK') &&
+                                  <span className="users-table__protected">Chỉ xem</span>}
                               </div>
                             )}
                           </td>

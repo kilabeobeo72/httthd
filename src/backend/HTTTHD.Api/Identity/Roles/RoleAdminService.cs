@@ -331,6 +331,9 @@ public sealed class RoleAdminService(AppDbContext db, TimeProvider clock)
                 return RoleAdminResult.Fail(RoleAdminStatus.InvalidInput, fields);
             }
 
+            if (matched.Code == AdminRoleCode)
+                return RoleAdminResult.Fail(RoleAdminStatus.TargetNotAllowed);
+
             targetRoleEntities.Add(matched);
         }
 

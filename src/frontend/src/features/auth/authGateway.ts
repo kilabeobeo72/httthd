@@ -1,4 +1,4 @@
-export type Session = { kind: 'normal' | 'restricted'; displayName: string };
+export type Session = { kind: 'normal' | 'restricted'; displayName: string; permissions: string[] };
 
 export interface AuthGateway {
   currentSession(): Promise<Session | null>;

@@ -46,6 +46,7 @@ export type AppSidebarProps = {
   roleTitle?: string;
   sidebarOpen: boolean;
   onCloseSidebar: () => void;
+  visibleItems?: readonly string[];
 };
 
 export function AppSidebar({
@@ -55,6 +56,7 @@ export function AppSidebar({
   roleTitle = 'Quản trị viên',
   sidebarOpen,
   onCloseSidebar,
+  visibleItems,
 }: AppSidebarProps) {
   const handleItemClick = (id: string) => {
     onCloseSidebar();
@@ -94,7 +96,10 @@ export function AppSidebar({
 
         {/* Navigation Sections */}
         <nav className="app-sidebar__nav" aria-label="Menu chức năng">
-          {APP_NAV_SECTIONS.map((section) => (
+          {APP_NAV_SECTIONS.map((section) => ({
+            ...section,
+            items: section.items.filter((item) => !visibleItems || visibleItems.includes(item.id)),
+          })).filter((section) => section.items.length > 0).map((section) => (
             <div key={section.title} className="app-sidebar__section-group">
               <p className="app-sidebar__section">{section.title}</p>
               <div className="app-sidebar__items">

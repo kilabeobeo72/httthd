@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using HTTTHD.Api.Identity.Authentication;
+using HTTTHD.Api.Identity.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -205,6 +206,33 @@ public sealed class AuthEndpointTests
     }
 
     [Fact]
+    public async Task NormalSessionReturnsCurrentEffectivePermissions()
+    {
+        await using var harness = await AuthApiHarness.CreateAsync();
+        harness.Permissions.Codes = ["USER_VIEW", "ROLE_VIEW"];
+        var login = await harness.LoginAsync("cuong", "ValidPass1", false);
+        var loginBody = await login.Content.ReadFromJsonAsync<SessionResponse>();
+        Assert.Equal(["ROLE_VIEW", "USER_VIEW"], loginBody!.Permissions);
+
+        harness.Permissions.Codes = ["USER_VIEW"];
+        var session = await harness.GetSessionAsync(harness.CookieFrom(login));
+        var sessionBody = await session.Content.ReadFromJsonAsync<SessionResponse>();
+        Assert.Equal(["USER_VIEW"], sessionBody!.Permissions);
+    }
+
+    [Fact]
+    public async Task RestrictedSessionDoesNotExposeManagementPermissions()
+    {
+        await using var harness = await AuthApiHarness.CreateAsync(requiresPasswordChange: true);
+        harness.Permissions.Codes = ["USER_VIEW"];
+        var login = await harness.LoginAsync("cuong", "ValidPass1", false);
+        var response = await login.Content.ReadFromJsonAsync<SessionResponse>();
+        Assert.Empty(response!.Permissions);
+    }
+
+    private sealed record SessionResponse(string Kind, string DisplayName, string[] Permissions);
+
+    [Fact]
     public async Task SamePasswordGetsSpecificValidationErrorAndKeepsSession()
     {
         await using var harness = await AuthApiHarness.CreateAsync();
@@ -224,13 +252,16 @@ public sealed class AuthEndpointTests
         public HttpClient Client { get; }
         public ApiClock Clock { get; }
         public ApiAuthStore Store { get; }
+        public ApiPermissionService Permissions { get; }
 
-        private AuthApiHarness(WebApplication app, HttpClient client, ApiClock clock, ApiAuthStore store)
+        private AuthApiHarness(WebApplication app, HttpClient client, ApiClock clock, ApiAuthStore store,
+            ApiPermissionService permissions)
         {
             _app = app;
             Client = client;
             Clock = clock;
             Store = store;
+            Permissions = permissions;
         }
 
         public static async Task<AuthApiHarness> CreateAsync(bool requiresPasswordChange = false,
@@ -244,10 +275,12 @@ public sealed class AuthEndpointTests
             var passwords = new PasswordHashService();
             var store = new ApiAuthStore(new AuthAccount(Guid.NewGuid(), "cuong", "cuong@example.com",
                 "Cường", passwords.Hash("ValidPass1"), false, requiresPasswordChange));
+            var permissions = new ApiPermissionService();
             builder.Services.AddSingleton<TimeProvider>(clock);
             builder.Services.AddAuthCors(builder.Configuration);
             builder.Services.AddSingleton<IPasswordHashService>(passwords);
             builder.Services.AddSingleton<IAuthStore>(store);
+            builder.Services.AddSingleton<IPermissionService>(permissions);
             builder.Services.AddSingleton(new AuthSessionOptions(TimeSpan.FromHours(8),
                 TimeSpan.FromDays(7), TimeSpan.FromMinutes(30)));
             builder.Services.AddScoped<AuthService>();
@@ -258,7 +291,7 @@ public sealed class AuthEndpointTests
             await app.StartAsync();
             var client = app.GetTestClient();
             client.BaseAddress = new Uri(Origin);
-            return new AuthApiHarness(app, client, clock, store);
+            return new AuthApiHarness(app, client, clock, store, permissions);
         }
 
         public Task<HttpResponseMessage> LoginAsync(string identifier, string password, bool rememberSession) =>
@@ -303,6 +336,17 @@ public sealed class AuthEndpointTests
         private DateTimeOffset _now = new(2026, 11, 10, 0, 0, 0, TimeSpan.Zero);
         public override DateTimeOffset GetUtcNow() => _now;
         public void Advance(TimeSpan span) => _now = _now.Add(span);
+    }
+
+    private sealed class ApiPermissionService : IPermissionService
+    {
+        public HashSet<string> Codes { get; set; } = [];
+
+        public Task<IReadOnlySet<string>> GetEffectivePermissionsAsync(Guid accountId,
+            CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlySet<string>>(Codes);
+
+        public Task<bool> HasPermissionAsync(Guid accountId, string permissionCode,
+            CancellationToken cancellationToken = default) => Task.FromResult(Codes.Contains(permissionCode));
     }
 
     private sealed class ApiAuthStore(AuthAccount account) : IAuthStore

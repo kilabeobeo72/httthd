@@ -1,6 +1,6 @@
 # T03.3 — Hợp đồng API US quản lý người dùng và phân quyền
 
-**Người phụ trách:** TV3 Dương. **Trạng thái:** Bản đề xuất để TV1, TV4 và TV5 rà soát; chưa phải hợp đồng đã chốt. Phần xác thực dựa trên [đề xuất T06](t06-auth-contract-proposal.md); phần tài khoản (T07) đã có code trong cùng bản thay đổi. Phần vai trò/quyền (T08) và tra cứu audit mới là đặc tả, chưa có code.
+**Người phụ trách:** TV3 Dương. **Trạng thái:** Bản đề xuất để TV1, TV4 và TV5 rà soát; chưa phải hợp đồng đã chốt. Phần xác thực dựa trên [đề xuất T06](t06-auth-contract-proposal.md). API tài khoản (T07), vai trò/quyền (T08) và tra cứu audit (T12.2) đã có code; các bên vẫn cần xác nhận hợp đồng trước khi đóng T03.3.
 
 Căn cứ: [quy tắc và tiêu chí nghiệm thu](us-rules-acceptance.md), [ma trận vai trò/quyền](role-permission-matrix.md), [Use Case](use-cases.md).
 
@@ -30,10 +30,12 @@ Mã lỗi trường: `REQUIRED`, `INVALID_FORMAT`, `TOO_LONG`, `WEAK_PASSWORD`, 
 
 | Route | Kết quả | Ghi chú |
 | --- | --- | --- |
-| `POST /api/auth/login` | `200 {kind, displayName}` + cookie | `400 INVALID_INPUT`, `401 INVALID_CREDENTIALS`, `423 ACCOUNT_LOCKED` |
-| `GET /api/auth/session` | `200 {kind, displayName}` | `401 SESSION_INVALID`, `423 ACCOUNT_LOCKED` |
+| `POST /api/auth/login` | `200 {kind, displayName, permissions}` + cookie | `400 INVALID_INPUT`, `401 INVALID_CREDENTIALS`, `423 ACCOUNT_LOCKED` |
+| `GET /api/auth/session` | `200 {kind, displayName, permissions}` | `401 SESSION_INVALID`, `423 ACCOUNT_LOCKED` |
 | `POST /api/auth/change-password` | `204`, thu hồi mọi phiên | `400 INVALID_CURRENT_PASSWORD`/`WEAK_PASSWORD`/`PASSWORD_UNCHANGED` |
 | `POST /api/auth/logout` | `204`, luôn xóa cookie, lặp lại an toàn | |
+
+`permissions` là mảng mã quyền hiệu lực hiện tại, sắp xếp theo mã; phiên hạn chế trả mảng rỗng. Frontend dùng mảng này để hiển thị thao tác, còn backend kiểm tra lại quyền từ DB ở từng request.
 
 ## Quản lý tài khoản (T07, đã có code)
 
@@ -63,13 +65,22 @@ Không có route sửa thông tin tài khoản (`US-ACC-02`, `AC-22`).
 
 Đã ghi trong cùng giao dịch của T07 với `Action` là `USER_CREATE`, `USER_RESET_PASSWORD`, `USER_LOCK`, `USER_UNLOCK`; `TargetType = "Account"`; `ActorAccountId` là người thao tác; `BeforeJson`/`AfterJson` chỉ chứa trạng thái và cờ bắt buộc đổi mật khẩu; `Reason` là lý do khóa. Không chứa mật khẩu, hash hay token (`AC-17`). Hai hành động từ T06 (`LOGIN_SUCCEEDED`, `PASSWORD_CHANGED`) vẫn giữ nguyên.
 
-Đề xuất cho route tra cứu (chưa có code): `GET /api/audit?actor&target&action&from&to&page&pageSize`, quyền `AUDIT_VIEW`, chỉ đọc, sắp xếp mới nhất trước.
+### Tra cứu audit (T12.2, đã có code)
 
-## Vai trò và quyền (T08, chỉ đặc tả)
+`GET /api/audit?actor&target&action&from&to&page&pageSize`, quyền `AUDIT_VIEW`, chỉ đọc, header `Cache-Control: no-store`.
+
+- `actor`, `target`: GUID tài khoản. `target` khớp `TargetId` hoặc `TargetAccountId`. `action`: mã chính xác, ví dụ `USER_LOCK`. `from`, `to`: ISO 8601, bao gồm hai đầu mút, quy về UTC.
+- Các bộ lọc kết hợp bằng AND. `page` mặc định 1 (tối thiểu 1); `pageSize` mặc định 20, giới hạn 1–100.
+- Sắp xếp `OccurredAtUtc` giảm dần, rồi `Id` giảm dần.
+- 200: `{ items: [{ id, occurredAtUtc, action, actorAccountId, actorUserName, targetType, targetId, targetAccountId, targetUserName, before, after, reason }], page, pageSize, totalCount }`. Bản ghi không có người thao tác (ví dụ `ADMIN_BOOTSTRAPPED`) có `actorUserName = null`.
+- 400 `INVALID_INPUT` kèm `fields` (`INVALID_FORMAT`, `TOO_LONG`, `INVALID_RANGE`). 401/403/423 theo guard chung.
+
+## Vai trò và quyền (T08)
 
 | Route | Quyền | Ghi chú |
 | --- | --- | --- |
-| `GET /api/roles`, `GET /api/roles/{id}` | `ROLE_VIEW` | Kèm danh sách quyền của vai trò |
+| `GET /api/roles` | `ROLE_VIEW` hoặc `ROLE_ASSIGN` | Kèm danh sách quyền để xem hoặc chọn vai trò khi gán |
+| `GET /api/roles/{id}` | `ROLE_VIEW` | Chi tiết và danh sách quyền của vai trò |
 | `GET /api/permissions` | `ROLE_VIEW` | Danh mục 35 quyền |
 | `POST /api/roles`, `PUT /api/roles/{id}` | `ROLE_MANAGE` | Chỉ sửa tên và mô tả; mã vai trò bất biến |
 | `PUT /api/users/{id}/roles` | `ROLE_ASSIGN` | Thay toàn bộ tập vai trò không phải `ADMIN`; từ chối đích là Admin |

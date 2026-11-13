@@ -16,7 +16,7 @@ public static class RoleEndpoints
 
         rolesGroup.MapGet("", async (RoleAdminService service, CancellationToken ct) =>
             Results.Ok(await service.ListRolesAsync(ct))
-        ).RequirePermission("ROLE_VIEW");
+        ).RequireAnyPermission("ROLE_VIEW", "ROLE_ASSIGN");
 
         rolesGroup.MapGet("/{id:guid}", async (Guid id, RoleAdminService service, CancellationToken ct) =>
         {

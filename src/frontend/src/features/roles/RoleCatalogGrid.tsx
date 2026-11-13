@@ -11,6 +11,8 @@ export function RoleCatalogGrid({
   onEditRole,
   onConfigurePermissions,
   onViewDetails,
+  canManage = true,
+  canAssignPermissions = true,
 }: {
   roles: RoleItem[];
   loading: boolean;
@@ -20,6 +22,8 @@ export function RoleCatalogGrid({
   onEditRole: (role: RoleItem) => void;
   onConfigurePermissions: (role: RoleItem) => void;
   onViewDetails: (role: RoleItem) => void;
+  canManage?: boolean;
+  canAssignPermissions?: boolean;
 }) {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<'all' | 'system' | 'custom'>('all');
@@ -66,14 +70,14 @@ export function RoleCatalogGrid({
             Định nghĩa chức danh và quyền hạn logistics
           </p>
         </div>
-        <button
+        {canManage && <button
           type="button"
           className="role-btn role-btn--primary"
           onClick={onCreateRole}
         >
           <Icon name="plus" size={16} />
           <span>Tạo vai trò mới</span>
-        </button>
+        </button>}
       </div>
 
       {/* Catalog Overview Metrics */}
@@ -200,7 +204,7 @@ export function RoleCatalogGrid({
                 </div>
 
                 <div className="role-card__actions">
-                  {isAdmin ? (
+                  {isAdmin || !canManage && !canAssignPermissions ? (
                     <button
                       type="button"
                       className="role-btn role-btn--secondary role-btn--full"
@@ -210,14 +214,14 @@ export function RoleCatalogGrid({
                     </button>
                   ) : (
                     <>
-                      <button
+                      {canAssignPermissions && <button
                         type="button"
                         className="role-btn role-btn--primary role-btn--flex"
                         onClick={() => onConfigurePermissions(role)}
                       >
                         Cấu hình phân quyền
-                      </button>
-                      <button
+                      </button>}
+                      {canManage && <button
                         type="button"
                         className="role-btn role-btn--secondary role-btn--icon-text"
                         onClick={() => onEditRole(role)}
@@ -225,7 +229,7 @@ export function RoleCatalogGrid({
                       >
                         <Icon name="pencil" size={14} />
                         <span>Chỉnh sửa</span>
-                      </button>
+                      </button>}
                     </>
                   )}
                 </div>

@@ -43,7 +43,9 @@ async function readSession(response: Response, context: 'login' | 'protected'): 
   if (!response.ok) throw failure(response, context);
   const value: unknown = await response.json();
   if (!value || typeof value !== 'object' || !('kind' in value) || !('displayName' in value) ||
-      (value.kind !== 'normal' && value.kind !== 'restricted') || typeof value.displayName !== 'string') {
+      !('permissions' in value) ||
+      (value.kind !== 'normal' && value.kind !== 'restricted') || typeof value.displayName !== 'string' ||
+      !Array.isArray(value.permissions) || !value.permissions.every((code) => typeof code === 'string')) {
     throw new Error('Phản hồi phiên làm việc không hợp lệ.');
   }
   return value as Session;

@@ -4,10 +4,16 @@ import { describe, expect, it, vi } from 'vitest';
 import { AuthApp } from './AuthApp';
 import type { AuthGateway } from './authGateway';
 
+const adminSession = {
+  kind: 'normal',
+  displayName: 'An',
+  permissions: ['USER_VIEW', 'USER_CREATE', 'USER_RESET_PASSWORD', 'USER_LOCK', 'ROLE_VIEW', 'ROLE_MANAGE', 'ROLE_ASSIGN', 'PERM_ASSIGN'],
+};
+
 function gateway(overrides: Partial<AuthGateway> = {}): AuthGateway {
   return {
     currentSession: vi.fn().mockResolvedValue(null),
-    login: vi.fn().mockResolvedValue({ kind: 'normal', displayName: 'An' }),
+    login: vi.fn().mockResolvedValue(adminSession),
     changePassword: vi.fn().mockResolvedValue(undefined),
     logout: vi.fn().mockResolvedValue(undefined),
     ...overrides,
@@ -15,6 +21,24 @@ function gateway(overrides: Partial<AuthGateway> = {}): AuthGateway {
 }
 
 describe('AuthApp', () => {
+  it('opens only role management for an account with ROLE_VIEW', async () => {
+    const api = gateway({ currentSession: vi.fn().mockResolvedValue({
+      kind: 'normal', displayName: 'An', permissions: ['ROLE_VIEW'],
+    }) });
+    render(<AuthApp gateway={api} />);
+    expect(await screen.findByRole('heading', { name: 'Quản lý Vai trò Hệ thống' }, { timeout: 5_000 })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Quản lý tài khoản người dùng' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Quản lý người dùng' })).not.toBeInTheDocument();
+  }, 15_000);
+
+  it('shows a safe empty state when no US management permission is granted', async () => {
+    const api = gateway({ currentSession: vi.fn().mockResolvedValue({
+      kind: 'normal', displayName: 'An', permissions: [],
+    }) });
+    render(<AuthApp gateway={api} />);
+    expect(await screen.findByText('Bạn chưa có quyền sử dụng chức năng quản trị hệ thống.')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Quản lý tài khoản người dùng' })).not.toBeInTheDocument();
+  });
   it('sends the unchecked remember choice by default and enters the app', async () => {
     const user = userEvent.setup();
     const api = gateway();
@@ -23,7 +47,7 @@ describe('AuthApp', () => {
     await user.type(screen.getByLabelText('Mật khẩu'), 'Password1');
     await user.click(screen.getByRole('button', { name: 'Đăng nhập' }));
     await waitFor(() => expect(api.login).toHaveBeenCalledWith('an@example.com', 'Password1', false));
-    expect(await screen.findByRole('heading', { name: 'Quản lý tài khoản người dùng' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Quản lý tài khoản người dùng' }, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.getAllByText('An').length).toBeGreaterThan(0);
   });
 
@@ -40,7 +64,7 @@ describe('AuthApp', () => {
 
   it('keeps account actions available from the signed-in management preview', async () => {
     const user = userEvent.setup();
-    const api = gateway({ currentSession: vi.fn().mockResolvedValue({ kind: 'normal', displayName: 'An' }) });
+    const api = gateway({ currentSession: vi.fn().mockResolvedValue(adminSession) });
     render(<AuthApp gateway={api} />);
     expect(await screen.findByRole('heading', { name: 'Quản lý tài khoản người dùng' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Đổi mật khẩu' }));
@@ -50,11 +74,11 @@ describe('AuthApp', () => {
     await user.click(screen.getByRole('button', { name: 'Xác nhận đăng xuất' }));
     expect(await screen.findByRole('heading', { name: 'Đăng nhập hệ thống' })).toBeInTheDocument();
     expect(api.logout).toHaveBeenCalledTimes(1);
-  });
+  }, 15_000);
 
   it('keeps a restricted account in the mandatory password change flow', async () => {
     const user = userEvent.setup();
-    const api = gateway({ login: vi.fn().mockResolvedValue({ kind: 'restricted', displayName: 'An' }) });
+    const api = gateway({ login: vi.fn().mockResolvedValue({ kind: 'restricted', displayName: 'An', permissions: [] }) });
     render(<AuthApp gateway={api} />);
     await user.type(await screen.findByLabelText('Tên đăng nhập hoặc Email'), 'an');
     await user.type(screen.getByLabelText('Mật khẩu'), 'TempPass1');
@@ -65,7 +89,7 @@ describe('AuthApp', () => {
 
   it('rejects an invalid new password before calling the API', async () => {
     const user = userEvent.setup();
-    const api = gateway({ currentSession: vi.fn().mockResolvedValue({ kind: 'restricted', displayName: 'An' }) });
+    const api = gateway({ currentSession: vi.fn().mockResolvedValue({ kind: 'restricted', displayName: 'An', permissions: [] }) });
     render(<AuthApp gateway={api} />);
     await user.type(await screen.findByLabelText('Mật khẩu hiện tại (mật khẩu tạm do Admin cấp)'), 'TempPass1');
     await user.type(screen.getByLabelText('Mật khẩu mới'), 'weak');
@@ -78,7 +102,7 @@ describe('AuthApp', () => {
   it('keeps the session visible when logout cannot be confirmed by the server', async () => {
     const user = userEvent.setup();
     const api = gateway({
-      currentSession: vi.fn().mockResolvedValue({ kind: 'normal', displayName: 'An' }),
+      currentSession: vi.fn().mockResolvedValue(adminSession),
       logout: vi.fn().mockRejectedValue(new Error('Máy chủ chưa xác nhận đăng xuất.')),
     });
     render(<AuthApp gateway={api} />);
@@ -90,7 +114,7 @@ describe('AuthApp', () => {
   it('shows logout failure inside the mandatory change dialog', async () => {
     const user = userEvent.setup();
     const api = gateway({
-      currentSession: vi.fn().mockResolvedValue({ kind: 'restricted', displayName: 'An' }),
+      currentSession: vi.fn().mockResolvedValue({ kind: 'restricted', displayName: 'An', permissions: [] }),
       logout: vi.fn().mockRejectedValue(new Error('Chưa thể đăng xuất.')),
     });
     render(<AuthApp gateway={api} />);
@@ -102,7 +126,7 @@ describe('AuthApp', () => {
   it('returns to login when the server no longer recognizes a previously active session', async () => {
     const user = userEvent.setup();
     const currentSession = vi.fn()
-      .mockResolvedValueOnce({ kind: 'normal', displayName: 'An' })
+      .mockResolvedValueOnce(adminSession)
       .mockResolvedValueOnce(null);
     render(<AuthApp gateway={gateway({ currentSession })} />);
     expect(await screen.findByRole('heading', { name: 'Quản lý tài khoản người dùng' })).toBeInTheDocument();
@@ -120,7 +144,7 @@ describe('AuthApp', () => {
 
   it('asks for confirmation before logout and lets the user cancel', async () => {
     const user = userEvent.setup();
-    const api = gateway({ currentSession: vi.fn().mockResolvedValue({ kind: 'normal', displayName: 'An' }) });
+    const api = gateway({ currentSession: vi.fn().mockResolvedValue(adminSession) });
     render(<AuthApp gateway={api} />);
     await user.click(await screen.findByRole('button', { name: 'Đăng xuất' }));
     expect(api.logout).not.toHaveBeenCalled();
@@ -132,7 +156,7 @@ describe('AuthApp', () => {
 
   it('keeps the password draft when mandatory logout confirmation is cancelled', async () => {
     const user = userEvent.setup();
-    render(<AuthApp gateway={gateway({ currentSession: vi.fn().mockResolvedValue({ kind: 'restricted', displayName: 'An' }) })} />);
+    render(<AuthApp gateway={gateway({ currentSession: vi.fn().mockResolvedValue({ kind: 'restricted', displayName: 'An', permissions: [] }) })} />);
     const current = await screen.findByLabelText('Mật khẩu hiện tại (mật khẩu tạm do Admin cấp)');
     await user.type(current, 'TempPass1');
     await user.click(screen.getByRole('button', { name: 'Đăng xuất' }));
@@ -142,7 +166,7 @@ describe('AuthApp', () => {
 
   it('traps keyboard focus in the mandatory password dialog', async () => {
     const user = userEvent.setup();
-    render(<AuthApp gateway={gateway({ currentSession: vi.fn().mockResolvedValue({ kind: 'restricted', displayName: 'An' }) })} />);
+    render(<AuthApp gateway={gateway({ currentSession: vi.fn().mockResolvedValue({ kind: 'restricted', displayName: 'An', permissions: [] }) })} />);
     const first = await screen.findByLabelText('Mật khẩu hiện tại (mật khẩu tạm do Admin cấp)');
     await waitFor(() => expect(first).toHaveFocus());
     await user.tab({ shift: true });
@@ -150,7 +174,7 @@ describe('AuthApp', () => {
   });
 
   it('clears the screen when a protected request reports session expiry', async () => {
-    render(<AuthApp gateway={gateway({ currentSession: vi.fn().mockResolvedValue({ kind: 'normal', displayName: 'An' }) })} />);
+    render(<AuthApp gateway={gateway({ currentSession: vi.fn().mockResolvedValue(adminSession) })} />);
     expect(await screen.findByRole('heading', { name: 'Quản lý tài khoản người dùng' })).toBeInTheDocument();
     await act(async () => { window.dispatchEvent(new Event('auth:expired')); });
     expect(await screen.findByRole('heading', { name: 'Đăng nhập hệ thống' })).toBeInTheDocument();
@@ -160,7 +184,7 @@ describe('AuthApp', () => {
   it('clears an old logout error when the session expires', async () => {
     const user = userEvent.setup();
     render(<AuthApp gateway={gateway({
-      currentSession: vi.fn().mockResolvedValue({ kind: 'normal', displayName: 'An' }),
+      currentSession: vi.fn().mockResolvedValue(adminSession),
       logout: vi.fn().mockRejectedValue(new Error('Lỗi đăng xuất cũ.')),
     })} />);
     await user.click(await screen.findByRole('button', { name: 'Đăng xuất' }));

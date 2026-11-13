@@ -50,7 +50,8 @@ export function AuthApp({
           setLoggingOut(false);
           setLogoutError('');
           setNotice('Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.');
-        } else if (value.kind !== session.kind || value.displayName !== session.displayName) {
+        } else if (value.kind !== session.kind || value.displayName !== session.displayName ||
+                   value.permissions.join(',') !== session.permissions.join(',')) {
           setSession(value);
         }
       }).catch(() => {});
@@ -83,13 +84,24 @@ export function AuthApp({
   if (session === undefined) return <div className="app-loading" role="status">Đang kiểm tra phiên làm việc...</div>;
   const modalOpen = !!session && (session.kind === 'restricted' || changing || confirmingLogout);
   const UsersComponent = userGateway ? RealUsers : (DemoUsers ?? RealUsers);
+  const permissions = session?.permissions ?? [];
+  const canViewUsers = permissions.includes('USER_VIEW');
+  const canViewRoles = permissions.includes('ROLE_VIEW');
+  const visibleItems = [canViewUsers && 'users', canViewRoles && 'roles'].filter((item): item is string => Boolean(item));
+  const activeTab = currentTab === 'roles' && canViewRoles || !canViewUsers && canViewRoles ? 'roles' : 'users';
 
   return <div className={session?.kind === 'normal' ? 'demo-app' : 'auth-shell'}>
     {session?.kind === 'normal' ? <div inert={modalOpen} aria-hidden={modalOpen}>
-      {currentTab === 'roles' ? (
+      {!canViewUsers && !canViewRoles ? <main className="app-loading">
+        <p>Bạn chưa có quyền sử dụng chức năng quản trị hệ thống.</p>
+        <button type="button" onClick={() => setChanging(true)}>Đổi mật khẩu</button>
+        <button type="button" onClick={() => setConfirmingLogout(true)}>Đăng xuất</button>
+      </main> : activeTab === 'roles' ? (
         <Suspense fallback={<div className="app-loading" role="status">Đang mở màn quản lý vai trò...</div>}>
           <RealRoles
             gateway={roleGateway}
+            grantedPermissions={permissions}
+            visibleNavItems={visibleItems}
             sessionControls={{
               displayName: session.displayName,
               onChangePassword: () => { setLogoutError(''); setChanging(true); },
@@ -106,6 +118,8 @@ export function AuthApp({
           <UsersComponent
             gateway={userGateway}
             roleGateway={roleGateway}
+            permissions={permissions}
+            visibleNavItems={visibleItems}
             sessionControls={{
               displayName: session.displayName,
               onChangePassword: () => { setLogoutError(''); setChanging(true); },
