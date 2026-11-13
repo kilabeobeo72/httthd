@@ -33,6 +33,8 @@ pnpm build
 | Đổi mật khẩu | `POST /api/auth/change-password` | `{ currentPassword, newPassword }`, thành công `204` và thu hồi mọi phiên |
 | Đăng xuất | `POST /api/auth/logout` | `204`, gọi lại vẫn `204` |
 
-Phiên thường không ghi nhớ có cookie phiên trình duyệt và thời hạn server 8 giờ; phiên ghi nhớ tối đa 7 ngày. Phiên hạn chế khi phải đổi mật khẩu không được ghi nhớ, hiện dùng thời hạn tạm 30 phút chờ T03.3 chốt. Cookie `HttpOnly` và `SameSite=Lax`; frontend không tự gia hạn phiên.
+Phiên thường không ghi nhớ có cookie phiên trình duyệt và thời hạn server 8 giờ; phiên ghi nhớ tối đa 7 ngày. Phiên hạn chế khi phải đổi mật khẩu không được ghi nhớ, dùng thời hạn 30 phút theo quyết định US-20 ngày 13/11/2026. Cookie `HttpOnly` và `SameSite=Lax`; frontend không tự gia hạn phiên.
 
 Màn tự đổi mật khẩu dùng cùng hộp thoại đổi lần đầu vì Figma chưa có frame riêng; TV5 cần rà soát. Giá trị pixel từ Figma Inspect chưa xác minh trực tiếp do quyền truy cập file.
+
+Kịch bản UI và API thật để nghiệm thu nằm trong [T15.1](../../docs/requirements/t15-1-user-guide-acceptance-script.md). Link T04.2/T04.3 cho vai trò và phân quyền đã được ghi ở [hướng dẫn Figma/UI](../../docs/ui/figma-guidelines.md) từ bình luận bàn giao của TV5; phần đối chiếu trực quan và Figma Inspect vẫn chờ TV5/TV2. Giao diện hiện chỉ có tab tài khoản và vai trò/quyền; tra cứu audit cần gọi `GET /api/audit` trực tiếp.

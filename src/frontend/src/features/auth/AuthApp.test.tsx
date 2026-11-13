@@ -31,6 +31,23 @@ describe('AuthApp', () => {
     expect(screen.queryByRole('button', { name: 'Quản lý người dùng' })).not.toBeInTheDocument();
   }, 15_000);
 
+  it('refreshes management rights when the tab regains focus', async () => {
+    const currentSession = vi.fn()
+      .mockResolvedValueOnce({ kind: 'normal', displayName: 'An', permissions: ['ROLE_VIEW'] })
+      .mockResolvedValueOnce({ kind: 'normal', displayName: 'An', permissions: [] })
+      .mockResolvedValueOnce({ kind: 'normal', displayName: 'An', permissions: ['ROLE_VIEW'] });
+    render(<AuthApp gateway={gateway({ currentSession })} />);
+    expect(await screen.findByRole('heading', { name: 'Quản lý Vai trò Hệ thống' })).toBeInTheDocument();
+
+    await act(async () => { window.dispatchEvent(new Event('focus')); });
+    expect(await screen.findByText('Bạn chưa có quyền sử dụng chức năng quản trị hệ thống.')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Quản lý Vai trò Hệ thống' })).not.toBeInTheDocument();
+
+    await act(async () => { window.dispatchEvent(new Event('focus')); });
+    expect(await screen.findByRole('heading', { name: 'Quản lý Vai trò Hệ thống' })).toBeInTheDocument();
+    expect(currentSession).toHaveBeenCalledTimes(3);
+  }, 15_000);
+
   it('shows a safe empty state when no US management permission is granted', async () => {
     const api = gateway({ currentSession: vi.fn().mockResolvedValue({
       kind: 'normal', displayName: 'An', permissions: [],
