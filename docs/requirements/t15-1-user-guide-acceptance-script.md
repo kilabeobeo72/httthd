@@ -5,14 +5,14 @@
 ## Chuẩn bị môi trường demo cô lập
 
 1. Dùng PostgreSQL test, API và frontend theo [README](../../README.md). Chỉ bootstrap một Admin từ biến môi trường; mật khẩu do người chạy nhập, không ghi vào repo hoặc ảnh. Trong Development, tài khoản demo được seed nếu bật; các tài khoản này phải đổi mật khẩu tạm ở lần đăng nhập đầu. Trên DB test trống, seed tạo 6 vai trò và 35 quyền; chạy lại seed không ghi đè dữ liệu đã thay đổi.
-2. Mở frontend tại cùng hostname với API/proxy (`http://127.0.0.1:5173/` khi dev). Dùng profile trình duyệt riêng cho Admin và nhân viên; mở công cụ Network để quan sát HTTP nhưng không chụp giá trị cookie/mật khẩu.
-3. Tạo một tài khoản thường bằng UI hoặc API, xác nhận `201`, `Active`, `requiresPasswordChange=true`, chưa có vai trò. Sau đó gán vai trò riêng; thao tác này cần `ROLE_ASSIGN`. Dùng dữ liệu định danh giả, duy nhất theo lần chạy.
+2. Mở frontend tại cùng hostname với API/proxy (`http://127.0.0.1:5173/` khi dev). Đăng nhập Admin bootstrap lần đầu: đây là phiên `restricted` 30 phút, không ghi nhớ. Đổi mật khẩu ban đầu (`204`), để phiên cũ bị thu hồi, rồi đăng nhập lại bằng mật khẩu mới để có phiên thường. Dùng profile trình duyệt riêng cho Admin và nhân viên; mở công cụ Network để quan sát HTTP nhưng không chụp giá trị cookie/mật khẩu.
+3. Khi Admin đã có phiên thường, tạo một tài khoản thường bằng UI hoặc API, xác nhận `201`, `Active`, `requiresPasswordChange=true`, chưa có vai trò. Sau đó gán vai trò riêng; thao tác này cần `ROLE_ASSIGN`. Dùng dữ liệu định danh giả, duy nhất theo lần chạy.
 
 ## Kịch bản người dùng
 
 | Bước | Người và quyền | Thao tác | Kết quả cần đối chiếu | UC / AC |
 | --- | --- | --- | --- | --- |
-| 1 | Admin bootstrap | Đăng nhập bằng username hoặc email, để trống hoặc chọn “Ghi nhớ” | `POST /api/auth/login` trả `200 {kind,displayName,permissions}` và cookie `httthd.session`; giao diện mở theo quyền. Không có token trong body/local storage. Không ghi nhớ: cookie phiên, server 8 giờ; ghi nhớ: cookie có hạn 7 ngày. | UC-01; AC-01,02,23,24 |
+| 1 | Admin đã hoàn tất đổi mật khẩu bootstrap | Đăng nhập lại bằng username hoặc email, để trống hoặc chọn “Ghi nhớ” | `POST /api/auth/login` trả `200 {kind:"normal",displayName,permissions}` và cookie `httthd.session`; giao diện mở theo quyền. Không có token trong body/local storage. Không ghi nhớ: cookie phiên, server 8 giờ; ghi nhớ: cookie có hạn 7 ngày. | UC-01; AC-01,02,23,24 |
 | 2 | Tài khoản mới/chưa đổi mật khẩu | Đăng nhập bằng mật khẩu tạm, kể cả khi chọn ghi nhớ; thử mở trang quản lý | Phiên `restricted`, chỉ hiện luồng đổi mật khẩu; API US bảo vệ trả `403 SESSION_RESTRICTED`. Cookie không ghi nhớ. Đổi mật khẩu `204`, cookie cũ hết hiệu lực; đăng nhập lại bằng mật khẩu mới. | UC-01,03; AC-19,26 |
 | 3 | Admin có `USER_VIEW` | Vào “Người dùng”, tìm theo tên/username/email/CCCD/SĐT, lọc trạng thái/vai trò, đổi trang | `GET /api/users` trả danh sách phân trang; UI che CCCD, có trạng thái tải/rỗng/lỗi; Admin hiển thị chỉ xem, không có nút sửa/khóa/reset. API không trả bí mật. | UC-04; AC-08,18,22 |
 | 4 | Admin có `USER_CREATE` | Thêm tài khoản thường với định danh hợp lệ và mật khẩu tạm mạnh | `201`, hàng mới `Active`, bắt buộc đổi mật khẩu, không tự gán vai trò; audit `USER_CREATE`. Bỏ trường/sai định dạng: `400 INVALID_INPUT`; trùng: `409 DUPLICATE_FIELD`; DB/audit không đổi khi lỗi. | UC-05; AC-07,08,16,19,21 |

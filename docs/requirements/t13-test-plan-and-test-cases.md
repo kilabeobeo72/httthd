@@ -42,7 +42,7 @@
 ## 1.4. Môi trường & Công cụ kiểm thử
 - **Hệ thống Backend:** .NET 10 Web API, PostgreSQL 17 database.
 - **Công cụ kiểm thử API:** Postman / REST Client / cURL.
-- **Công cụ kiểm thử tự động:** xUnit, WebApplicationFactory, FluentAssertions.
+- **Công cụ kiểm thử tự động:** xUnit, ASP.NET Core TestHost (`UseTestServer`), Vitest và React Testing Library.
 - **Công cụ kiểm tra CSDL:** DBeaver / pgAdmin / psql CLI.
 
 ## 1.5. Tiêu chí Đạt / Không đạt (Pass / Fail Criteria)
@@ -313,7 +313,7 @@
 | **Related Use case** | `UC-08` Đặt lại mật khẩu |
 | **Input Data** | Tài khoản `locked_user` và phiên/trạng thái trước reset; Admin thử riêng từng `newPassword`: `"Aa12345"`, `"matkhau123"`, `"MATKHAU123"`, `"MatKhauABC"`. |
 | **Expected Output** | Mỗi ca trả `400 Bad Request`; mật khẩu cũ, cờ `require_password_change`, trạng thái `Locked`, phiên và audit giữ nguyên; không có email khôi phục tự động. |
-| **Test steps** | Với mỗi ca, dựng lại fixture `Locked`, gửi reset và so sánh DB/phiên/audit/outbox trước–sau; mật khẩu cũ vẫn giữ hiệu lực xác thực sau khi mở khóa bằng một fixture riêng. |
+| **Test steps** | Với mỗi ca, dựng lại fixture `Locked`, gửi reset và so sánh DB/phiên/audit trước–sau; mật khẩu cũ vẫn giữ hiệu lực xác thực sau khi mở khóa bằng một fixture riêng. |
 
 ---
 
@@ -324,7 +324,7 @@
 | **Related Use case** | `UC-08` Đặt lại mật khẩu |
 | **Input Data** | Tài khoản `locked_user`, mật khẩu tạm hợp lệ `"MoKhoaVaReset@2026"`; trong môi trường kiểm thử, gây lỗi có kiểm soát ở bước lưu reset trước khi giao dịch hoàn tất. |
 | **Expected Output** | Yêu cầu báo lỗi; hash mật khẩu, `require_password_change`, trạng thái `Locked`, phiên hợp lệ và audit đều giống trước yêu cầu; không gửi email tự động. Không có trạng thái reset/mở khóa từng phần. |
-| **Test steps** | Chụp DB/phiên/audit/outbox trước; bật điểm gây lỗi của test harness; gửi reset; so sánh toàn bộ trạng thái sau lỗi, rồi tắt điểm gây lỗi và dọn fixture. |
+| **Test steps** | Chụp DB/phiên/audit trước; bật điểm gây lỗi có kiểm soát của test harness; gửi reset; so sánh toàn bộ trạng thái sau lỗi, rồi tắt điểm gây lỗi và dọn fixture. Luồng US không có outbox/email khôi phục. |
 
 ---
 

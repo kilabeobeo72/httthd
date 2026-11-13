@@ -344,6 +344,39 @@ public sealed class AccountAdminPostgresTests
             using (var allowed = await Send(HttpMethod.Get, "/api/roles", targetCookie))
                 Assert.Equal(HttpStatusCode.OK, allowed.StatusCode);
 
+            using (var assignTwo = await Send(HttpMethod.Put, $"/api/users/{target.Id}/roles", adminCookie,
+                new { roles = new[] { "SALES", "QA_ROLE_VIEW" } }))
+                Assert.Equal(HttpStatusCode.NoContent, assignTwo.StatusCode);
+            using (var union = await Send(HttpMethod.Get, "/api/auth/session", targetCookie))
+            {
+                Assert.Equal(HttpStatusCode.OK, union.StatusCode);
+                var body = await union.Content.ReadAsStringAsync();
+                Assert.Contains("CONTRACT_CREATE", body);
+                Assert.Contains("ROLE_VIEW", body);
+            }
+            using (var removeRole = await Send(HttpMethod.Put, $"/api/users/{target.Id}/roles", adminCookie,
+                new { roles = new[] { "SALES" } }))
+                Assert.Equal(HttpStatusCode.NoContent, removeRole.StatusCode);
+            using (var removed = await Send(HttpMethod.Get, "/api/roles", targetCookie))
+                Assert.Equal(HttpStatusCode.Forbidden, removed.StatusCode);
+            var assignedRoleCodes = await (from link in db.UserRoles
+                                           join assignedRole in db.Roles on link.RoleId equals assignedRole.Id
+                                           where link.UserAccountId == target.Id
+                                           select assignedRole.Code).ToListAsync();
+            Assert.Equal(new[] { "SALES" }, assignedRoleCodes);
+            using (var remaining = await Send(HttpMethod.Get, "/api/auth/session", targetCookie))
+            {
+                var body = await remaining.Content.ReadAsStringAsync();
+                Assert.Contains("CONTRACT_CREATE", body);
+                Assert.DoesNotContain("ROLE_VIEW", body);
+            }
+
+            using (var assignAgain = await Send(HttpMethod.Put, $"/api/users/{target.Id}/roles", adminCookie,
+                new { roles = new[] { "SALES", "QA_ROLE_VIEW" } }))
+                Assert.Equal(HttpStatusCode.NoContent, assignAgain.StatusCode);
+            using (var restored = await Send(HttpMethod.Get, "/api/roles", targetCookie))
+                Assert.Equal(HttpStatusCode.OK, restored.StatusCode);
+
             using (var revoke = await Send(HttpMethod.Put, $"/api/roles/{role.Id}/permissions", adminCookie,
                 new { permissions = Array.Empty<string>() }))
                 Assert.Equal(HttpStatusCode.NoContent, revoke.StatusCode);
@@ -364,7 +397,10 @@ public sealed class AccountAdminPostgresTests
             using (var oldSession = await Send(HttpMethod.Get, "/api/auth/session", targetCookie))
                 Assert.Equal(HttpStatusCode.Unauthorized, oldSession.StatusCode);
 
-            Assert.Equal(1, await db.AuditRecords.CountAsync(a => a.Action == "ROLE_ASSIGN"));
+            Assert.Equal(4, await db.AuditRecords.CountAsync(a => a.Action == "ROLE_ASSIGN"));
+            var roleRemoval = await db.AuditRecords.SingleAsync(a => a.Action == "ROLE_ASSIGN" &&
+                a.AfterJson == "[\"SALES\"]");
+            Assert.Contains("QA_ROLE_VIEW", roleRemoval.BeforeJson);
             Assert.Equal(2, await db.AuditRecords.CountAsync(a => a.Action == "PERM_ASSIGN"));
             Assert.Equal(1, await db.AuditRecords.CountAsync(a => a.Action == "USER_LOCK"));
             Assert.Equal(1, await db.AuditRecords.CountAsync(a => a.Action == "USER_UNLOCK"));
