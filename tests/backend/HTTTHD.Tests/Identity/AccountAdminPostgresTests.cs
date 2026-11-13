@@ -64,7 +64,7 @@ public sealed class AccountAdminPostgresTests
             builder.Environment.EnvironmentName = "Testing";
             builder.WebHost.UseTestServer();
             builder.Services.AddSingleton(CreateAuth(db, clock));
-            builder.Services.AddSingleton(new PermissionService(db));
+            builder.Services.AddSingleton<IPermissionService>(new PermissionService(db));
             builder.Services.AddSingleton(service);
             await using var app = builder.Build();
             app.MapAccountEndpoints();

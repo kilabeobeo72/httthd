@@ -10,7 +10,15 @@ namespace HTTTHD.Api.Identity.Authorization;
 /// next request (US-PERM-01, AC-13, AC-14). The Locked veto is applied by the session check
 /// that runs before this service is called.
 /// </summary>
-public sealed class PermissionService(AppDbContext db)
+public interface IPermissionService
+{
+    Task<IReadOnlySet<string>> GetEffectivePermissionsAsync(Guid accountId,
+        CancellationToken cancellationToken = default);
+    Task<bool> HasPermissionAsync(Guid accountId, string permissionCode,
+        CancellationToken cancellationToken = default);
+}
+
+public sealed class PermissionService(AppDbContext db) : IPermissionService
 {
     public async Task<IReadOnlySet<string>> GetEffectivePermissionsAsync(Guid accountId,
         CancellationToken cancellationToken = default)

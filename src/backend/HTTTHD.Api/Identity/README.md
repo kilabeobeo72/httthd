@@ -9,7 +9,7 @@
 | T07 quản lý tài khoản | `Accounts/`: `GET/POST /api/users`, `POST /api/users/{id}/reset-password`, `/lock`, `/unlock`; chưa chạy build/test, cần CI xác nhận. |
 | T08 vai trò và quyền | Đã seed vai trò/quyền nền; chưa có API quản lý và gán/gỡ vai trò. |
 | T09.1 kiểm tra quyền | `Authorization/`: `RequirePermission("...")` kiểm tra Origin, phiên, quyền đọc từ DB mỗi request; chưa chạy build/test. |
-| T12.1 audit | T07 ghi `USER_CREATE`, `USER_RESET_PASSWORD`, `USER_LOCK`, `USER_UNLOCK` cùng giao dịch; chưa có API tra cứu. |
+| T12.1 audit | T07 ghi `USER_CREATE`, `USER_RESET_PASSWORD`, `USER_LOCK`, `USER_UNLOCK` cùng giao dịch; T12.2 `Audit/`: `GET /api/audit` (`AUDIT_VIEW`) tra cứu có lọc và phân trang; chưa chạy build/test. |
 
 Các route đang chạy là `POST /api/auth/login`, `GET /api/auth/session`, `POST /api/auth/change-password` và `POST /api/auth/logout`. Cookie phiên là `HttpOnly`, `SameSite=Lax`; phiên thường hết hạn tuyệt đối sau 8 giờ hoặc 7 ngày nếu chọn ghi nhớ. Phiên hạn chế dùng 30 phút **tạm thời**, còn chờ T03.3 chốt. Hợp đồng chi tiết xem [đề xuất T06](../../../../docs/requirements/t06-auth-contract-proposal.md) và [bàn giao T06/T09](../../../../docs/requirements/t06-t09-auth-handoff.md).
 
