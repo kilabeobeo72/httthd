@@ -2,6 +2,8 @@
 
 **Bản dùng để tập trình bày, ngày 13/11/2026.** Thời lượng gợi ý: 15–18 phút (7 phút giới thiệu, 8–11 phút thao tác). Người trình bày thay dữ liệu và tên tài khoản mẫu theo môi trường chạy. Tài liệu này là lời dẫn; [T15.1](t15-1-user-guide-acceptance-script.md) là bảng bước kiểm thử/ghi kết quả nghiệm thu.
 
+Nếu chia phần nói cho Quy, Quỳnh, Dương và Kiên, dùng [bộ lời dẫn theo từng người](../demo/README.md) (gợi ý 19–24 phút, gồm mở/kết của Cường).
+
 ## 1. Chuẩn bị trước buổi trình bày
 
 - Mở sẵn [đề bài PDF](QTKD_DATH.pdf), [kế hoạch XLSM](QTKD_DATH.xlsm) ở hai sheet `Công việc` và `Phân công`, [phạm vi US](us-scope.md), [Use Case](use-cases.md), [quy tắc và AC](us-rules-acceptance.md), [ma trận vai trò/quyền](role-permission-matrix.md), [UML](../uml/), [hợp đồng API](t03-3-api-contract.md), [Figma/UI](../ui/figma-guidelines.md), [T13](t13-test-plan-and-test-cases.md) và [kết quả hồi quy](../qa/us20-regression-results.md). Mở bốn link Figma từ tài liệu UI bằng tài khoản có quyền xem file. Nếu file không mở được, chỉ trình bày link và mô tả đã bàn giao; không nhận là đã đối chiếu thiết kế.
