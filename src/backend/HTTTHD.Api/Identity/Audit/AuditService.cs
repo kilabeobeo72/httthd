@@ -24,9 +24,11 @@ public sealed class AuditService(AppDbContext db)
         if (query.To is { } to) records = records.Where(record => record.OccurredAtUtc <= to);
 
         var total = await records.CountAsync(cancellationToken);
+        var offset = ((long)query.Page - 1) * query.PageSize;
+        if (offset >= total) return new AuditPage([], query.Page, query.PageSize, total);
         var rows = await records.OrderByDescending(record => record.OccurredAtUtc)
             .ThenByDescending(record => record.Id)
-            .Skip((query.Page - 1) * query.PageSize).Take(query.PageSize)
+            .Skip((int)offset).Take(query.PageSize)
             .ToListAsync(cancellationToken);
 
         var accountIds = rows.SelectMany(row => new[] { row.ActorAccountId, row.TargetAccountId })

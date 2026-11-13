@@ -86,6 +86,19 @@ public sealed class AuditLookupPostgresTests
         });
     }
 
+    [PostgresFact]
+    public async Task PageBeyondResultCountReturnsEmptyWithoutOverflow()
+    {
+        await WithDatabaseAsync(async (_, service, _) =>
+        {
+            var page = await service.SearchAsync(Q(page: int.MaxValue, size: 100));
+
+            Assert.Empty(page.Items);
+            Assert.Equal(int.MaxValue, page.Page);
+            Assert.Equal(1, page.TotalCount);
+        });
+    }
+
     private static async Task WithDatabaseAsync(Func<AppDbContext, AuditService, Guid, Task> run)
     {
         var connection = new NpgsqlConnectionStringBuilder(
