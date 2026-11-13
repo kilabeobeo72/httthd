@@ -5,6 +5,7 @@ using HTTTHD.Api.Identity.Accounts;
 using HTTTHD.Api.Identity.Authentication;
 using HTTTHD.Api.Identity.Authorization;
 using HTTTHD.Api.Identity.Data;
+using HTTTHD.Api.Identity.Roles;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
@@ -271,6 +272,102 @@ public sealed class AccountAdminPostgresTests
                 item.RoleId == sales.Id && item.PermissionId == permission.Id));
             await db.SaveChangesAsync();
             Assert.False(await permissions.HasPermissionAsync(target.Id, "CONTRACT_CREATE"));
+        });
+    }
+
+    [PostgresFact]
+    public async Task SameHttpCookieSeesRoleAndPermissionChangesThenLockRevokesIt()
+    {
+        await WithDatabaseAsync(async (db, accounts, clock, actorId) =>
+        {
+            var target = (await accounts.CreateAsync(actorId, NewUser())).Value!;
+            var adminAccount = await db.UserAccounts.SingleAsync(a => a.Id == actorId);
+            var targetAccount = await db.UserAccounts.SingleAsync(a => a.Id == target.Id);
+            adminAccount.RequiresPasswordChange = false;
+            targetAccount.RequiresPasswordChange = false;
+            await db.SaveChangesAsync();
+
+            var builder = WebApplication.CreateBuilder();
+            builder.Environment.EnvironmentName = "Testing";
+            builder.WebHost.UseTestServer();
+            builder.Services.AddSingleton(clock);
+            builder.Services.AddSingleton(CreateAuth(db, clock));
+            builder.Services.AddSingleton<IPermissionService>(new PermissionService(db));
+            builder.Services.AddSingleton(accounts);
+            builder.Services.AddSingleton(new RoleAdminService(db, clock));
+            await using var app = builder.Build();
+            app.MapAuthEndpoints();
+            app.MapAccountEndpoints();
+            app.MapRoleEndpoints();
+            await app.StartAsync();
+            using var client = app.GetTestClient();
+            client.BaseAddress = new Uri("https://app.example.test");
+
+            async Task<HttpResponseMessage> Send(HttpMethod method, string path, string? cookie = null,
+                object? body = null)
+            {
+                using var request = new HttpRequestMessage(method, path);
+                if (method != HttpMethod.Get) request.Headers.Add("Origin", "https://app.example.test");
+                if (cookie is not null) request.Headers.Add("Cookie", cookie);
+                if (body is not null) request.Content = JsonContent.Create(body);
+                return await client.SendAsync(request);
+            }
+
+            async Task<string> Login(string identifier, string password)
+            {
+                using var response = await Send(HttpMethod.Post, "/api/auth/login", body:
+                    new { identifier, password, rememberSession = false });
+                Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+                return Assert.Single(response.Headers.GetValues("Set-Cookie")).Split(';')[0];
+            }
+
+            var adminCookie = await Login("admin", "StrongPass1");
+            var targetCookie = await Login("an.nguyen", "TempPass1");
+            using (var before = await Send(HttpMethod.Get, "/api/roles", targetCookie))
+                Assert.Equal(HttpStatusCode.Forbidden, before.StatusCode);
+
+            using var createRole = await Send(HttpMethod.Post, "/api/roles", adminCookie,
+                new { code = "QA_ROLE_VIEW", name = "QA role view", description = "HTTP permission test" });
+            Assert.Equal(HttpStatusCode.Created, createRole.StatusCode);
+            var role = await createRole.Content.ReadFromJsonAsync<RoleItem>();
+            Assert.NotNull(role);
+
+            using (var assign = await Send(HttpMethod.Put, $"/api/users/{target.Id}/roles", adminCookie,
+                new { roles = new[] { "QA_ROLE_VIEW" } }))
+                Assert.Equal(HttpStatusCode.NoContent, assign.StatusCode);
+            using (var noGrant = await Send(HttpMethod.Get, "/api/roles", targetCookie))
+                Assert.Equal(HttpStatusCode.Forbidden, noGrant.StatusCode);
+
+            using (var grant = await Send(HttpMethod.Put, $"/api/roles/{role.Id}/permissions", adminCookie,
+                new { permissions = new[] { "ROLE_VIEW" } }))
+                Assert.Equal(HttpStatusCode.NoContent, grant.StatusCode);
+            using (var allowed = await Send(HttpMethod.Get, "/api/roles", targetCookie))
+                Assert.Equal(HttpStatusCode.OK, allowed.StatusCode);
+
+            using (var revoke = await Send(HttpMethod.Put, $"/api/roles/{role.Id}/permissions", adminCookie,
+                new { permissions = Array.Empty<string>() }))
+                Assert.Equal(HttpStatusCode.NoContent, revoke.StatusCode);
+            using (var denied = await Send(HttpMethod.Get, "/api/roles", targetCookie))
+            {
+                Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
+                Assert.Contains("FORBIDDEN", await denied.Content.ReadAsStringAsync());
+            }
+
+            using (var lockResponse = await Send(HttpMethod.Post, $"/api/users/{target.Id}/lock", adminCookie,
+                new { reason = "QA lock" }))
+                Assert.Equal(HttpStatusCode.NoContent, lockResponse.StatusCode);
+            using (var lockedSession = await Send(HttpMethod.Get, "/api/auth/session", targetCookie))
+                Assert.Equal(HttpStatusCode.Unauthorized, lockedSession.StatusCode);
+            using (var unlockResponse = await Send(HttpMethod.Post, $"/api/users/{target.Id}/unlock", adminCookie,
+                new { reason = "QA unlock" }))
+                Assert.Equal(HttpStatusCode.NoContent, unlockResponse.StatusCode);
+            using (var oldSession = await Send(HttpMethod.Get, "/api/auth/session", targetCookie))
+                Assert.Equal(HttpStatusCode.Unauthorized, oldSession.StatusCode);
+
+            Assert.Equal(1, await db.AuditRecords.CountAsync(a => a.Action == "ROLE_ASSIGN"));
+            Assert.Equal(2, await db.AuditRecords.CountAsync(a => a.Action == "PERM_ASSIGN"));
+            Assert.Equal(1, await db.AuditRecords.CountAsync(a => a.Action == "USER_LOCK"));
+            Assert.Equal(1, await db.AuditRecords.CountAsync(a => a.Action == "USER_UNLOCK"));
         });
     }
 

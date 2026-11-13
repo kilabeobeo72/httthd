@@ -1,0 +1,46 @@
+# US-20 — hồi quy tổng thể và nghiệm thu
+
+**Trạng thái:** Đang thực hiện; chưa có xác nhận TV5/TV1, chưa phải biên bản đạt. **Nguồn ca:** [T13](../requirements/t13-test-plan-and-test-cases.md). **Mã nền:** `db2ac39c` trên `main` (MR !20, pipeline #3064111206 đạt 110 backend + 65 frontend). Bản cập nhật T03.3/T13/T09.2 ở nhánh `7-t03-3-us20-closeout` cần CI/review/merge trước khi chạy hồi quy cuối trên `main`.
+
+## Môi trường và dữ liệu
+
+- PostgreSQL 17 Alpine cô lập; backend xUnit tạo và xóa DB riêng từng test. DB `httthd_us20_demo` được tạo riêng để khởi động API và seed Admin giả, không dùng production. API khởi động được trên `http://localhost:5000`, Vite trên `http://127.0.0.1:5173` (13/11/2026). Không lưu credential hay cookie trong tài liệu.
+- Chưa xác minh thao tác UI trực tiếp do công cụ trình duyệt dừng khi không xác định được URL với độ tin cậy cần thiết. Figma T04.1/T04.4 không đọc được qua web; link T04.2/T04.3 chưa có trong repo. Không dùng preview dữ liệu giả làm bằng chứng.
+- Lệnh build frontend: `tsc -b` đạt; `vite build` đạt trên nhánh. Backend sau ca T09.2 và sửa header cache đạt 111/111, 0 skip với PostgreSQL test. Frontend riêng đạt 65/65. Cần CI và lần chạy cuối trên `main` sau merge.
+
+## Ma trận AC và kết quả thực chạy
+
+`Tự động` là bằng chứng test đã chạy, **không đồng nghĩa nghiệm thu UI hay liên phân hệ**. Mọi dòng dưới đây vẫn chờ TV5 đối chiếu HTTP/UI/DB/audit theo [kịch bản T15.1](../requirements/t15-1-user-guide-acceptance-script.md) trên commit cuối, rồi TV1 xác nhận.
+
+| AC | Ca theo T13 | Kết quả hiện có | Còn cần trước khi đánh dấu đạt |
+| --- | --- | --- | --- |
+| 01 | `TC-AUTH-01` | Test auth tự động đạt trong suite | UI login thật, response/cookie |
+| 02 | `TC-AUTH-02` | Test auth tự động đạt | Username/email trên UI/API |
+| 03 | `TC-AUTH-03` | Test auth tự động đạt | Thông báo lỗi và không tạo phiên |
+| 04 | `TC-AUTH-04`, `TC-ACC-05` | Test auth/account tự động đạt | Login khóa, cookie cũ, DB/audit |
+| 05 | `TC-SEC-01`, `TC-AUTH-08` | Test guard tự động đạt | API trực tiếp và hai profile |
+| 06 | `TC-SEC-02` | Test guard tự động đạt | Thiếu quyền trên UI/API, DB không đổi |
+| 07 | `TC-ACC-03`, `09`, `10` | Test validation/duplicate tự động đạt | Form và payload lỗi đủ biến thể |
+| 08 | `TC-SEC-02`, `TC-ACC-02`, `05`–`08` | Test account/guard tự động đạt | Quyền thao tác theo role, UI thật |
+| 09 | `TC-AUTH-06` | Test đổi mật khẩu tự động đạt | Hai profile và audit |
+| 10 | `TC-ACC-07`, `08`, `12` | Test reset Active/Locked tự động đạt; chưa có ca fault injection tương ứng `TC-ACC-12` | Chạy lỗi có kiểm soát và đối chiếu rollback toàn giao dịch |
+| 11 | `TC-ACC-05`, `06` | Test account tự động + HTTP cùng cookie đạt | Khóa/mở từ UI, audit |
+| 12 | `TC-ROLE-01`–`03`, `TC-SEC-02` | Test role tự động đạt | UI/Figma và quyền từng nút |
+| 13 | `TC-ROLE-04`, `TC-SEC-03` | HTTP cùng cookie + DB đạt cho gán/gỡ trong US | Hai vai trò, quyền nghiệp vụ ngoài US cần phân hệ chủ quản |
+| 14 | `TC-ROLE-05` | HTTP cùng cookie `403→200→403`, audit DB đạt | UI cấp/thu hồi và phiên tab khác |
+| 15 | Kiểm thử workflow riêng | Chưa có phân hệ workflow để chạy | Chủ workflow kiểm tra assignee bước duyệt |
+| 16 | `TC-AUD-01` và ca ghi audit | Test audit DB tự động đạt | Tra cứu API và đối chiếu từng thay đổi |
+| 17 | `TC-AUD-01` | Test audit không lộ bí mật tự động đạt | Rà response/DB sau demo |
+| 18 | `TC-ACC-04`, `TC-ROLE-06` | Test Admin protection tự động đạt | UI không mở thao tác Admin, API trực tiếp |
+| 19 | `TC-ACC-02`, `TC-AUTH-05`, `TC-SEC-04` | Test restricted tự động đạt | UI đổi lần đầu, cookie browser |
+| 20 | Kiểm thử hồ sơ riêng | Chưa có phân hệ hồ sơ để chạy | Chủ hồ sơ kiểm tra phạm vi xem theo người phụ trách |
+| 21 | `TC-AUTH-07`, `TC-ACC-10`, `11` | Test password policy tự động đạt | Form/HTTP/DB cho từng biến thể |
+| 22 | `TC-ACC-13` | Không có route sửa trong source | Thử UI/API trực tiếp, DB/audit không đổi |
+| 23 | `TC-SESSION-01` | Backend thời hạn 8 giờ tự động đạt | Đóng/mở profile không ghi nhớ |
+| 24 | `TC-SESSION-02` | Backend thời hạn 7 ngày tự động đạt | Đóng/mở profile ghi nhớ |
+| 25 | `TC-SESSION-03` | Backend logout/thu hồi và lock cùng cookie đạt | Nhiều profile, reset/đổi mật khẩu qua UI |
+| 26 | `TC-SESSION-04` | Backend restricted không ghi nhớ tự động đạt | Đóng/mở profile, login lại sau đổi mật khẩu |
+
+## Ghi lần chạy cuối
+
+Điền sau khi MR được merge: commit `main`, pipeline, lệnh/exit code, fixture, profile và kích thước desktop/mobile, bảng kết quả HTTP/UI/DB/audit từng ca, ảnh/log đã loại bỏ bí mật, danh sách issue lỗi và kết quả chạy lại. Chỉ đánh dấu AC đạt sau khi có bằng chứng thực chạy đúng lớp cần kiểm tra. `AC-15`/`AC-20` giữ trạng thái chờ phân hệ chủ quản.

@@ -36,3 +36,5 @@ pnpm build
 Phiên thường không ghi nhớ có cookie phiên trình duyệt và thời hạn server 8 giờ; phiên ghi nhớ tối đa 7 ngày. Phiên hạn chế khi phải đổi mật khẩu không được ghi nhớ, hiện dùng thời hạn tạm 30 phút chờ T03.3 chốt. Cookie `HttpOnly` và `SameSite=Lax`; frontend không tự gia hạn phiên.
 
 Màn tự đổi mật khẩu dùng cùng hộp thoại đổi lần đầu vì Figma chưa có frame riêng; TV5 cần rà soát. Giá trị pixel từ Figma Inspect chưa xác minh trực tiếp do quyền truy cập file.
+
+Kịch bản UI và API thật để nghiệm thu nằm trong [T15.1](../../docs/requirements/t15-1-user-guide-acceptance-script.md). T04.2/T04.3 (vai trò và phân quyền) chưa có link/frame Figma trong repository, nên phần đối chiếu thiết kế của T11 chưa thể xác nhận. Giao diện hiện chỉ có tab tài khoản và vai trò/quyền; tra cứu audit cần gọi `GET /api/audit` trực tiếp.

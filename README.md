@@ -46,6 +46,8 @@ Có thể chạy API riêng trong Compose bằng cách sao chép `.env.example` 
 
 Phiên không ghi nhớ có cookie phiên trình duyệt và hết hạn server sau 8 giờ; phiên ghi nhớ tối đa 7 ngày. Phiên hạn chế khi phải đổi mật khẩu dùng 30 phút **tạm thời** chờ T03.3 xác nhận. Đổi mật khẩu thu hồi toàn bộ phiên hiện có. Backend kiểm tra quyền từ DB trên từng request; giao diện lấy quyền hiệu lực từ phản hồi phiên để hiển thị thao tác phù hợp. Xem [hướng dẫn frontend](src/frontend/README.md) và [hợp đồng API](docs/requirements/t03-3-api-contract.md).
 
+Để rà soát US-20, dùng [bộ ca T13](docs/requirements/t13-test-plan-and-test-cases.md), [kịch bản nghiệm thu T15.1](docs/requirements/t15-1-user-guide-acceptance-script.md), [kết quả từng phần](docs/qa/us20-partial-results.md) và [ma trận hồi quy](docs/qa/us20-regression-results.md). Hai bảng kết quả ghi rõ phần tự động đã chạy và phần UI/Figma hoặc tích hợp còn chờ; không coi chúng là biên bản nghiệm thu cuối. `AC-15`/`AC-20` cần kiểm thử tại các phân hệ workflow/hồ sơ khi triển khai. API tra cứu audit có sẵn nhưng frontend hiện chưa có màn audit riêng.
+
 ## Kiểm thử
 
 ```powershell
