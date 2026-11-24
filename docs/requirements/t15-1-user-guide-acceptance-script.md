@@ -1,6 +1,6 @@
 # T15.1 — hướng dẫn sử dụng và kịch bản nghiệm thu US-20
 
-**Trạng thái:** Bản nháp đã đối chiếu route/guard với `main` tại `c10980c` ngày 24/11/2026; chờ TV2/TV5 rà soát và chạy thử trên bản merge cuối. Không dùng bản nháp này làm biên bản nghiệm thu. Căn cứ: [Use Case](use-cases.md), [AC-01–AC-26](us-rules-acceptance.md), [ma trận quyền](role-permission-matrix.md), [hợp đồng API](t03-3-api-contract.md), [test case T13](t13-test-plan-and-test-cases.md) và [sổ bằng chứng](../qa/us20-closeout-2026-11-24.md).
+**Trạng thái:** Bản nháp đã đối chiếu route/guard với `main` tại `c10980c` ngày 24/11/2026 và merge trong MR !26; [pipeline `main` #3107610286](https://gitlab.com/ntuancuong2005/httthd/-/pipelines/3107610286) đạt tại `63b08f59`. Chờ TV2/TV5 rà soát và chạy thử đủ 12 bước trên bản merge cuối. Không dùng bản nháp này làm biên bản nghiệm thu. Căn cứ: [Use Case](use-cases.md), [AC-01–AC-26](us-rules-acceptance.md), [ma trận quyền](role-permission-matrix.md), [hợp đồng API](t03-3-api-contract.md), [test case T13](t13-test-plan-and-test-cases.md) và [sổ bằng chứng](../qa/us20-closeout-2026-11-24.md).
 
 ## Chuẩn bị môi trường demo cô lập
 

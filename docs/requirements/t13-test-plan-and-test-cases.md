@@ -5,7 +5,7 @@
 - **Sprint:** Sprint 2
 - **Người thực hiện chính:** TV5
 - **Người phối hợp / rà soát:** TV2 (Quy), TV1 (Cường)
-- **Trạng thái 24/11/2026:** Đã rà lại ca với [T03.3](t03-3-api-contract.md) ở mã nền `c10980c`; đây là bộ ca/kỳ vọng, chưa phải kết quả chạy trực tiếp. TV2/TV1 chưa xác nhận bản cuối. Kết quả thực và các điều kiện còn thiếu ghi trong [sổ bằng chứng](../qa/us20-closeout-2026-11-24.md).
+- **Trạng thái 24/11/2026:** Đã rà lại ca với [T03.3](t03-3-api-contract.md) ở mã nền `c10980c`; tài liệu đã merge trong MR !26, [pipeline `main` #3107610286](https://gitlab.com/ntuancuong2005/httthd/-/pipelines/3107610286) đạt tại `63b08f59`. Đây là bộ ca/kỳ vọng, không phải kết quả chạy đủ ma trận. TV2/TV1 chưa xác nhận bản cuối. Kết quả thực và điều kiện còn thiếu ghi trong [sổ bằng chứng](../qa/us20-closeout-2026-11-24.md).
 - **Căn cứ tài liệu:**
   - `docs/requirements/QTKD_DATH.pdf` (Đề bài tổng thể hệ thống QTKD logistics)
   - `docs/requirements/QTKD_DATH.xlsm` (Kế hoạch nhóm cho US)
