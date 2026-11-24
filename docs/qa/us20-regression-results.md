@@ -1,6 +1,6 @@
 # US-20 — hồi quy tổng thể và nghiệm thu
 
-**Trạng thái:** Đang thực hiện; chưa có xác nhận TV5/TV1, chưa phải biên bản đạt. **Nguồn ca:** [T13](../requirements/t13-test-plan-and-test-cases.md). **Mốc kiểm mới nhất:** `63b08f59` trên `main` ngày 24/11/2026; [pipeline #3107610286](https://gitlab.com/ntuancuong2005/httthd/-/pipelines/3107610286) đạt. Các kết quả từ `c10980c` và `db2ac39c` bên dưới được giữ theo đúng mốc lịch sử. Xem [sổ bằng chứng hiện tại](us20-closeout-2026-11-24.md).
+**Trạng thái:** Đang thực hiện; chưa có xác nhận TV5/TV1, chưa phải biên bản đạt. **Nguồn ca:** [T13](../requirements/t13-test-plan-and-test-cases.md). **Mốc kiểm mới nhất:** `fe05e343` trên `main` ngày 24/11/2026; [pipeline #3107716640](https://gitlab.com/ntuancuong2005/httthd/-/pipelines/3107716640) đạt. Các kết quả từ `63b08f59`, `c10980c` và `db2ac39c` bên dưới được giữ theo đúng mốc lịch sử. Xem [sổ bằng chứng hiện tại](us20-closeout-2026-11-24.md).
 
 | Vòng 24/11/2026 trên `c10980c` | Kết quả thực chạy | Còn thiếu |
 | --- | --- | --- |
@@ -13,6 +13,11 @@
 | CI `main` | Pipeline `#3107610286`: backend và frontend đều đạt | Người phụ trách rà kết quả nghiệp vụ |
 | Smoke API trên DB `qa_us20_20261124162346732` | Đạt toàn bộ chuỗi đăng nhập, cấp/thu hồi vai trò và quyền cùng cookie, input sai, khóa/mở và audit; không lưu mật khẩu/cookie vào repo | Các biến thể T13 chưa nằm trong smoke và so từng `before/after` với DB |
 | UI thật trên Edge | Phiên đổi mật khẩu đầu, danh sách tài khoản, bảo vệ Admin, drawer vai trò và lưu SALES đã quan sát; lỗi CSS drawer sửa ở [MR !27](https://gitlab.com/ntuancuong2005/httthd/-/merge_requests/27). Figma T04.3 đã tải và đối chiếu cấu trúc chính; form tạo tài khoản viewport 429×805 cuộn được và báo sáu lỗi bắt buộc | Các màn/trạng thái còn lại, responsive nhiều viewport, bàn phím, T15.1 đủ 12 bước và xác nhận TV5/TV1 |
+
+| Lượt API trên `fe05e343` | Kết quả thực chạy | Còn thiếu |
+| --- | --- | --- |
+| CI `main` | Pipeline `#3107716640`: backend/frontend đều đạt | Xác nhận nghiệp vụ của người phụ trách |
+| Smoke mở rộng trên DB `qa_us20_20261124172619808` | Đạt đăng nhập email/sai/Locked, phiên restricted, Origin lạ, tạo trùng/sai, reset Active/Locked, hai phiên bị thu hồi sau đổi mật khẩu, logout độc lập/lặp lại, audit reset `Locked → Active`; các ca gán/thu hồi quyền cũ vẫn đạt | UI cho từng bước T15.1, DB trước–sau trực tiếp ở mọi ca và người rà |
 
 ## Môi trường và dữ liệu
 

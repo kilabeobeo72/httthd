@@ -6,6 +6,8 @@
 
 **Lượt tiếp tục cùng ngày:** `main` tại `63b08f59` có [pipeline #3107610286](https://gitlab.com/ntuancuong2005/httthd/-/pipelines/3107610286) đạt hai job. Chạy lại smoke API trên DB QA riêng đạt; Edge xác nhận sửa drawer gán vai trò ở [MR !27](https://gitlab.com/ntuancuong2005/httthd/-/merge_requests/27), đối chiếu cấu trúc Figma T04.3 với UI và kiểm form tạo tài khoản ở viewport 429×805. Chi tiết và phần chưa kiểm ở [sổ bằng chứng](us20-closeout-2026-11-24.md); TV5 vẫn chưa xác nhận hồi quy đầy đủ.
 
+**Lượt API bổ sung:** `main` tại `fe05e343` có [pipeline #3107716640](https://gitlab.com/ntuancuong2005/httthd/-/pipelines/3107716640) đạt. Smoke mở rộng trên DB QA riêng `qa_us20_20261124172619808` đạt các ca đăng nhập sai/khóa, CSRF, tạo trùng/sai, reset Active/Locked, thu hồi hai phiên sau đổi mật khẩu, logout độc lập và audit; xem [chi tiết](us20-closeout-2026-11-24.md). Chưa coi đây là nghiệm thu UI hoặc xác nhận TV5.
+
 | Nhóm | Lệnh / ca | Kết quả thực tế | Giới hạn |
 | --- | --- | --- | --- |
 | Backend tại mã nền | `HTTTHD_TEST_POSTGRES=Host=127.0.0.1;Port=55433;Username=httthd_test;Password=...` và `dotnet test HTTTHD.slnx --configuration Release -m:1 --logger 'console;verbosity=minimal'` | 110 đạt, 0 lỗi, 0 bỏ qua; PostgreSQL test thực chạy. | Đây là test tự động, chưa gồm UI/browser. |
