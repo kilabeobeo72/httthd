@@ -5,6 +5,7 @@
 - **Sprint:** Sprint 2
 - **Người thực hiện chính:** TV5
 - **Người phối hợp / rà soát:** TV2 (Quy), TV1 (Cường)
+- **Trạng thái 24/11/2026:** Đã rà lại ca với [T03.3](t03-3-api-contract.md) ở mã nền `c10980c`; đây là bộ ca/kỳ vọng, chưa phải kết quả chạy trực tiếp. TV2/TV1 chưa xác nhận bản cuối. Kết quả thực và các điều kiện còn thiếu ghi trong [sổ bằng chứng](../qa/us20-closeout-2026-11-24.md).
 - **Căn cứ tài liệu:**
   - `docs/requirements/QTKD_DATH.pdf` (Đề bài tổng thể hệ thống QTKD logistics)
   - `docs/requirements/QTKD_DATH.xlsm` (Kế hoạch nhóm cho US)
@@ -277,7 +278,7 @@
 | **Description** | Kiểm tra Admin mở khóa tài khoản đang bị khóa; tài khoản chuyển về `Active` và cho phép đăng nhập mới, nhưng không phục hồi lại các phiên làm việc cũ đã bị hủy (`US-ACC-02`, `US-PERM-01`, `AC-11`). |
 | **Related Use case** | `UC-07` Khóa và mở khóa tài khoản |
 | **Input Data** | Tài khoản `ops_staff` đã khóa ở `TC-ACC-05` và cookie cũ đã bị thu hồi; Admin thực hiện mở khóa. Có thể dựng fixture tương đương để chạy độc lập. |
-| **Expected Output** | Mở khóa trả `204`, trạng thái thành `Active`, có audit `USER_UNLOCK`; cookie từ trước lúc khóa vẫn `401 SESSION_INVALID`; đăng nhập mới thành công. Lý do mở khóa là tùy chọn theo code hiện hành, chờ nhóm chốt T03.3. |
+| **Expected Output** | Mở khóa trả `204`, trạng thái thành `Active`, có audit `USER_UNLOCK`; cookie từ trước lúc khóa vẫn `401 SESSION_INVALID`; đăng nhập mới thành công. Lý do mở khóa là tùy chọn, tối đa 500 ký tự nếu có, theo quyết định đã chốt ngày 13/11/2026 trong T03.3. |
 | **Test steps** | 1. Admin mở khóa `ops_staff` và kiểm tra DB/audit.<br>2. Dùng lại cookie đã giữ từ trước khi khóa gọi API bảo vệ, kiểm tra `401`.<br>3. Đăng nhập mới bằng `"ops_staff"` / `"DungTran@123"`, kiểm tra thành công và có phiên mới. |
 
 ---
@@ -302,7 +303,7 @@
 | **Related Use case** | `UC-08` Đặt lại mật khẩu |
 | **Input Data** | Tài khoản `locked_user` đang `Locked`; reset body `{newPassword:"MoKhoaVaReset@2026"}`. |
 | **Expected Output** | UI cảnh báo reset đồng thời mở khóa; khi xác nhận API trả `204`, DB chuyển `Active`, `requiresPasswordChange=true`, thu hồi mọi phiên cũ; audit `USER_RESET_PASSWORD` ghi trạng thái trước/sau, không lộ bí mật. |
-| **Test steps** | 1. Admin vào chi tiết tài khoản `"locked_user"` (đang `Locked`).<br>2. Nhấn "Đặt lại mật khẩu".<br>3. Quan sát cảnh báo về việc đồng thời mở khóa tài khoản.<br>4. Nhập mật khẩu tạm và nhấn Xác nhận.<br>5. Kiểm tra trạng thái tài khoản chuyển thành `Active`.<br>6. Đăng nhập thử với mật khẩu tạm -> Đăng nhập thành công và yêu cầu đổi mật khẩu. |
+| **Test steps** | 1. Admin tìm dòng `locked_user` (đang `Locked`) trong danh sách tài khoản.<br>2. Chọn nút "Đặt lại mật khẩu" trên dòng đó.<br>3. Quan sát cảnh báo về việc đồng thời mở khóa tài khoản.<br>4. Nhập mật khẩu tạm và nhấn Xác nhận.<br>5. Kiểm tra trạng thái tài khoản chuyển thành `Active`.<br>6. Đăng nhập thử với mật khẩu tạm -> Đăng nhập thành công và yêu cầu đổi mật khẩu. |
 
 ---
 
@@ -333,9 +334,9 @@
 | **Test case ID** | **TC-ACC-13** |
 | **Test case name** | US không cho sửa thông tin tài khoản (`AC-22`) |
 | **Related Use case** | `UC-04` Xem tài khoản; ranh giới `US-ACC-02` |
-| **Input Data** | Admin mở chi tiết tài khoản thường `sales_lead`; thử thay `fullName`, `email`, `phoneNumber` bằng yêu cầu `PUT/PATCH` tới resource người dùng theo hợp đồng API khi đã chốt. |
+| **Input Data** | Admin mở chi tiết tài khoản thường `sales_lead`; thử thay `fullName`, `email`, `phoneNumber` bằng `PUT/PATCH /api/users/{id}`. Đây là các route không được ánh xạ trong T03.3. |
 | **Expected Output** | UI không có thao tác sửa thông tin tài khoản; API của US không xử lý cập nhật (`404` hoặc `405` theo hợp đồng), dữ liệu định danh và audit giữ nguyên. Các thao tác khóa/mở/reset vẫn là luồng riêng. |
-| **Test steps** | 1. Ghi lại thông tin tài khoản trong DB.<br>2. Kiểm tra UI không có lệnh sửa.<br>3. Gửi trực tiếp yêu cầu cập nhật bằng Admin theo đường dẫn API thực tế khi chốt T03.3.<br>4. Xác nhận bị từ chối và DB/audit không đổi. |
+| **Test steps** | 1. Ghi lại thông tin tài khoản trong DB.<br>2. Kiểm tra UI không có lệnh sửa.<br>3. Gửi trực tiếp `PUT/PATCH /api/users/{id}` bằng Admin.<br>4. Xác nhận route không xử lý cập nhật và DB/audit không đổi. |
 
 ---
 
@@ -409,7 +410,18 @@
 | **Related Use case** | `UC-10` Cấu hình quyền cho vai trò |
 | **Input Data** | Chọn vai trò `"ADMIN"` -> Cố tình thu hồi các quyền cốt lõi: `USER_VIEW`, `USER_CREATE`, `PERM_ASSIGN`, `ROLE_ASSIGN`. |
 | **Expected Output** | `403 TARGET_NOT_ALLOWED`; tập quyền `ADMIN`, DB và audit không đổi. UI không cho chỉnh vai trò `ADMIN`. |
-| **Test steps** | 1. Chọn vai trò "ADMIN" -> Mở màn hình cấu hình quyền.<br>2. Bỏ chọn quyền `PERM_ASSIGN` và `USER_CREATE`.<br>3. Nhấn "Lưu cấu hình".<br>4. Quan sát hệ thống báo lỗi bảo vệ quyền Admin và không cho phép thực hiện. |
+| **Test steps** | 1. Chọn vai trò `ADMIN` trên UI, xác nhận chỉ có "Xem chi tiết", không có nút cấu hình/chỉnh sửa.<br>2. Bằng phiên Admin thử trực tiếp `PUT /api/roles/{adminRoleId}/permissions` với tập quyền bỏ `PERM_ASSIGN` và `USER_CREATE`.<br>3. Đối chiếu `403 TARGET_NOT_ALLOWED`, tập quyền `ADMIN` và số bản ghi audit trước/sau không đổi. |
+
+---
+
+| Trường thông tin | Nội dung chi tiết |
+| :--- | :--- |
+| **Test case ID** | **TC-ROLE-07** |
+| **Test case name** | Phân biệt body thiếu, `null` và mảng rỗng khi thay vai trò/quyền |
+| **Related Use case** | `UC-10`, `UC-11`; `AC-13`, `AC-14`, `AC-21` |
+| **Input Data** | Trên DB thử riêng, tài khoản thường đã có vai trò thử và vai trò thử đã có `ROLE_VIEW`. Gửi lần lượt `{}`, `{"roles":null}`, `{"roles":[null]}`, rồi `{"roles":[]}` tới `PUT /api/users/{id}/roles`; lặp tương tự với `permissions` ở `PUT /api/roles/{id}/permissions`. Dùng tài khoản quản trị đủ `ROLE_ASSIGN`/`PERM_ASSIGN`. |
+| **Expected Output** | Ba body đầu mỗi nhóm trả `400 INVALID_INPUT` với `fields.roles` hoặc `fields.permissions`; tập đang gán và số bản ghi audit không đổi. Body `[]` trả `204`, xóa tập được phép thao tác và ghi audit trước/sau đúng; quyền của người đang đăng nhập đổi ở request kế tiếp. Không chạm `ADMIN`. |
+| **Test steps** | 1. Ghi tập vai trò/quyền, audit và cookie trước ca.<br>2. Gửi riêng từng body lỗi, so HTTP, `fields`, DB/audit sau từng lần.<br>3. Gửi `[]`, đối chiếu DB/audit và gọi API bảo vệ bằng cookie cũ.<br>4. Tạo lại fixture khi chuyển từ nhóm vai trò sang nhóm quyền. |
 
 ---
 
