@@ -156,6 +156,25 @@ public sealed class RoleAdminPostgresTests
     }
 
     [PostgresFact]
+    public async Task AssignPermissionsRejectsMissingCollectionWithoutClearingExistingGrants()
+    {
+        await WithDatabaseAsync(async (db, service, _, actorId) =>
+        {
+            var sales = await db.Roles.SingleAsync(r => r.Code == "SALES");
+            var before = (await service.GetRoleAsync(sales.Id)).Value!.Permissions.ToArray();
+            Assert.NotEmpty(before);
+
+            var result = await service.AssignPermissionsAsync(actorId, sales.Id,
+                new AssignPermissionsRequest(null));
+
+            Assert.Equal(RoleAdminStatus.InvalidInput, result.Status);
+            Assert.Equal("REQUIRED", result.Fields?["permissions"]);
+            Assert.Equal(before, (await service.GetRoleAsync(sales.Id)).Value!.Permissions);
+            Assert.False(await db.AuditRecords.AnyAsync(a => a.Action == "PERM_ASSIGN"));
+        });
+    }
+
+    [PostgresFact]
     public async Task AssignUserRolesReplacesRolesAndProtectsAdmin()
     {
         await WithDatabaseAsync(async (db, service, _, actorId) =>
@@ -247,6 +266,39 @@ public sealed class RoleAdminPostgresTests
             Assert.Equal(RoleAdminStatus.InvalidInput, result.Status);
             Assert.Equal("INVALID_ROLE", result.Fields?["roles"]);
             Assert.False(await db.UserRoles.AnyAsync(r => r.UserAccountId == target.Id));
+            Assert.False(await db.AuditRecords.AnyAsync(a => a.Action == "ROLE_ASSIGN"));
+        });
+    }
+
+    [PostgresFact]
+    public async Task AssignUserRolesRejectsMissingCollectionWithoutClearingExistingRoles()
+    {
+        await WithDatabaseAsync(async (db, service, _, actorId) =>
+        {
+            var target = new UserAccount
+            {
+                Id = Guid.NewGuid(),
+                UserName = "role.existing",
+                Email = "role.existing@example.com",
+                FullName = "Existing Role",
+                CitizenId = "111122223333",
+                PhoneNumber = "0987654321",
+                PasswordHash = new PasswordHashService().Hash("Password123"),
+                IsLocked = false,
+                IsBootstrapAdmin = false,
+                CreatedAtUtc = DateTimeOffset.UtcNow
+            };
+            var salesId = await db.Roles.Where(r => r.Code == "SALES").Select(r => r.Id).SingleAsync();
+            db.UserAccounts.Add(target);
+            db.UserRoles.Add(new UserRole { UserAccountId = target.Id, RoleId = salesId });
+            await db.SaveChangesAsync();
+
+            var result = await service.AssignUserRolesAsync(actorId, target.Id,
+                new AssignUserRolesRequest(null));
+
+            Assert.Equal(RoleAdminStatus.InvalidInput, result.Status);
+            Assert.Equal("REQUIRED", result.Fields?["roles"]);
+            Assert.Equal(salesId, (await db.UserRoles.SingleAsync(r => r.UserAccountId == target.Id)).RoleId);
             Assert.False(await db.AuditRecords.AnyAsync(a => a.Action == "ROLE_ASSIGN"));
         });
     }

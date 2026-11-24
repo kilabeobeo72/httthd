@@ -220,11 +220,15 @@ public sealed class RoleAdminService(AppDbContext db, TimeProvider clock)
         if (role.Code == AdminRoleCode)
             return RoleAdminResult.Fail(RoleAdminStatus.TargetNotAllowed);
 
-        if (request.Permissions?.Any(code => code is null) == true)
+        if (request.Permissions is null)
+            return RoleAdminResult.Fail(RoleAdminStatus.InvalidInput,
+                new Dictionary<string, string> { ["permissions"] = "REQUIRED" });
+
+        if (request.Permissions.Any(code => code is null))
             return RoleAdminResult.Fail(RoleAdminStatus.InvalidInput,
                 new Dictionary<string, string> { ["permissions"] = "INVALID_PERMISSION" });
 
-        var requestedCodes = (request.Permissions ?? Array.Empty<string>())
+        var requestedCodes = request.Permissions
             .Select(c => c.Trim())
             .Distinct(StringComparer.Ordinal)
             .ToList();
@@ -311,11 +315,15 @@ public sealed class RoleAdminService(AppDbContext db, TimeProvider clock)
         if (currentRoles.Any(r => r.role.Code == AdminRoleCode))
             return RoleAdminResult.Fail(RoleAdminStatus.TargetNotAllowed);
 
-        if (request.Roles?.Any(role => role is null) == true)
+        if (request.Roles is null)
+            return RoleAdminResult.Fail(RoleAdminStatus.InvalidInput,
+                new Dictionary<string, string> { ["roles"] = "REQUIRED" });
+
+        if (request.Roles.Any(role => role is null))
             return RoleAdminResult.Fail(RoleAdminStatus.InvalidInput,
                 new Dictionary<string, string> { ["roles"] = "INVALID_ROLE" });
 
-        var requestedRoleIdentifiers = (request.Roles ?? Array.Empty<string>())
+        var requestedRoleIdentifiers = request.Roles
             .Select(r => r.Trim())
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();

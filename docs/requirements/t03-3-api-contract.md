@@ -90,6 +90,8 @@ Không có route sửa thông tin tài khoản (`US-ACC-02`, `AC-22`).
 
 Body vai trò hiện hành: tạo `{code,name,description}`; sửa `{name,description}` (không nhận sửa `code`); gán quyền `{permissions:[mã quyền]}`; gán vai trò cho tài khoản `{roles:[mã hoặc id vai trò]}`. Danh sách/chi tiết vai trò có `id,code,name,description,isSystem,permissions,userCount`; danh mục quyền có `code,name,module,requiresContext`. API vai trò trả `403 TARGET_NOT_ALLOWED` khi sửa quyền `ADMIN` hoặc tác động đối tượng Admin; `404 NOT_FOUND` khi vai trò không có. Tạo vai trò trả `201`, sửa trả `200`, gán vai trò/quyền trả `204`.
 
+Hai body gán quyền/gán vai trò bắt buộc có mảng tương ứng; thiếu trường, `null` hoặc phần tử `null` trả `400 INVALID_INPUT` mà không thay đổi dữ liệu hay audit. Mảng rỗng `[]` là yêu cầu thu hồi toàn bộ quyền/vai trò hiện tại của đối tượng được phép thao tác. Cùng một vai trò được tham chiếu bằng cả mã và ID chỉ được gán một lần.
+
 ## Điểm cần nhóm chốt
 
 | Quyết định | Hành vi hiện có và đề xuất giữ cho US-20 | Người xác nhận / ngày |
