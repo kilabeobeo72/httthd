@@ -220,7 +220,15 @@ public sealed class RoleAdminService(AppDbContext db, TimeProvider clock)
         if (role.Code == AdminRoleCode)
             return RoleAdminResult.Fail(RoleAdminStatus.TargetNotAllowed);
 
-        var requestedCodes = (request.Permissions ?? Array.Empty<string>())
+        if (request.Permissions is null)
+            return RoleAdminResult.Fail(RoleAdminStatus.InvalidInput,
+                new Dictionary<string, string> { ["permissions"] = "REQUIRED" });
+
+        if (request.Permissions.Any(code => code is null))
+            return RoleAdminResult.Fail(RoleAdminStatus.InvalidInput,
+                new Dictionary<string, string> { ["permissions"] = "INVALID_PERMISSION" });
+
+        var requestedCodes = request.Permissions
             .Select(c => c.Trim())
             .Distinct(StringComparer.Ordinal)
             .ToList();
@@ -307,7 +315,15 @@ public sealed class RoleAdminService(AppDbContext db, TimeProvider clock)
         if (currentRoles.Any(r => r.role.Code == AdminRoleCode))
             return RoleAdminResult.Fail(RoleAdminStatus.TargetNotAllowed);
 
-        var requestedRoleIdentifiers = (request.Roles ?? Array.Empty<string>())
+        if (request.Roles is null)
+            return RoleAdminResult.Fail(RoleAdminStatus.InvalidInput,
+                new Dictionary<string, string> { ["roles"] = "REQUIRED" });
+
+        if (request.Roles.Any(role => role is null))
+            return RoleAdminResult.Fail(RoleAdminStatus.InvalidInput,
+                new Dictionary<string, string> { ["roles"] = "INVALID_ROLE" });
+
+        var requestedRoleIdentifiers = request.Roles
             .Select(r => r.Trim())
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
@@ -337,13 +353,15 @@ public sealed class RoleAdminService(AppDbContext db, TimeProvider clock)
             targetRoleEntities.Add(matched);
         }
 
+        var distinctTargetRoles = targetRoleEntities.DistinctBy(role => role.Id).ToList();
+
         var beforeJson = JsonSerializer.Serialize(currentRoles.Select(r => r.role.Code).OrderBy(c => c).ToList());
-        var afterJson = JsonSerializer.Serialize(targetRoleEntities.Select(r => r.Code).OrderBy(c => c).ToList());
+        var afterJson = JsonSerializer.Serialize(distinctTargetRoles.Select(r => r.Code).OrderBy(c => c).ToList());
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         db.UserRoles.RemoveRange(currentRoles.Select(r => r.userRole));
 
-        foreach (var role in targetRoleEntities)
+        foreach (var role in distinctTargetRoles)
         {
             db.UserRoles.Add(new UserRole
             {
