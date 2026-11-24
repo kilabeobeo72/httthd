@@ -4,6 +4,8 @@
 
 **Lượt bổ sung 24/11/2026:** trên `main` tại `c10980c`, PostgreSQL 17: backend Release **116/116**, frontend Vitest **66/66** (10 file), build TypeScript/Vite đạt. [Bài HTTP trực tiếp](us20-closeout-2026-11-24.md) trên DB QA mới đạt các ca hiệu lực quyền cùng cookie, body gán sai, khóa/mở và audit cơ bản. Kết quả ngày 13/11 dưới đây được giữ làm lịch sử; không thay kết quả hồi quy/duyệt của TV5 ở HEAD cuối.
 
+**Lượt tiếp tục cùng ngày:** `main` tại `63b08f59` có [pipeline #3107610286](https://gitlab.com/ntuancuong2005/httthd/-/pipelines/3107610286) đạt hai job. Chạy lại smoke API trên DB QA riêng đạt; Edge xác nhận sửa drawer gán vai trò ở [MR !27](https://gitlab.com/ntuancuong2005/httthd/-/merge_requests/27), đối chiếu cấu trúc Figma T04.3 với UI và kiểm form tạo tài khoản ở viewport 429×805. Chi tiết và phần chưa kiểm ở [sổ bằng chứng](us20-closeout-2026-11-24.md); TV5 vẫn chưa xác nhận hồi quy đầy đủ.
+
 | Nhóm | Lệnh / ca | Kết quả thực tế | Giới hạn |
 | --- | --- | --- | --- |
 | Backend tại mã nền | `HTTTHD_TEST_POSTGRES=Host=127.0.0.1;Port=55433;Username=httthd_test;Password=...` và `dotnet test HTTTHD.slnx --configuration Release -m:1 --logger 'console;verbosity=minimal'` | 110 đạt, 0 lỗi, 0 bỏ qua; PostgreSQL test thực chạy. | Đây là test tự động, chưa gồm UI/browser. |
@@ -20,7 +22,7 @@
 | --- | --- | --- | --- | --- |
 | Xác thực, phiên, mật khẩu | `AuthPostgresIntegrationTests`, `AuthEndpointTests`, `AuthServiceTests` | Có test PostgreSQL và HTTP riêng; phiên 8 giờ/7 ngày và restricted 30 phút | Chưa ghi kết quả đóng/mở trình duyệt và đổi mật khẩu qua UI | Chưa nghiệm thu thủ công |
 | Tài khoản và audit ghi | `AccountAdminPostgresTests` | Có DB, giao dịch, hash/audit, HTTP create và ca T09.2 mới | Chưa chạy đủ tạo/khóa/reset/mở qua UI thật | Chưa nghiệm thu thủ công |
-| Vai trò, quyền, guard | `RoleAdminPostgresTests`, `RequirePermissionHttpTests`, ca T09.2 mới | Có DB, guard HTTP, cùng cookie sau đổi quyền | Chưa đối chiếu Figma T04.2/T04.3 | Chưa nghiệm thu thủ công |
+| Vai trò, quyền, guard | `RoleAdminPostgresTests`, `RequirePermissionHttpTests`, ca T09.2 mới | Có DB, guard HTTP, cùng cookie sau đổi quyền; đã đối chiếu cấu trúc chính T04.3 | Còn rà chi tiết UI/Figma, mobile/keyboard và TV5 xác nhận | Chưa nghiệm thu thủ công |
 | Tra cứu audit | `AuditLookupPostgresTests` | API/DB; chưa có màn audit frontend trong US hiện hành | Cần gọi API trực tiếp và đối chiếu dữ liệu test | Chưa nghiệm thu thủ công |
 
 ## Lỗi và bước chạy lại

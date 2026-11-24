@@ -1,6 +1,6 @@
 # T03.3 — Hợp đồng API US quản lý người dùng và phân quyền
 
-**Người phụ trách:** TV3 Dương. **Trạng thái:** Đã đối chiếu lại các route, guard và mã phản hồi với `main` tại `c10980c` ngày 24/11/2026; backend PostgreSQL 116/116 test đạt trên mã nền này. Người yêu cầu đã **chốt giữ cả sáu hành vi hiện hành ngày 13/11/2026**; chờ TV3/TV4 rà soát bản đối chiếu và CI/MR của thay đổi tài liệu trước khi đóng T03.3. Phần xác thực dựa trên [đề xuất T06](t06-auth-contract-proposal.md). T07, T08, T09.1 và T12.2 đã có code và test; T13 dùng tài liệu này để chốt kỳ vọng ca kiểm thử.
+**Người phụ trách:** TV3 Dương. **Trạng thái:** Đã đối chiếu route, guard và mã phản hồi với `main` tại `c10980c` ngày 24/11/2026; code API không đổi qua MR !26/!27. Backend PostgreSQL đạt 116/116 ở lượt đó và [pipeline `main` #3107610286](https://gitlab.com/ntuancuong2005/httthd/-/pipelines/3107610286) đạt tại `63b08f59`. Người yêu cầu đã **chốt giữ cả sáu hành vi hiện hành ngày 13/11/2026**; tài liệu đã merge trong MR !26 nhưng vẫn chờ TV3/TV4 rà soát trước khi đóng T03.3. Phần xác thực dựa trên [đề xuất T06](t06-auth-contract-proposal.md). T07, T08, T09.1 và T12.2 đã có code và test; T13 dùng tài liệu này để chốt kỳ vọng ca kiểm thử.
 
 Căn cứ: [quy tắc và tiêu chí nghiệm thu](us-rules-acceptance.md), [ma trận vai trò/quyền](role-permission-matrix.md), [Use Case](use-cases.md).
 

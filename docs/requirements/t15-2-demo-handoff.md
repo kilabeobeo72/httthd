@@ -1,6 +1,6 @@
 # T15.2 — bàn giao tài liệu, nghiệm thu và demo US-20
 
-**Trạng thái 24/11/2026:** Hồ sơ bàn giao đang chuẩn bị, **chưa nghiệm thu hoặc chốt demo**. Trên `main` tại `c10980c`, backend PostgreSQL đạt 116/116, frontend đạt 66/66 và build đạt; bài [API HTTP trên DB QA sạch](../qa/us20-closeout-2026-11-24.md) đã qua các luồng quyền/khóa/audit cơ bản. Chưa chạy đủ 12 bước T15.1 trên UI thật hoặc đối chiếu Figma. Người chốt: TV1; cần TV2/TV5 và cả nhóm xác nhận sau hồi quy. Không đóng #26 khi thiếu kết quả ở các mục dưới.
+**Trạng thái 24/11/2026:** Hồ sơ bàn giao đang chuẩn bị, **chưa nghiệm thu hoặc chốt demo**. Trên `main` tại `63b08f59`, [pipeline #3107610286](https://gitlab.com/ntuancuong2005/httthd/-/pipelines/3107610286) đạt cả backend và frontend; bài [API HTTP trên DB QA sạch](../qa/us20-closeout-2026-11-24.md) đã chạy lại đạt. Một số luồng Edge đã được kiểm, gồm sửa lỗi drawer vai trò trong [MR !27](https://gitlab.com/ntuancuong2005/httthd/-/merge_requests/27). Chưa chạy đủ 12 bước T15.1 trên UI thật hoặc đối chiếu toàn bộ Figma. Người chốt: TV1; cần TV2/TV5 và cả nhóm xác nhận sau hồi quy. Không đóng #26 khi thiếu kết quả ở các mục dưới.
 
 ## Bộ tài liệu
 
@@ -10,7 +10,7 @@
 | Phạm vi, Use Case, quy tắc, ma trận | [Phạm vi](us-scope.md), [Use Case](use-cases.md), [AC-01–26](us-rules-acceptance.md), [vai trò/quyền](role-permission-matrix.md) | Có trong repo; `AC-15`/`AC-20` chờ phân hệ khác |
 | API và kiểm thử | [T03.3](t03-3-api-contract.md), [T13](t13-test-plan-and-test-cases.md) | Đã đối chiếu lại source tại `c10980c`; người yêu cầu chốt giữ 6 quyết định ngày 13/11, chờ TV3/TV4 và TV2/TV1 review tài liệu mới |
 | Chạy hệ thống và UI | [README](../../README.md), [frontend README](../../src/frontend/README.md), [Figma/UI](../ui/figma-guidelines.md) | API chạy trên DB QA riêng, frontend test/build đạt; chưa có ảnh UI thật đối chiếu Figma |
-| Kịch bản và kết quả | [Lời dẫn thuyết trình và demo](t15-2-demo-presentation-script.md), [phân vai từng người](../demo/README.md), [T15.1](t15-1-user-guide-acceptance-script.md), [QA từng phần](../qa/us20-partial-results.md), [hồi quy](../qa/us20-regression-results.md), [sổ bằng chứng](../qa/us20-closeout-2026-11-24.md) | Có lời dẫn, test tự động và smoke API; chờ chạy đủ 12 bước UI, ảnh, đối chiếu Figma, TV5/TV1 xác nhận |
+| Kịch bản và kết quả | [Lời dẫn thuyết trình và demo](t15-2-demo-presentation-script.md), [phân vai từng người](../demo/README.md), [T15.1](t15-1-user-guide-acceptance-script.md), [QA từng phần](../qa/us20-partial-results.md), [hồi quy](../qa/us20-regression-results.md), [sổ bằng chứng](../qa/us20-closeout-2026-11-24.md) | Có lời dẫn, CI `main` và smoke API đạt, một phần UI Edge đã kiểm; chờ chạy đủ 12 bước, ảnh, đối chiếu Figma và TV5/TV1 xác nhận |
 
 ## Kịch bản demo trên DB sạch
 

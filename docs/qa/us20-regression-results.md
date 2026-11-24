@@ -1,6 +1,6 @@
 # US-20 — hồi quy tổng thể và nghiệm thu
 
-**Trạng thái:** Đang thực hiện; chưa có xác nhận TV5/TV1, chưa phải biên bản đạt. **Nguồn ca:** [T13](../requirements/t13-test-plan-and-test-cases.md). **Mã nền mới kiểm tự động/API:** `c10980c` trên `main` ngày 24/11/2026. Phần dưới từ `db2ac39c` (MR !20) là lịch sử, không được tự nâng thành kết quả chạy UI/Figma trên mã cuối. Xem [sổ bằng chứng hiện tại](us20-closeout-2026-11-24.md).
+**Trạng thái:** Đang thực hiện; chưa có xác nhận TV5/TV1, chưa phải biên bản đạt. **Nguồn ca:** [T13](../requirements/t13-test-plan-and-test-cases.md). **Mốc kiểm mới nhất:** `63b08f59` trên `main` ngày 24/11/2026; [pipeline #3107610286](https://gitlab.com/ntuancuong2005/httthd/-/pipelines/3107610286) đạt. Các kết quả từ `c10980c` và `db2ac39c` bên dưới được giữ theo đúng mốc lịch sử. Xem [sổ bằng chứng hiện tại](us20-closeout-2026-11-24.md).
 
 | Vòng 24/11/2026 trên `c10980c` | Kết quả thực chạy | Còn thiếu |
 | --- | --- | --- |
@@ -8,10 +8,16 @@
 | Frontend Vitest và build | 66/66 đạt (10 file); build TypeScript/Vite đạt | CI và lượt UI/browser thật |
 | API HTTP trên DB QA mới | `403→200→403` cùng cookie; body gán thiếu/`null`/phần tử `null` trả 400 và không đổi tập quyền/vai trò hoặc số audit; `[]` thu hồi; khóa/mở không phục hồi cookie; audit không lộ mật khẩu thử | Full ma trận T13, ảnh desktop/mobile, Figma, so từng `before/after` với DB và người rà |
 
+| Lượt tiếp tục trên `63b08f59` | Kết quả thực chạy | Còn thiếu |
+| --- | --- | --- |
+| CI `main` | Pipeline `#3107610286`: backend và frontend đều đạt | Người phụ trách rà kết quả nghiệp vụ |
+| Smoke API trên DB `qa_us20_20261124162346732` | Đạt toàn bộ chuỗi đăng nhập, cấp/thu hồi vai trò và quyền cùng cookie, input sai, khóa/mở và audit; không lưu mật khẩu/cookie vào repo | Các biến thể T13 chưa nằm trong smoke và so từng `before/after` với DB |
+| UI thật trên Edge | Phiên đổi mật khẩu đầu, danh sách tài khoản, bảo vệ Admin, drawer vai trò và lưu SALES đã quan sát; lỗi CSS drawer sửa ở [MR !27](https://gitlab.com/ntuancuong2005/httthd/-/merge_requests/27). Figma T04.3 đã tải và đối chiếu cấu trúc chính; form tạo tài khoản viewport 429×805 cuộn được và báo sáu lỗi bắt buộc | Các màn/trạng thái còn lại, responsive nhiều viewport, bàn phím, T15.1 đủ 12 bước và xác nhận TV5/TV1 |
+
 ## Môi trường và dữ liệu
 
 - PostgreSQL 17 Alpine cô lập; backend xUnit tạo và xóa DB riêng từng test. DB `httthd_us20_demo` được tạo riêng để khởi động API và seed Admin giả, không dùng production. API khởi động được trên `http://localhost:5000`, Vite trên `http://127.0.0.1:5173` (13/11/2026). Không lưu credential hay cookie trong tài liệu.
-- Chưa xác minh thao tác UI trực tiếp và chưa chạy kịch bản T15.1 trên UI thật. Link Figma T04.2/T04.3 đã tìm được trong bình luận bàn giao ở issue #9/#10 và ghi vào [hướng dẫn UI](../ui/figma-guidelines.md); chưa mở được file để đối chiếu trực quan hoặc Figma Inspect cho cả T04.1–T04.4. Không dùng preview dữ liệu giả làm bằng chứng.
+- Đã xác minh một phần thao tác UI trực tiếp trên Edge, ghi ở [sổ bằng chứng](us20-closeout-2026-11-24.md) và [bản sửa drawer](us20-role-drawer-fix-2026-11-24.md); chưa chạy đủ kịch bản T15.1 trên UI thật. T04.1 và danh mục T04.2 từng hiển thị; T04.3 đã đối chiếu cấu trúc chính với UI, chưa rà hết trạng thái/prototype, T04.4 hoặc Inspect. Không dùng preview dữ liệu giả làm bằng chứng.
 - Lệnh build frontend: `tsc -b` đạt; `vite build` đạt trên nhánh. Backend sau ca T09.2 và sửa header cache đạt 111/111, 0 skip với PostgreSQL test. Frontend riêng sau ca refresh quyền đạt 66/66. Cần CI và lần chạy cuối trên `main` sau merge.
 
 ## Ma trận AC và kết quả thực chạy
