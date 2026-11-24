@@ -22,15 +22,16 @@ function Call-Api {
         [Microsoft.PowerShell.Commands.WebRequestSession]$Session,
         [object]$Body,
         [int]$Expected,
-        [string]$Label
+        [string]$Label,
+        [string]$Origin = $script:baseUrl
     )
     $request = @{
         Uri = "$script:baseUrl$Path"
         Method = $Method
         WebSession = $Session
         UseBasicParsing = $true
-        Headers = @{ Origin = $script:baseUrl }
     }
+    if ($Origin) { $request.Headers = @{ Origin = $Origin } }
     if ($null -ne $Body) {
         $request.ContentType = 'application/json'
         $request.Body = ConvertTo-Json -InputObject $Body -Depth 10 -Compress
@@ -69,6 +70,11 @@ $adminPassword = 'Qa' + (New-RandomText) + '9'
 $adminChanged = 'Qb' + (New-RandomText) + '8'
 $userPassword = 'Uc' + (New-RandomText) + '7'
 $userChanged = 'Ud' + (New-RandomText) + '6'
+$resetTemp = 'Re' + (New-RandomText) + '5'
+$resetChanged = 'Rf' + (New-RandomText) + '4'
+$lockedResetTemp = 'Rg' + (New-RandomText) + '3'
+$lockedResetChanged = 'Rh' + (New-RandomText) + '2'
+$finalPassword = 'Ri' + (New-RandomText) + '1'
 $port = Get-Random -Minimum 51000 -Maximum 55000
 $baseUrl = "http://127.0.0.1:$port"
 $logDir = Join-Path $repoRoot '.superpowers/sdd/us20-closeout-implementation-plan-2026-11-24'
@@ -107,7 +113,10 @@ try {
     if (-not $ready) { throw 'API did not become healthy within 90 seconds.' }
 
     $admin = New-Object Microsoft.PowerShell.Commands.WebRequestSession
+    $adminOther = New-Object Microsoft.PowerShell.Commands.WebRequestSession
     $user = New-Object Microsoft.PowerShell.Commands.WebRequestSession
+    $userOther = New-Object Microsoft.PowerShell.Commands.WebRequestSession
+    $anonymous = New-Object Microsoft.PowerShell.Commands.WebRequestSession
     $userName = "qa.user.$suffix"
     $roleCode = "QA_VIEW_$suffix"
     $roleEmptyCode = "QA_EMPTY_$suffix"
@@ -117,16 +126,32 @@ try {
     Call-Api POST '/api/auth/change-password' $admin @{ currentPassword = $adminPassword; newPassword = $adminChanged } 204 'bootstrap password change' | Out-Null
     $login = Call-Api POST '/api/auth/login' $admin @{ identifier = $adminName; password = $adminChanged; rememberSession = $false } 200 'admin normal login'
     Assert-Equal $login.Data.kind 'normal' 'admin normal session'
+    Call-Api GET '/api/auth/session' $admin $null 200 'admin session lookup' | Out-Null
+    $login = Call-Api POST '/api/auth/login' $adminOther @{ identifier = "$adminName@example.test"; password = $adminChanged; rememberSession = $true } 200 'admin email login in second session'
+    Assert-Equal $login.Data.kind 'normal' 'second admin session'
+    Assert-Equal (Call-Api GET '/api/users' $anonymous $null 401 'anonymous user list').Data.code 'SESSION_INVALID' 'anonymous error code'
+    Assert-Equal (Call-Api POST '/api/auth/login' $anonymous @{ identifier = $adminName; password = 'WrongPassword1' } 401 'wrong password').Data.code 'INVALID_CREDENTIALS' 'wrong password error code'
+    Assert-Equal (Call-Api POST '/api/auth/login' $anonymous @{ identifier = 'missing.user'; password = 'WrongPassword1' } 401 'unknown user').Data.code 'INVALID_CREDENTIALS' 'unknown user error code'
+    Assert-Equal (Call-Api POST '/api/auth/logout' $admin $null 403 'foreign origin logout' -Origin 'https://foreign.example.test').Data.code 'CSRF_ORIGIN_INVALID' 'foreign origin error code'
+    Call-Api GET '/api/auth/session' $admin $null 200 'foreign origin did not revoke session' | Out-Null
 
-    $created = Call-Api POST '/api/users' $admin @{
+    $createBody = @{
         userName = $userName; email = "$userName@example.test"; fullName = 'QA User';
         citizenId = '900000000002'; phoneNumber = '0900000002'; password = $userPassword
-    } 201 'create ordinary user'
+    }
+    $created = Call-Api POST '/api/users' $admin $createBody 201 'create ordinary user'
     $userId = $created.Data.id
     if (-not $userId) { throw 'Create user response lacks id.' }
+    $createAuditBefore = (Call-Api GET '/api/audit?action=USER_CREATE' $admin $null 200 'create audit baseline').Data.totalCount
+    Assert-Equal (Call-Api POST '/api/users' $admin $createBody 409 'duplicate user').Data.code 'DUPLICATE_FIELD' 'duplicate error code'
+    Assert-Equal (Call-Api POST '/api/users' $admin @{ userName = ''; email = 'invalid'; fullName = ''; citizenId = ''; phoneNumber = ''; password = 'weak' } 400 'invalid user').Data.code 'INVALID_INPUT' 'invalid user error code'
+    Assert-Equal (Call-Api GET '/api/audit?action=USER_CREATE' $admin $null 200 'create audit after rejected input').Data.totalCount $createAuditBefore 'rejected creates did not add audit'
     $login = Call-Api POST '/api/auth/login' $user @{ identifier = $userName; password = $userPassword; rememberSession = $false } 200 'user first login'
     Assert-Equal $login.Data.kind 'restricted' 'ordinary user restricted'
+    Assert-Equal (Call-Api GET '/api/users' $user $null 403 'restricted user list').Data.code 'SESSION_RESTRICTED' 'restricted guard code'
     Call-Api POST '/api/auth/change-password' $user @{ currentPassword = $userPassword; newPassword = $userChanged } 204 'user password change' | Out-Null
+    Assert-Equal (Call-Api GET '/api/auth/session' $user $null 401 'restricted cookie after change').Data.code 'SESSION_INVALID' 'restricted cookie revoked'
+    Call-Api POST '/api/auth/login' $anonymous @{ identifier = $userName; password = $userPassword } 401 'old temporary password rejected' | Out-Null
     Call-Api POST '/api/auth/login' $user @{ identifier = $userName; password = $userChanged; rememberSession = $false } 200 'user normal login' | Out-Null
     Call-Api GET '/api/roles' $user $null 403 'role list before grant' | Out-Null
 
@@ -167,13 +192,44 @@ try {
     Call-Api POST "/api/users/$userId/lock" $admin @{ reason = '' } 400 'lock without reason' | Out-Null
     Call-Api POST "/api/users/$userId/lock" $admin @{ reason = 'QA smoke' } 204 'lock user' | Out-Null
     Call-Api GET '/api/auth/session' $user $null 401 'old cookie after lock' | Out-Null
+    Assert-Equal (Call-Api POST '/api/auth/login' $anonymous @{ identifier = $userName; password = $userChanged } 423 'locked user login').Data.code 'ACCOUNT_LOCKED' 'locked login error code'
     Call-Api POST "/api/users/$userId/unlock" $admin @{} 204 'unlock without reason' | Out-Null
     Call-Api GET '/api/auth/session' $user $null 401 'old cookie after unlock' | Out-Null
     Call-Api POST '/api/auth/login' $user @{ identifier = $userName; password = $userChanged; rememberSession = $false } 200 'new login after unlock' | Out-Null
 
+    Assert-Equal (Call-Api POST "/api/users/$userId/reset-password" $admin @{ newPassword = 'weak' } 400 'weak reset password').Data.code 'INVALID_INPUT' 'weak reset error code'
+    Call-Api GET '/api/auth/session' $user $null 200 'weak reset kept session' | Out-Null
+    Call-Api POST "/api/users/$userId/reset-password" $admin @{ newPassword = $resetTemp } 204 'reset active user' | Out-Null
+    Call-Api GET '/api/auth/session' $user $null 401 'old cookie after reset' | Out-Null
+    Call-Api POST '/api/auth/login' $anonymous @{ identifier = $userName; password = $userChanged } 401 'old password after reset' | Out-Null
+    Assert-Equal (Call-Api POST '/api/auth/login' $user @{ identifier = $userName; password = $resetTemp } 200 'login after active reset').Data.kind 'restricted' 'reset requires password change'
+    Call-Api POST '/api/auth/change-password' $user @{ currentPassword = $resetTemp; newPassword = $resetChanged } 204 'change password after active reset' | Out-Null
+    Call-Api POST '/api/auth/login' $user @{ identifier = $userName; password = $resetChanged } 200 'normal login after active reset' | Out-Null
+
+    Call-Api POST "/api/users/$userId/lock" $admin @{ reason = 'QA locked reset' } 204 'lock before reset' | Out-Null
+    Call-Api POST "/api/users/$userId/reset-password" $admin @{ newPassword = $lockedResetTemp } 204 'reset locked user' | Out-Null
+    Assert-Equal (Call-Api POST '/api/auth/login' $user @{ identifier = $userName; password = $lockedResetTemp } 200 'login after locked reset').Data.kind 'restricted' 'locked reset reactivates user'
+    $activePage = Call-Api GET "/api/users?search=$userName&status=Active" $admin $null 200 'active user after locked reset'
+    Assert-Equal $activePage.Data.totalCount 1 'locked reset status is Active'
+    Call-Api POST '/api/auth/change-password' $user @{ currentPassword = $lockedResetTemp; newPassword = $lockedResetChanged } 204 'change password after locked reset' | Out-Null
+    Call-Api POST '/api/auth/login' $user @{ identifier = $userName; password = $lockedResetChanged } 200 'normal login after locked reset' | Out-Null
+    Call-Api POST '/api/auth/login' $userOther @{ identifier = $userName; password = $lockedResetChanged } 200 'second user session' | Out-Null
+    Call-Api POST '/api/auth/change-password' $user @{ currentPassword = $lockedResetChanged; newPassword = $finalPassword } 204 'change password with two sessions' | Out-Null
+    Call-Api GET '/api/auth/session' $user $null 401 'first old cookie after change' | Out-Null
+    Call-Api GET '/api/auth/session' $userOther $null 401 'second old cookie after change' | Out-Null
+    Call-Api POST '/api/auth/login' $anonymous @{ identifier = $userName; password = $lockedResetChanged } 401 'old password after two-session change' | Out-Null
+    Call-Api POST '/api/auth/login' $user @{ identifier = $userName; password = $finalPassword } 200 'final user login' | Out-Null
+
+    $resetAudit = Call-Api GET "/api/audit?action=USER_RESET_PASSWORD&target=$userId" $admin $null 200 'reset audit lookup'
+    Assert-Equal $resetAudit.Data.totalCount 2 'two reset audit records'
+    if (-not ($resetAudit.Data.items | Where-Object { $_.before -match 'Locked' -and $_.after -match 'Active' })) {
+        throw 'Locked reset audit lacks Locked to Active transition.'
+    }
+    Write-Output 'locked reset before/after audit: passed'
+
     $audits = Call-Api GET '/api/audit?pageSize=100' $admin $null 200 'audit query'
     $auditText = ConvertTo-Json -InputObject $audits.Data -Depth 15 -Compress
-    foreach ($secret in @($adminPassword, $adminChanged, $userPassword, $userChanged)) {
+    foreach ($secret in @($adminPassword, $adminChanged, $userPassword, $userChanged, $resetTemp, $resetChanged, $lockedResetTemp, $lockedResetChanged, $finalPassword)) {
         if ($auditText.Contains($secret)) { throw 'Audit response contains a QA password.' }
     }
     if (-not ($audits.Data.items | Where-Object { $_.action -eq 'USER_LOCK' })) { throw 'Audit lacks USER_LOCK.' }
@@ -186,6 +242,10 @@ try {
     Assert-Equal @($roles.Data).Count 8 'six seed roles plus two QA roles'
     Assert-Equal @($permissions.Data).Count 35 'seed permission count'
     Assert-Equal $oldFixture.Data.totalCount 0 'no old demo fixture'
+    Call-Api POST '/api/auth/logout' $admin $null 204 'admin logout' | Out-Null
+    Call-Api GET '/api/auth/session' $admin $null 401 'logged out admin cookie' | Out-Null
+    Call-Api GET '/api/auth/session' $adminOther $null 200 'second admin session survives logout' | Out-Null
+    Call-Api POST '/api/auth/logout' $admin $null 204 'repeat logout' | Out-Null
     Write-Output "QA database: $dbName"
     Write-Output 'US-20 direct API smoke: passed'
 }
