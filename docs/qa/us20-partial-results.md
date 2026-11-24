@@ -2,6 +2,8 @@
 
 **Ngày:** 13/11/2026. **Mã nền:** `db2ac39c` (`origin/main` sau MR !20). **Nhánh kiểm tra:** `7-t03-3-us20-closeout`. **Môi trường:** .NET 10, PostgreSQL 17 Alpine trong container `httthd-us20-closeout-pg`, frontend Vitest 4.1.12 trên Windows. DB của từng test tích hợp được tạo riêng và xóa sau test; không dùng dữ liệu production. Đây là kết quả chạy tự động và đối chiếu source, chưa phải xác nhận QA thủ công của TV5.
 
+**Lượt bổ sung 24/11/2026:** trên `main` tại `c10980c`, PostgreSQL 17: backend Release **116/116**, frontend Vitest **66/66** (10 file), build TypeScript/Vite đạt. [Bài HTTP trực tiếp](us20-closeout-2026-11-24.md) trên DB QA mới đạt các ca hiệu lực quyền cùng cookie, body gán sai, khóa/mở và audit cơ bản. Kết quả ngày 13/11 dưới đây được giữ làm lịch sử; không thay kết quả hồi quy/duyệt của TV5 ở HEAD cuối.
+
 | Nhóm | Lệnh / ca | Kết quả thực tế | Giới hạn |
 | --- | --- | --- | --- |
 | Backend tại mã nền | `HTTTHD_TEST_POSTGRES=Host=127.0.0.1;Port=55433;Username=httthd_test;Password=...` và `dotnet test HTTTHD.slnx --configuration Release -m:1 --logger 'console;verbosity=minimal'` | 110 đạt, 0 lỗi, 0 bỏ qua; PostgreSQL test thực chạy. | Đây là test tự động, chưa gồm UI/browser. |

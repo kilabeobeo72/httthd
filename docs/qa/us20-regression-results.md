@@ -1,6 +1,12 @@
 # US-20 — hồi quy tổng thể và nghiệm thu
 
-**Trạng thái:** Đang thực hiện; chưa có xác nhận TV5/TV1, chưa phải biên bản đạt. **Nguồn ca:** [T13](../requirements/t13-test-plan-and-test-cases.md). **Mã nền:** `db2ac39c` trên `main` (MR !20, pipeline #3064111206 đạt 110 backend + 65 frontend). Bản cập nhật T03.3/T13/T09.2 ở nhánh `7-t03-3-us20-closeout` cần CI/review/merge trước khi chạy hồi quy cuối trên `main`.
+**Trạng thái:** Đang thực hiện; chưa có xác nhận TV5/TV1, chưa phải biên bản đạt. **Nguồn ca:** [T13](../requirements/t13-test-plan-and-test-cases.md). **Mã nền mới kiểm tự động/API:** `c10980c` trên `main` ngày 24/11/2026. Phần dưới từ `db2ac39c` (MR !20) là lịch sử, không được tự nâng thành kết quả chạy UI/Figma trên mã cuối. Xem [sổ bằng chứng hiện tại](us20-closeout-2026-11-24.md).
+
+| Vòng 24/11/2026 trên `c10980c` | Kết quả thực chạy | Còn thiếu |
+| --- | --- | --- |
+| Backend Release với PostgreSQL 17 | 116/116 đạt, 0 lỗi, 0 bỏ qua; NU1900 do chỉ mục NuGet không truy cập được | Chạy lại sau MR cuối và CI tương ứng |
+| Frontend Vitest và build | 66/66 đạt (10 file); build TypeScript/Vite đạt | CI và lượt UI/browser thật |
+| API HTTP trên DB QA mới | `403→200→403` cùng cookie; body gán thiếu/`null`/phần tử `null` trả 400 và không đổi tập quyền/vai trò hoặc số audit; `[]` thu hồi; khóa/mở không phục hồi cookie; audit không lộ mật khẩu thử | Full ma trận T13, ảnh desktop/mobile, Figma, so từng `before/after` với DB và người rà |
 
 ## Môi trường và dữ liệu
 
@@ -43,4 +49,4 @@
 
 ## Ghi lần chạy cuối
 
-Điền sau khi MR được merge: commit `main`, pipeline, lệnh/exit code, fixture, profile và kích thước desktop/mobile, bảng kết quả HTTP/UI/DB/audit từng ca, ảnh/log đã loại bỏ bí mật, danh sách issue lỗi và kết quả chạy lại. Chỉ đánh dấu AC đạt sau khi có bằng chứng thực chạy đúng lớp cần kiểm tra. `AC-15`/`AC-20` giữ trạng thái chờ phân hệ chủ quản.
+Điền sau khi MR được merge: commit `main`, pipeline, lệnh/exit code, fixture, profile và kích thước desktop/mobile, bảng kết quả HTTP/UI/DB/audit từng ca, ảnh/log đã loại bỏ bí mật, danh sách issue lỗi và kết quả chạy lại. Chỉ đánh dấu AC đạt sau khi có bằng chứng thực chạy đúng lớp cần kiểm tra. `AC-15`/`AC-20` giữ trạng thái chờ phân hệ chủ quản. Lượt 24/11 ở trên chưa có xác nhận TV5/TV1.
