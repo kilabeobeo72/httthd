@@ -138,6 +138,24 @@ public sealed class RoleAdminPostgresTests
     }
 
     [PostgresFact]
+    public async Task AssignPermissionsRejectsNullElementWithoutChangingGrantsOrAudit()
+    {
+        await WithDatabaseAsync(async (db, service, _, actorId) =>
+        {
+            var sales = await db.Roles.SingleAsync(r => r.Code == "SALES");
+            var before = (await service.GetRoleAsync(sales.Id)).Value!.Permissions.ToArray();
+
+            var result = await service.AssignPermissionsAsync(actorId, sales.Id,
+                new AssignPermissionsRequest([null!]));
+
+            Assert.Equal(RoleAdminStatus.InvalidInput, result.Status);
+            Assert.Equal("INVALID_PERMISSION", result.Fields?["permissions"]);
+            Assert.Equal(before, (await service.GetRoleAsync(sales.Id)).Value!.Permissions);
+            Assert.False(await db.AuditRecords.AnyAsync(a => a.Action == "PERM_ASSIGN"));
+        });
+    }
+
+    [PostgresFact]
     public async Task AssignUserRolesReplacesRolesAndProtectsAdmin()
     {
         await WithDatabaseAsync(async (db, service, _, actorId) =>
@@ -199,6 +217,68 @@ public sealed class RoleAdminPostgresTests
             Assert.Equal(actorId, audit.ActorAccountId);
             Assert.Equal(testUser.Id, audit.TargetId);
             Assert.Contains("OPERATIONS", audit.AfterJson ?? "");
+        });
+    }
+
+    [PostgresFact]
+    public async Task AssignUserRolesRejectsNullElementWithoutChangingRolesOrAudit()
+    {
+        await WithDatabaseAsync(async (db, service, _, actorId) =>
+        {
+            var target = new UserAccount
+            {
+                Id = Guid.NewGuid(),
+                UserName = "role.target",
+                Email = "role.target@example.com",
+                FullName = "Role Target",
+                CitizenId = "111122223333",
+                PhoneNumber = "0987654321",
+                PasswordHash = new PasswordHashService().Hash("Password123"),
+                IsLocked = false,
+                IsBootstrapAdmin = false,
+                CreatedAtUtc = DateTimeOffset.UtcNow
+            };
+            db.UserAccounts.Add(target);
+            await db.SaveChangesAsync();
+
+            var result = await service.AssignUserRolesAsync(actorId, target.Id,
+                new AssignUserRolesRequest([null!]));
+
+            Assert.Equal(RoleAdminStatus.InvalidInput, result.Status);
+            Assert.Equal("INVALID_ROLE", result.Fields?["roles"]);
+            Assert.False(await db.UserRoles.AnyAsync(r => r.UserAccountId == target.Id));
+            Assert.False(await db.AuditRecords.AnyAsync(a => a.Action == "ROLE_ASSIGN"));
+        });
+    }
+
+    [PostgresFact]
+    public async Task AssignUserRolesTreatsCodeAndIdOfSameRoleAsOneAssignment()
+    {
+        await WithDatabaseAsync(async (db, service, _, actorId) =>
+        {
+            var target = new UserAccount
+            {
+                Id = Guid.NewGuid(),
+                UserName = "role.alias",
+                Email = "role.alias@example.com",
+                FullName = "Role Alias",
+                CitizenId = "111122223333",
+                PhoneNumber = "0987654321",
+                PasswordHash = new PasswordHashService().Hash("Password123"),
+                IsLocked = false,
+                IsBootstrapAdmin = false,
+                CreatedAtUtc = DateTimeOffset.UtcNow
+            };
+            db.UserAccounts.Add(target);
+            await db.SaveChangesAsync();
+            var salesId = await db.Roles.Where(r => r.Code == "SALES").Select(r => r.Id).SingleAsync();
+
+            var result = await service.AssignUserRolesAsync(actorId, target.Id,
+                new AssignUserRolesRequest(["SALES", salesId.ToString()]));
+
+            Assert.Equal(RoleAdminStatus.Success, result.Status);
+            Assert.Equal(salesId, (await db.UserRoles.SingleAsync(r => r.UserAccountId == target.Id)).RoleId);
+            Assert.Equal(1, await db.AuditRecords.CountAsync(a => a.Action == "ROLE_ASSIGN"));
         });
     }
 
