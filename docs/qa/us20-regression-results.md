@@ -21,6 +21,8 @@
 
 ## Môi trường và dữ liệu
 
+Lượt T10 ngày 24/11 trên Edge InPrivate, viewport 1310×731: gửi form đăng nhập trống đã phát hiện dòng lỗi mật khẩu chồng hàng ghi nhớ phiên. Sửa vị trí lỗi trong `PasswordField`, liên kết mô tả với input; kiểm lại trực tiếp thấy hai dòng lỗi ở đúng dưới từng ô và checkbox tách riêng. Frontend Vitest **67/67** (10 file), `pnpm build` đạt. Đây là kiểm tra một ca UI, không thay xác nhận nghiệm thu T15.1.
+
 - PostgreSQL 17 Alpine cô lập; backend xUnit tạo và xóa DB riêng từng test. DB `httthd_us20_demo` được tạo riêng để khởi động API và seed Admin giả, không dùng production. API khởi động được trên `http://localhost:5000`, Vite trên `http://127.0.0.1:5173` (13/11/2026). Không lưu credential hay cookie trong tài liệu.
 - Đã xác minh một phần thao tác UI trực tiếp trên Edge, ghi ở [sổ bằng chứng](us20-closeout-2026-11-24.md) và [bản sửa drawer](us20-role-drawer-fix-2026-11-24.md); chưa chạy đủ kịch bản T15.1 trên UI thật. T04.1 và danh mục T04.2 từng hiển thị; T04.3 đã đối chiếu cấu trúc chính với UI, chưa rà hết trạng thái/prototype, T04.4 hoặc Inspect. Không dùng preview dữ liệu giả làm bằng chứng.
 - Lệnh build frontend: `tsc -b` đạt; `vite build` đạt trên nhánh. Backend sau ca T09.2 và sửa header cache đạt 111/111, 0 skip với PostgreSQL test. Frontend riêng sau ca refresh quyền đạt 66/66. Cần CI và lần chạy cuối trên `main` sau merge.
