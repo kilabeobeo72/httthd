@@ -1,5 +1,7 @@
 # T15.2 — bàn giao tài liệu, nghiệm thu và demo US-20
 
+**Lượt kiểm mới 29/11/2026:** [Báo cáo kiểm tra tám issue còn mở](../qa/us20-closeout-2026-11-29.md) ghi 116/116 test backend, 67/67 test frontend, build và smoke API trên DB QA riêng đều đạt ở `67cf364`. Người yêu cầu quyết định đóng US-20 về mặt quản lý tiến độ; vòng UI/Figma trực tiếp và xác nhận nhóm vẫn thiếu, không được trình bày như đã nghiệm thu kỹ thuật.
+
 **Trạng thái 24/11/2026:** Hồ sơ bàn giao đang chuẩn bị, **chưa nghiệm thu hoặc chốt demo**. Trên `main` tại `63b08f59`, [pipeline #3107610286](https://gitlab.com/ntuancuong2005/httthd/-/pipelines/3107610286) đạt cả backend và frontend; bài [API HTTP trên DB QA sạch](../qa/us20-closeout-2026-11-24.md) đã chạy lại đạt. Một số luồng Edge đã được kiểm, gồm sửa lỗi drawer vai trò trong [MR !27](https://gitlab.com/ntuancuong2005/httthd/-/merge_requests/27). Chưa chạy đủ 12 bước T15.1 trên UI thật hoặc đối chiếu toàn bộ Figma. Người chốt: TV1; cần TV2/TV5 và cả nhóm xác nhận sau hồi quy. Không đóng #26 khi thiếu kết quả ở các mục dưới.
 
 ## Bộ tài liệu
