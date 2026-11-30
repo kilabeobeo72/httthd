@@ -1,9 +1,9 @@
 @startuml
 title US-03 - Trạng thái hợp đồng và ranh giới workflow
 [*] --> Draft : UC03-03 tạo
-Draft : UC03-04/05 cho sửa và thêm PDF
+Draft : UC03-04/05/07/08 cho sửa và thêm/thay/xóa PDF
 state "Revision Requested" as Revision
-Revision : CTR-01 cho sửa khi workflow tạo trạng thái này
+Revision : CTR-01 cho sửa và thêm/thay/xóa PDF khi workflow tạo trạng thái này
 state "Submitted" as Submitted
 state "Rejected" as Rejected
 state "Approved" as Approved
@@ -24,7 +24,7 @@ note right of Active
 end note
 note right of Draft
   Khách hàng Suspended:
-  Draft tạm dừng sửa/Submit/thêm tệp;
+  Draft tạm dừng sửa/Submit/thêm/thay/xóa tệp;
   hồ sơ Submitted bị dừng phê duyệt;
   hồ sơ vẫn được xem.
 end note

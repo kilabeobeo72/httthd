@@ -26,7 +26,7 @@ Hợp đồng gồm ID kỹ thuật, mã nghiệp vụ `HD-YYYY-000001` hệ th�
 - `Draft` là trạng thái khởi tạo. Chỉ cho sửa khi `Draft` hoặc `Revision Requested` (`CTR-01`); đợt đầu không có thao tác nghiệp vụ tạo ra `Revision Requested`.
 - PDF 4.2 mô tả lập hợp đồng với khách hàng, hiệu lực, giá trị, điều khoản thanh toán/dịch vụ và tệp đính kèm; vì vậy màn lập phải thu các nhóm thông tin này cùng số kỳ. CTR-02 đặt điều kiện hợp lệ khi **Submit**, gồm khách hàng, hiệu lực và ít nhất một tệp **hoặc** hạng mục nội dung bắt buộc. Không suy từ CTR-02 rằng tệp phải có ngay khi lưu Draft. **Đã chốt:** khách hàng `Suspended` không nhận hợp đồng mới; hợp đồng cũ tạm dừng khả năng sử dụng, giữ nguyên trạng thái vòng đời và vẫn xem được.
 - Không chuyển thẳng `Draft → Approved` (`CTR-03`). Hợp đồng `Approved`/`Active` không sửa điều khoản quan trọng trực tiếp (`CTR-07`).
-- **Đã chốt:** tối đa 10 PDF hiện hành mỗi hợp đồng, mỗi tệp ≤10 MB; chủ hồ sơ được thêm/thay/xóa ở Draft/Revision Requested khi khách hàng Active, sau Submit chỉ xem; thay/xóa giữ audit. Chọn VND/USD/EUR hoặc đồng tiền thêm qua cấu hình, giá trị dương nguyên không thập phân; số kỳ nhập lúc lập. Tệp lưu riêng không public.
+- **Đã chốt:** tối đa 10 PDF hiện hành mỗi hợp đồng, mỗi tệp ≤10 MB; chủ hồ sơ được thêm/thay/xóa ở `Draft`/`Revision Requested` khi khách hàng `Active`; ở `Submitted` và trạng thái không cho sửa chỉ xem, còn `Revision Requested` cho phép sửa lại; thay/xóa giữ audit. Chọn VND/USD/EUR hoặc đồng tiền thêm qua cấu hình, giá trị dương nguyên không thập phân; số kỳ nhập lúc lập. Tệp lưu riêng không public.
 
 ## 4. Use Case
 
@@ -60,7 +60,10 @@ Danh mục chính thức gồm **8 UC**: UC03-01 tra cứu danh sách, UC03-02 x
 | CTR-AC-04 | Thử sửa hồ sơ không ở `Draft`/`Revision Requested` | Bị từ chối; dữ liệu và tệp không đổi. |
 | CTR-AC-05 | Admin và người có/không có phạm vi xem gọi danh sách, chi tiết, tệp | Admin xem toàn bộ; người khác chỉ thấy hồ sơ được phép. |
 | CTR-AC-06 | Tải tệp đúng/sai loại, vượt 10 MB/10 tệp, hoặc truy cập trực tiếp khi thiếu quyền | Tệp hợp lệ lưu và tải được; các ca sai bị từ chối và không lộ đường dẫn vật lý. |
-| CTR-AC-09/10 | Thay hoặc xóa PDF ở trạng thái cho sửa; thử thao tác sau Submit | Chỉ chủ hồ sơ thay/xóa được; danh sách hiện hành và audit nhất quán; sau Submit bị chặn. |
+| CTR-AC-07 | Khách hàng có hợp đồng Draft/Active bị tạm ngưng | Hợp đồng cũ vẫn xem được, giữ trạng thái vòng đời nhưng tạm dừng thao tác và nghiệp vụ phát sinh. |
+| CTR-AC-08 | Tải PDF đồng thời với đổi trạng thái hợp đồng/khách hàng hoặc lỗi lưu | Không gắn tệp ngoài điều kiện; không để tệp/metadata mồ côi. |
+| CTR-AC-09 | Thay PDF ở trạng thái cho sửa; thử khi hồ sơ đang `Submitted` | Chỉ chủ hồ sơ thay được; PDF cũ còn truy vết, số tệp không đổi; ở `Submitted` bị chặn. |
+| CTR-AC-10 | Xóa PDF ở trạng thái cho sửa; thử khi hồ sơ đang `Submitted` | Chỉ chủ hồ sơ xóa được; danh sách hiện hành và audit nhất quán; ở `Submitted` bị chặn. |
 | CTR-AC-11 | Kích hoạt lại khách hàng có hợp đồng tạm dừng | Chỉ hợp đồng còn trạng thái/thời hạn hợp lệ tiếp tục; không tự khôi phục Cancelled/Expired. |
 
 ## 6. Bàn giao và phụ thuộc

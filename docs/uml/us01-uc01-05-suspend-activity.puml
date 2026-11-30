@@ -28,7 +28,7 @@ endif
 :Đánh dấu tạm dừng khả năng sử dụng
 do khách hàng Suspended;
 :Ghi sự kiện tạm dừng theo từng hợp đồng;
-:Chặn sửa, thêm tệp, Submit, phê duyệt,\nkích hoạt và nghiệp vụ phát sinh;
+:Chặn sửa, thêm/thay/xóa tệp, Submit,\nphê duyệt, kích hoạt và nghiệp vụ phát sinh;
 :Giữ hồ sơ và tệp cũ để tra cứu;
 stop
 @enduml

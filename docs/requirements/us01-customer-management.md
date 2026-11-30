@@ -52,7 +52,7 @@ Danh mục chính thức gồm **UC01-01 tra cứu danh sách, UC01-02 xem chi t
 
 ### Tạm ngưng khách hàng (UC01-05)
 
-- Tiền điều kiện: như UC01-03, khách hàng đang `Active`.
+- Tiền điều kiện: phiên hợp lệ, `CUSTOMER_MANAGE`, đúng người phụ trách và khách hàng đang `Active`.
 - Luồng chính: xác nhận tạm ngưng, đổi sang `Suspended` và ghi audit; vẫn tra cứu được lịch sử.
 - Ngoại lệ: đã tạm ngưng hoặc không có quyền; không ghi thêm thay đổi.
 - **Đã chốt:** chặn lập hợp đồng mới cho khách hàng `Suspended`; hợp đồng cũ **tạm dừng khả năng sử dụng**, giữ nguyên trạng thái vòng đời, vẫn lưu và xem được. Chặn thao tác phát sinh trong thời gian tạm dừng; không chuyển `Cancelled`/`Expired` chỉ vì khách hàng tạm ngưng.
@@ -61,18 +61,20 @@ Danh mục chính thức gồm **UC01-01 tra cứu danh sách, UC01-02 xem chi t
 
 - Tiền điều kiện: chủ hồ sơ có `CUSTOMER_MANAGE`, khách hàng `Suspended`.
 - Luồng chính: nhập lý do, xác nhận; chuyển `Active`, ghi audit khách hàng và sự kiện cho từng hợp đồng liên quan. Chỉ bỏ tạm dừng đối với hợp đồng còn hợp lệ theo trạng thái/thời hạn.
-- Ngoại lệ: thiếu lý do, sai quyền, đã `Active` hoặc hợp đồng đã `Cancelled`/`Expired`; không khôi phục hợp đồng không còn hợp lệ.
+- Ngoại lệ: thiếu lý do, sai quyền hoặc khách hàng đã `Active` thì từ chối kích hoạt lại. Hợp đồng `Cancelled`/`Expired` không được tiếp tục nhưng không làm hỏng thao tác kích hoạt lại khách hàng.
 
 ## 5. Tiêu chí nghiệm thu
 
 | Mã | Ca kiểm tra | Kết quả cần thấy |
 | --- | --- | --- |
 | CUS-AC-01 | Kinh doanh tạo khách hàng hợp lệ | Lưu DB với ID kỹ thuật và mã nghiệp vụ tự sinh riêng, xem lại được qua UI/API, có người phụ trách và audit. |
-| CUS-AC-02 | Thiếu mã số thuế hoặc trùng mã số thuế | Lỗi cụ thể; không sinh bản ghi/audit mới. |
+| CUS-AC-02 | Thiếu tên/MST hoặc MST trùng sau chuẩn hóa | Lỗi cụ thể; không sinh bản ghi/audit mới. |
 | CUS-AC-03 | Tìm kiếm, lọc, phân trang | Kết quả và tổng số chỉ gồm khách hàng được phép xem. |
 | CUS-AC-04 | Kinh doanh sửa/tạm ngưng khách hàng mình phụ trách | Trạng thái/dữ liệu đổi và lưu vết trước/sau; hợp đồng liên quan tạm dừng theo CUS-AC-07. |
 | CUS-AC-05 | Người không phụ trách gọi danh sách/chi tiết/sửa trực tiếp | Không thấy hồ sơ hoặc không thay đổi được dữ liệu. |
 | CUS-AC-06 | Admin xem; người chưa đăng nhập hoặc thiếu quyền thao tác | Admin xem toàn bộ; các request còn lại bị chặn đúng ở API. |
+| CUS-AC-07 | Tạm ngưng khách hàng có hợp đồng Draft/Active | Hợp đồng cũ vẫn xem được, giữ trạng thái vòng đời, nhưng tạm dừng sử dụng; không lập hợp đồng mới. |
+| CUS-AC-08 | Hai request tạo trùng MST hoặc tạm ngưng đồng thời | Chỉ một thay đổi hợp lệ và một audit tương ứng; không có dữ liệu từng phần. |
 | CUS-AC-09 | Chủ hồ sơ kích hoạt lại khách hàng với lý do | Khách hàng về `Active`, audit đúng; chỉ hợp đồng còn hợp lệ được tiếp tục. |
 
 ## 6. Bàn giao

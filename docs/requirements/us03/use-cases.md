@@ -53,7 +53,7 @@ Mỗi UC có **một sơ đồ hoạt động riêng** theo mẫu US-20. [Sơ đ
 
 **Mục tiêu/kích hoạt:** chủ hồ sơ chọn Sửa từ chi tiết. **Tiền điều kiện:** phiên hợp lệ, `CONTRACT_UPDATE`, đúng người phụ trách và trạng thái `Draft` hoặc `Revision Requested` do workflow sau tạo ra.
 
-**Luồng chính:** (1) Hệ thống tải hồ sơ, kiểm chủ và trạng thái. (2) Người phụ trách sửa trường cho phép; hệ thống kiểm lại quyền/trạng thái và quy tắc dữ liệu ngay khi lưu. (3) Lưu giá trị mới và audit trước/sau nhất quán; chi tiết sau tải lại hiện giá trị mới.
+**Luồng chính:** (1) Hệ thống tải hồ sơ, kiểm chủ và trạng thái. (2) Người phụ trách sửa trường cho phép; hệ thống kiểm lại quyền/trạng thái và quy tắc dữ liệu ngay khi lưu, gồm đủ trường bắt buộc, thời gian hiệu lực, giá trị dương nguyên, đồng tiền hỗ trợ và số kỳ dương. (3) Lưu giá trị mới và audit trước/sau nhất quán; chi tiết sau tải lại hiện giá trị mới. Việc có cho đổi khách hàng liên kết khi sửa là quyết định còn mở trong [phạm vi](scope.md).
 
 **Thay thế/ngoại lệ:** không phải chủ/không thấy ID thì từ chối; trạng thái `Submitted`, `Rejected`, `Approved`, `Active`, `Cancelled`, `Expired` không sửa trực tiếp; dữ liệu sai hoặc thay đổi đồng thời không được ghi đè âm thầm. Nếu khách hàng đã `Suspended`, hợp đồng tạm dừng và Draft cũ cũng không được sửa hoặc đổi khách hàng trong UC này. **Hậu điều kiện:** giữ trạng thái vòng đời hiện tại; lỗi thì hồ sơ/audit cũ giữ nguyên. Điều khoản quan trọng ở Approved/Active chỉ đổi bằng phụ lục US-06. **Nghiệm thu:** CTR-AC-03/04/07.
 
@@ -79,7 +79,7 @@ Mỗi UC có **một sơ đồ hoạt động riêng** theo mẫu US-20. [Sơ đ
 
 **Luồng chính:** (1) Hệ thống kiểm lại quyền/chủ, trạng thái và quan hệ tệp–hợp đồng ngay lúc lưu. (2) Kiểm PDF mới là tệp thực, không rỗng, ≤10 MB. (3) Gắn bản mới thay bản cũ trong danh sách hiện hành, số PDF đang gắn không đổi; ghi người thực hiện, thời điểm, ID tệp cũ/mới và audit. (4) Trả danh sách mới; lịch sử vẫn truy vết bản cũ.
 
-**Thay thế/ngoại lệ:** sai quyền, không phải chủ, khách hàng `Suspended`, sau Submit, tệp cũ không thuộc hợp đồng, PDF mới sai hoặc lỗi lưu thì từ chối; không đổi tệp hiện hành, không để tệp/metadata mồ côi. **Hậu điều kiện:** danh sách và audit nhất quán hoặc không đổi. **Nghiệm thu:** CTR-AC-09.
+**Thay thế/ngoại lệ:** sai quyền, không phải chủ, khách hàng `Suspended`, hợp đồng đang `Submitted` hoặc trạng thái không cho sửa, tệp cũ không thuộc hợp đồng, PDF mới sai hoặc lỗi lưu thì từ chối; không đổi tệp hiện hành, không để tệp/metadata mồ côi. Nếu workflow đưa hồ sơ về `Revision Requested`, chủ hồ sơ có thể thay lại. **Hậu điều kiện:** danh sách và audit nhất quán hoặc không đổi. **Nghiệm thu:** CTR-AC-09.
 
 ## UC03-08 — Xóa PDF
 
@@ -87,4 +87,4 @@ Mỗi UC có **một sơ đồ hoạt động riêng** theo mẫu US-20. [Sơ đ
 
 **Luồng chính:** (1) Hệ thống kiểm lại quyền/chủ, trạng thái và quan hệ tệp–hợp đồng ngay lúc lưu. (2) Gỡ PDF khỏi danh sách tệp hiện hành, ghi người thực hiện, thời điểm, ID tệp và audit; lịch sử vẫn truy vết tệp đã gỡ. (3) Trả danh sách mới.
 
-**Thay thế/ngoại lệ:** sai quyền, không phải chủ, khách hàng `Suspended`, sau Submit, tệp không thuộc hợp đồng hoặc lỗi lưu thì từ chối; dữ liệu hiện hành và audit không đổi. **Hậu điều kiện:** số PDF hiện hành giảm một, lịch sử còn nguyên. CTR-02 có thể không đạt ở bước Submit sau này nếu không còn PDF và thiếu hạng mục nội dung bắt buộc; không áp CTR-02 khi xóa trong Draft. **Nghiệm thu:** CTR-AC-10.
+**Thay thế/ngoại lệ:** sai quyền, không phải chủ, khách hàng `Suspended`, hợp đồng đang `Submitted` hoặc trạng thái không cho sửa, tệp không thuộc hợp đồng hoặc lỗi lưu thì từ chối; dữ liệu hiện hành và audit không đổi. Nếu workflow đưa hồ sơ về `Revision Requested`, chủ hồ sơ có thể xóa lại. **Hậu điều kiện:** số PDF hiện hành giảm một, lịch sử còn nguyên. CTR-02 có thể không đạt ở bước Submit sau này nếu không còn PDF và thiếu hạng mục nội dung bắt buộc; không áp CTR-02 khi xóa trong Draft. **Nghiệm thu:** CTR-AC-10.
