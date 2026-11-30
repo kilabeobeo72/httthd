@@ -2,14 +2,15 @@
 title US-01 - Vòng đời khách hàng trong phạm vi
 [*] --> Active : UC01-03 tạo
 Active --> Suspended : UC01-05 tạm ngưng
+Suspended --> Active : UC01-06 kích hoạt lại, có lý do
 Active : Có thể dùng để lập hợp đồng mới
 Suspended : Chặn hợp đồng mới
 Suspended : Hợp đồng cũ tạm dừng sử dụng
 Suspended : Giữ hồ sơ/tệp để xem
 note right of Suspended
-  Kích hoạt lại chưa được đặc tả.
   Không đổi trạng thái vòng đời hợp đồng.
   Chặn nghiệp vụ phát sinh khi tạm dừng.
-  Kích hoạt lại KH thuộc luồng về sau.
+  Khi kích hoạt lại, chỉ hợp đồng còn hợp lệ
+  theo trạng thái/thời hạn được tiếp tục.
 end note
 @enduml

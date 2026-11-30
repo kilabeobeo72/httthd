@@ -1,6 +1,6 @@
 # Bộ hình UML US-01 và US-03
 
-Hình SVG được render từ [24 sơ đồ PlantUML](us01-us03-uml-index.md). Mỗi UC có một sơ đồ hoạt động riêng. Đây là luồng nghiệp vụ dự thảo, không phải kết quả nghiệm thu chức năng.
+Hình SVG được render từ [29 sơ đồ PlantUML](us01-us03-uml-index.md). Mỗi UC có một sơ đồ hoạt động riêng. Đây là luồng nghiệp vụ dự thảo, không phải kết quả nghiệm thu chức năng.
 
 ## US-01 — Khách hàng
 
@@ -28,6 +28,10 @@ Hình SVG được render từ [24 sơ đồ PlantUML](us01-us03-uml-index.md). 
 
 ![UC01-05 tạm ngưng khách hàng](../uml/rendered/us01-uc01-05-suspend-activity.svg)
 
+### UC01-06 — Kích hoạt lại khách hàng
+
+![UC01-06 kích hoạt lại khách hàng](../uml/rendered/us01-uc01-06-reactivate-activity.svg)
+
 ### Trình tự tạo
 
 ![Tạo khách hàng](../uml/rendered/us01-customer-sequence.svg)
@@ -39,6 +43,10 @@ Hình SVG được render từ [24 sơ đồ PlantUML](us01-us03-uml-index.md). 
 ### Trình tự sửa và tạm ngưng
 
 ![Trình tự sửa và tạm ngưng khách hàng](../uml/rendered/us01-customer-update-sequence.svg)
+
+### Trình tự kích hoạt lại
+
+![Trình tự kích hoạt lại khách hàng](../uml/rendered/us01-customer-reactivate-sequence.svg)
 
 ### Trạng thái khách hàng
 
@@ -74,6 +82,14 @@ Hình SVG được render từ [24 sơ đồ PlantUML](us01-us03-uml-index.md). 
 
 ![UC03-06 xem PDF](../uml/rendered/us03-uc03-06-download-activity.svg)
 
+### UC03-07 — Thay PDF
+
+![UC03-07 thay PDF](../uml/rendered/us03-uc03-07-replace-activity.svg)
+
+### UC03-08 — Xóa PDF
+
+![UC03-08 xóa PDF](../uml/rendered/us03-uc03-08-delete-activity.svg)
+
 ### Trình tự tạo Draft
 
 ![Tạo Draft](../uml/rendered/us03-contract-sequence.svg)
@@ -89,6 +105,10 @@ Hình SVG được render từ [24 sơ đồ PlantUML](us01-us03-uml-index.md). 
 ### Trình tự tải lên và xem PDF
 
 ![Trình tự tệp PDF](../uml/rendered/us03-contract-attachment-sequence.svg)
+
+### Trình tự thay và xóa PDF
+
+![Trình tự thay và xóa PDF](../uml/rendered/us03-contract-attachment-change-sequence.svg)
 
 ### Trạng thái và bàn giao workflow
 

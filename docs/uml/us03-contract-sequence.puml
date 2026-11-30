@@ -10,8 +10,9 @@ UI -> API : Yêu cầu lập Draft
 API -> API : Xác thực + CONTRACT_CREATE
 API -> Service : Create(actor, input)
 Service -> DB : Kiểm khách hàng Active và trong phạm vi
-Service -> Service : Kiểm ngày, giá trị nguyên, số kỳ nguyên dương
+Service -> Service : Kiểm đủ trường, ngày hợp lệ, giá trị > 0 nguyên, tiền tệ hỗ trợ, số kỳ nguyên dương
 alt Khách hàng và dữ liệu Draft hợp lệ
+  Service -> DB : Sinh mã HD-YYYY-000001 khác ID DB;
   Service -> DB : Lưu Contract Draft + Audit nhất quán
   DB --> Service : Hồ sơ đã lưu
   Service --> API : Draft
@@ -24,7 +25,7 @@ opt Đã tạo Draft và muốn thêm tệp
 Sales -> UI : Chọn PDF
 UI -> API : Yêu cầu thêm PDF cho Draft đã lưu
 API -> API : CONTRACT_UPDATE + owner + Draft
-alt Đúng chủ/trạng thái và PDF thực không rỗng, tối đa 10 MB
+alt Đúng chủ/trạng thái và PDF thực không rỗng, tối đa 10 MB, chưa đủ 10 PDF
   API -> Files : Lưu riêng, không public
   API -> DB : Lưu metadata + Audit nhất quán
   API --> UI : Tệp đã gắn hợp đồng

@@ -2,8 +2,8 @@
 title UC03-03 - Tạo hợp đồng Draft
 skinparam shadowing false
 start
-:Kinh doanh chọn khách hàng, nhập hiệu lực,
-giá trị nguyên/đồng tiền, điều khoản và số kỳ;
+:Kinh doanh chọn khách hàng, nhập đủ hai ngày,
+giá trị dương nguyên, tiền tệ, hai điều khoản và số kỳ;
 if (Phiên và CONTRACT_CREATE hợp lệ?) then (Không)
   :Từ chối; không tạo hồ sơ;
   stop
@@ -14,13 +14,15 @@ if (Khách hàng hợp lệ?) then (Không)
   :Từ chối; không tạo Draft;
   stop
 endif
-:Kiểm ngày hiệu lực, giá trị không thập phân,
+:Kiểm đủ trường, ngày bắt đầu <= ngày kết thúc,
+giá trị > 0 nguyên, VND/USD/EUR hoặc tiền đã cấu hình,
 số kỳ nguyên dương;
 if (Dữ liệu sai?) then (Có)
   :Báo trường sai; không lưu;
   stop
 endif
-:Sinh mã theo mẫu cần chốt;
+:Sinh mã HD-YYYY-000001 duy nhất theo năm,
+khác ID kỹ thuật DB;
 :Tạo Draft, người tạo là phụ trách ban đầu;
 :Lưu hợp đồng và audit nhất quán;
 :Trả ID/mã để mở lại và thêm PDF khi cần;

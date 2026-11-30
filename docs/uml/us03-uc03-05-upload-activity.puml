@@ -19,6 +19,7 @@ if (Được sửa và thêm tệp?) then (Không)
   stop
 endif
 :Kiểm PDF thực, không rỗng, tối đa 10 MB;
+:Kiểm sau thêm tối đa 10 PDF hiện hành;
 if (Tệp hợp lệ?) then (Không)
   :Báo lỗi; không lưu tệp/metadata;
   stop
@@ -29,6 +30,6 @@ if (Lưu trọn vẹn?) then (Không)
   stop
 endif
 :Hiển thị tệp mới trong danh sách;
-note right: Số tệp, thay thế/xóa tệp còn cần chốt.
+note right: Thay/xóa PDF qua UC03-07/08.
 stop
 @enduml

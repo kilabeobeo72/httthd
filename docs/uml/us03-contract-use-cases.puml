@@ -12,6 +12,8 @@ rectangle "US-03 Hợp đồng nháp" {
   usecase "UC03-04\nCập nhật" as Update
   usecase "UC03-05\nTải PDF lên" as Upload
   usecase "UC03-06\nXem/tải PDF" as Download
+  usecase "UC03-07\nThay PDF" as Replace
+  usecase "UC03-08\nXóa PDF" as Delete
   usecase "Kiểm quyền theo hồ sơ" as Scope
   usecase "Ghi lịch sử thay đổi" as Audit
 }
@@ -21,6 +23,8 @@ Sales --> Create
 Sales --> Update
 Sales --> Upload
 Sales --> Download
+Sales --> Replace
+Sales --> Delete
 Admin --> List
 Admin --> Detail
 Admin --> Download
@@ -32,9 +36,13 @@ Detail ..> Scope : <<include>>
 Update ..> Scope : <<include>>
 Upload ..> Scope : <<include>>
 Download ..> Scope : <<include>>
+Replace ..> Scope : <<include>>
+Delete ..> Scope : <<include>>
 Create ..> Audit : <<include>>
 Update ..> Audit : <<include>>
 Upload ..> Audit : <<include>>
+Replace ..> Audit : <<include>>
+Delete ..> Audit : <<include>>
 note right of Update
   Chỉ chủ hồ sơ sửa khi Draft hoặc
   Revision Requested do workflow tạo.

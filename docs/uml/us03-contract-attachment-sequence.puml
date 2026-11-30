@@ -8,7 +8,7 @@ collections "Kho tệp riêng" as Store
 User -> UI : Chọn PDF để tải lên
 UI -> API : Tệp và ID hợp đồng
 API -> DB : Kiểm chủ, CONTRACT_UPDATE, khách hàng Active, trạng thái
-alt Được sửa và PDF thực không rỗng, tối đa 10 MB
+alt Được sửa và PDF thực không rỗng, tối đa 10 MB, chưa đủ 10 PDF
   API -> Store : Lưu tệp không public
   API -> DB : Lưu metadata + audit nhất quán
   DB --> API : Tệp đã gắn hợp đồng

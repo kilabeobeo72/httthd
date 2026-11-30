@@ -6,13 +6,13 @@ class "Tài khoản (US-20)" as Account {
   vai trò và quyền
 }
 class "Khách hàng (US-01)" as Customer {
-  ID kỹ thuật / mã nghiệp vụ tự sinh
-  tên, mã số thuế bắt buộc và duy nhất
-  địa chỉ, đại diện, liên hệ
+  ID kỹ thuật / KH-YYYY-000001
+  tên, MST chuỗi bắt buộc và duy nhất
+  địa chỉ, đại diện, liên hệ tùy chọn
   Active | Suspended
 }
 class "Hợp đồng (US-03)" as Contract {
-  mã hợp đồng
+  ID kỹ thuật / HD-YYYY-000001
   hiệu lực, giá trị nguyên, đồng tiền
   số kỳ thanh toán
   điều khoản thanh toán/dịch vụ
@@ -38,6 +38,6 @@ Audit ..> Attachment : ghi sự kiện
 note bottom
   Đây là quan hệ nghiệp vụ, không phải schema/database migration.
   Tạm dừng do khách hàng không đổi trạng thái vòng đời.
-  Số tệp và mẫu mã hợp đồng chưa được nguồn quy định.
+  Tối đa 10 PDF/hợp đồng, mỗi tệp tối đa 10 MB.
 end note
 @enduml

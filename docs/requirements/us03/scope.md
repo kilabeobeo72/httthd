@@ -14,24 +14,24 @@
 
 ## Chức năng trong phạm vi
 
-Danh sách, tìm kiếm/lọc, chi tiết, tạo hợp đồng `Draft`, sửa khi `Draft` (và `Revision Requested` khi workflow về sau tạo trạng thái đó), tải lên/xem PDF tối đa 10 MB, audit. Lúc lập hợp đồng nhập khách hàng, hiệu lực, giá trị, đồng tiền, điều khoản thanh toán/dịch vụ và số kỳ thanh toán. Giá trị là số nguyên theo đơn vị tiền đã chọn, không lưu phần thập phân; hệ thống hỗ trợ nhiều loại tiền.
+Danh sách, tìm kiếm/lọc, chi tiết, tạo hợp đồng `Draft`, sửa khi `Draft` (và `Revision Requested` khi workflow về sau tạo trạng thái đó), thêm/thay/xóa/xem PDF, audit. Lúc lập hợp đồng bắt buộc nhập khách hàng, ngày bắt đầu/kết thúc hiệu lực, giá trị dương nguyên, đồng tiền, điều khoản thanh toán/dịch vụ và số kỳ thanh toán nguyên dương. PDF không bắt buộc khi lưu Draft.
 
 | Thông tin | Quy tắc ở mức nghiệp vụ | Trạng thái quyết định |
 | --- | --- | --- |
-| Mã hợp đồng, khách hàng | Đề xuất mã duy nhất do hệ thống sinh; hợp đồng mới chỉ gắn khách hàng `Active`. | Quy tắc khách hàng đã chốt; mẫu mã chưa chốt. |
+| Mã hợp đồng, khách hàng | Hệ thống sinh mã nghiệp vụ `HD-YYYY-000001` theo năm, duy nhất, không tái dùng, khác ID kỹ thuật DB; hợp đồng mới chỉ gắn khách hàng `Active`. | Quyết định người yêu cầu. |
 | Ngày bắt đầu/kết thúc hiệu lực | Nhập khi lập hợp đồng; ngày bắt đầu không sau ngày kết thúc. | Diễn giải phạm vi từ PDF 4.2; CTR-02 yêu cầu hiệu lực hợp lệ khi Submit. |
-| Giá trị, đồng tiền, điều khoản thanh toán, nội dung dịch vụ | Nhập khi lập hợp đồng; chọn đồng tiền, giá trị nguyên không có phần thập phân. | Nhiều đồng tiền và không thập phân đã chốt; danh mục đồng tiền/giá trị tối thiểu chưa quy định. |
+| Giá trị, đồng tiền, điều khoản thanh toán, nội dung dịch vụ | Bắt buộc khi lập; giá trị > 0, nguyên theo đồng tiền chọn. Danh mục ban đầu VND, USD, EUR; có thể cấu hình để thêm loại khác. | Quyết định người yêu cầu. |
 | Số kỳ thanh toán | Nhập số kỳ nguyên dương lúc lập hợp đồng; lịch và số tiền từng kỳ xử lý ở US-11. | Quyết định người yêu cầu; ghi chú WS2 của tài liệu US-20. |
 | Trạng thái, người tạo/phụ trách, thời điểm | Tạo ở `Draft` theo phạm vi này; người tạo là người phụ trách ban đầu và chỉ người đó sửa. | Quyền sửa đã chốt; luồng chuyển trạng thái thuộc các US sau. |
-| Tệp đính kèm | Hợp đồng hỗ trợ tệp; mỗi tệp chỉ PDF tối đa 10 MB, được xem trong phạm vi quyền hợp đồng. | PDF 4.2 không quy định số tệp hay thay/xóa; CTR-02 chỉ yêu cầu tệp **hoặc** nội dung bắt buộc khi Submit. |
+| Tệp đính kèm | Tối đa 10 PDF đang gắn mỗi hợp đồng, mỗi tệp không rỗng và ≤ 10 MB. Chủ hồ sơ được thêm, thay, xóa ở `Draft`/`Revision Requested`; sau Submit chỉ xem theo quyền. Thay/xóa có audit, không làm mất truy vết lịch sử. | Quyết định người yêu cầu; CTR-02 chỉ yêu cầu tệp **hoặc** nội dung bắt buộc khi Submit. |
 
-Khách hàng `Suspended` không nhận hợp đồng mới. Hợp đồng cũ **tạm dừng khả năng sử dụng** trong thời gian khách hàng tạm ngưng: trạng thái vòng đời hợp đồng giữ nguyên, hồ sơ/tệp vẫn xem được theo quyền; chặn sửa, thêm tệp, Submit, phê duyệt, kích hoạt và nghiệp vụ phát sinh. Không chuyển `Cancelled`/`Expired` vì tạm dừng; CTR-06 áp dụng khi thật sự kết thúc sử dụng. Luồng kích hoạt lại khách hàng chưa thuộc US-01; khi có, chỉ cho hợp đồng tiếp tục nếu trạng thái/thời hạn vẫn hợp lệ.
+Khách hàng `Suspended` không nhận hợp đồng mới. Hợp đồng cũ **tạm dừng khả năng sử dụng** trong thời gian khách hàng tạm ngưng: trạng thái vòng đời hợp đồng giữ nguyên, hồ sơ/tệp vẫn xem được theo quyền; chặn sửa, thêm/thay/xóa tệp, Submit, phê duyệt, kích hoạt và nghiệp vụ phát sinh. Không chuyển `Cancelled`/`Expired` vì tạm dừng; CTR-06 áp dụng khi thật sự kết thúc sử dụng. UC01-06 kích hoạt lại khách hàng cho phép hợp đồng tiếp tục chỉ khi trạng thái vòng đời và thời hạn vẫn hợp lệ; hợp đồng `Cancelled`/`Expired` không tự khôi phục.
 
 ## Ranh giới và phụ thuộc
 
 Phụ thuộc US-01 (khách hàng) và US-20 (xác thực/quyền). Đợt đầu không submit/approve/reject/request revision, không tự chuyển `Draft → Approved`, không gia hạn/hủy/phụ lục. Các thao tác này cần US-14/15/05/06 và workflow; không hiển thị nút có tác dụng giả. `Revision Requested` là trạng thái hợp lệ để sửa theo CTR-01 nhưng chưa có luồng tạo ra nó trong đợt này.
 
-**Quyết định người yêu cầu 30/11/2026 và bổ sung sau đó:** tạm ngưng khách hàng chặn hợp đồng mới và tạm dừng hợp đồng cũ, không hủy hoặc xóa, vẫn giữ hồ sơ để xem; người tạo là phụ trách và chỉ họ sửa; Admin xem toàn bộ; tệp chỉ PDF tối đa 10 MB; nhiều loại tiền, không thập phân; nhập số kỳ ngay khi lập hợp đồng.
+**Quyết định người yêu cầu 30/11/2026 và bổ sung sau đó:** tạm ngưng khách hàng chặn hợp đồng mới và tạm dừng hợp đồng cũ, không hủy hoặc xóa, vẫn giữ hồ sơ để xem; người tạo là phụ trách và chỉ họ sửa; Admin xem toàn bộ; tối đa 10 PDF, mỗi tệp ≤ 10 MB, được thay/xóa ở trạng thái sửa được; mã nghiệp vụ tự sinh; VND/USD/EUR ban đầu, cấu hình được thêm tiền tệ; giá trị dương nguyên; nhập số kỳ ngay khi lập hợp đồng.
 
 ## Phụ thuộc, quyết định và phần còn mở
 
@@ -39,9 +39,9 @@ Phụ thuộc US-01 (khách hàng) và US-20 (xác thực/quyền). Đợt đầ
 | --- | --- | --- |
 | Submit và theo dõi người xử lý | Thuộc US-14; rà soát/duyệt hoặc yêu cầu chỉnh sửa thuộc US-04/15. CTR-02 yêu cầu ít nhất một tệp **hoặc** hạng mục nội dung bắt buộc nhưng chưa chỉ rõ danh mục và cách kiểm tra. | Không thể chốt điều kiện Submit hoặc nghiệm thu luồng phê duyệt trong US-03. |
 | Gia hạn, hủy, phụ lục | Thuộc US-05/06; CTR-04 đến CTR-07 vẫn là ràng buộc cần chuyển giao. | Không gộp các thao tác này vào Use Case lập/sửa nháp. |
-| Khách hàng tạm ngưng sau khi đã có hợp đồng | Tạm dừng khả năng sử dụng nhưng giữ trạng thái vòng đời; mọi thao tác phát sinh bị khóa trong lúc tạm dừng. Khả năng tiếp tục sau khi kích hoạt lại khách hàng phải kiểm tra trạng thái/thời hạn; UC kích hoạt lại chưa thuộc US-01. | Quyền thao tác và audit liên phân hệ, không dùng chuyển `Cancelled` của CTR-06. |
+| Khách hàng tạm ngưng sau khi đã có hợp đồng | Tạm dừng khả năng sử dụng nhưng giữ trạng thái vòng đời; mọi thao tác phát sinh bị khóa trong lúc tạm dừng. UC01-06 kích hoạt lại khách hàng; khả năng tiếp tục của hợp đồng phải kiểm tra trạng thái/thời hạn. | Quyền thao tác và audit liên phân hệ, không dùng chuyển `Cancelled` của CTR-06. |
 | Kỳ thanh toán | Số kỳ nguyên dương nhập ở US-03; lịch/số tiền chi tiết từng kỳ ở US-11. | Liên kết dữ liệu hợp đồng và bảng thanh toán. |
-| Tệp đính kèm | PDF 4.2 yêu cầu hỗ trợ tệp, CTR-02 quy định điều kiện Submit theo tệp **hoặc** nội dung; không yêu cầu tệp khi lưu Draft. Số lượng tối đa và thay/xóa tệp không được đề bài quy định; UC hiện tại chỉ thêm và xem. | Không tự thêm UC thay/xóa tệp hoặc giới hạn số lượng. |
-| Tiền tệ và giá trị | Nhiều loại tiền, giá trị nguyên không thập phân đã chốt; danh mục đồng tiền, giá trị tối thiểu chưa có trong đề bài. | Quy tắc nhập liệu và liên kết thanh toán. |
+| Tệp đính kèm | PDF 4.2 yêu cầu hỗ trợ tệp, CTR-02 quy định điều kiện Submit theo tệp **hoặc** nội dung; không yêu cầu tệp khi lưu Draft. Giới hạn 10 PDF và UC thay/xóa đã được người yêu cầu chốt bổ sung. | Kiểm số tệp khi thêm, kiểm quyền/trạng thái và audit khi thay/xóa. |
+| Tiền tệ và giá trị | Danh mục đầu VND/USD/EUR, có cấu hình thêm; giá trị dương nguyên không thập phân. | Quy tắc nhập liệu và liên kết thanh toán. |
 
 Xem tiếp [Use Case](use-cases.md), [quy tắc và nghiệm thu](rules-acceptance.md), [ma trận quyền](role-permission-matrix.md) và [danh mục sơ đồ UML US-01/03](../us01-us03-uml-index.md).

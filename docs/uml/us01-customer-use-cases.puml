@@ -11,6 +11,7 @@ rectangle "US-01 Quản lý khách hàng" {
   usecase "UC01-03\nTạo khách hàng" as Create
   usecase "UC01-04\nCập nhật" as Update
   usecase "UC01-05\nTạm ngưng" as Suspend
+  usecase "UC01-06\nKích hoạt lại" as Reactivate
   usecase "Kiểm quyền theo hồ sơ" as Scope
   usecase "Ghi lịch sử thay đổi" as Audit
 }
@@ -19,6 +20,7 @@ Sales --> Detail
 Sales --> Create
 Sales --> Update
 Sales --> Suspend
+Sales --> Reactivate
 Admin --> List
 Admin --> Detail
 Assigned --> List
@@ -27,9 +29,11 @@ List ..> Scope : <<include>>
 Detail ..> Scope : <<include>>
 Update ..> Scope : <<include>>
 Suspend ..> Scope : <<include>>
+Reactivate ..> Scope : <<include>>
 Create ..> Audit : <<include>>
 Update ..> Audit : <<include>>
 Suspend ..> Audit : <<include>>
+Reactivate ..> Audit : <<include>>
 note right of Update
   Chỉ người tạo/phụ trách ban đầu sửa.
   Admin chỉ xem theo ma trận hiện hành.

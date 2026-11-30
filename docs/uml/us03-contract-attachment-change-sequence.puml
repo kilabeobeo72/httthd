@@ -1,0 +1,29 @@
+@startuml
+title US-03 / UC03-07,08 - Thay và xóa PDF
+actor "Chủ hợp đồng" as Owner
+participant "Giao diện" as UI
+participant "API / quyền" as API
+database "Hợp đồng + metadata + audit" as DB
+collections "Kho tệp riêng" as Store
+Owner -> UI : Chọn PDF hiện hành và PDF mới
+UI -> API : Yêu cầu thay PDF
+API -> DB : Kiểm CONTRACT_UPDATE, chủ, khách hàng Active, trạng thái sửa được, tệp thuộc hợp đồng
+alt Được thay; PDF mới thực, không rỗng, <= 10 MB
+  API -> Store : Lưu bản mới không public
+  API -> DB : Gắn bản mới, lưu liên hệ cũ/mới và audit
+  DB --> API : Commit; số PDF hiện hành không đổi
+  API --> UI : Danh sách hiện hành mới
+else Sai quyền, trạng thái, tệp hoặc lưu thất bại
+  API --> UI : Từ chối; không đổi danh sách, không để tệp mồ côi
+end
+Owner -> UI : Chọn PDF hiện hành cần xóa
+UI -> API : Yêu cầu xóa PDF
+API -> DB : Kiểm lại quyền, chủ, khách hàng, trạng thái và quan hệ tệp
+alt Được xóa
+  API -> DB : Gỡ khỏi danh sách hiện hành + audit
+  DB --> API : Commit; lịch sử còn truy vết
+  API --> UI : Danh sách hiện hành mới
+else Không hợp lệ hoặc lưu thất bại
+  API --> UI : Từ chối; giữ nguyên dữ liệu
+end
+@enduml
