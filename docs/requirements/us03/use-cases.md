@@ -8,7 +8,7 @@
 - **Người xem:** có `CONTRACT_VIEW` và thuộc phạm vi phụ trách/được giao. Quyền được giao chỉ dùng khi workflow có dữ liệu giao việc thật.
 - Mọi thao tác kiểm phiên/quyền ở máy chủ: thiếu phiên 401, thiếu quyền 403; ID ngoài phạm vi hoặc không tồn tại không tiết lộ nội dung (đề xuất 404). Danh sách lọc phạm vi trước tìm/đếm/phân trang; tệp áp cùng quyền xem hợp đồng.
 - Chỉ `Draft` được tạo trong US-03. CTR-01 cho sửa `Draft` hoặc `Revision Requested`, nhưng trạng thái sau chỉ do workflow US-14/15 tạo. Submit/duyệt/từ chối/gia hạn/hủy/phụ lục thuộc US-14/15/05/06. Lịch sử tra cứu đầy đủ thuộc US-19.
-- Khi lập Draft bắt buộc nhập khách hàng, ngày bắt đầu/kết thúc, giá trị dương nguyên, đồng tiền, điều khoản thanh toán/dịch vụ và số kỳ dương nguyên. Danh mục tiền ban đầu VND/USD/EUR, có thể cấu hình thêm. Mã nghiệp vụ `HD-YYYY-000001` do hệ thống sinh, khác ID DB. Tối đa 10 PDF, mỗi tệp ≤10 MB; chủ hồ sơ được thêm/thay/xóa khi trạng thái cho sửa và khách hàng Active. CTR-02 quy định điều kiện **Submit**, không biến tệp thành bắt buộc khi lưu Draft. Danh mục nội dung bắt buộc của CTR-02 vẫn chốt ở US-14.
+- Khi lập Draft bắt buộc nhập khách hàng, ngày bắt đầu/kết thúc, giá trị dương nguyên, đồng tiền, điều khoản thanh toán/dịch vụ và số kỳ dương nguyên. Khách hàng liên kết không được đổi sau khi lưu. Danh mục tiền ban đầu VND/USD/EUR, có thể cấu hình thêm. Mã nghiệp vụ `HD-YYYY-000001` do hệ thống sinh, khác ID DB. Tối đa 10 PDF, mỗi tệp ≤10 MB; chủ hồ sơ được thêm/thay/xóa khi trạng thái cho sửa và khách hàng Active. CTR-02 quy định điều kiện **Submit**, không biến tệp thành bắt buộc khi lưu Draft. Danh mục nội dung bắt buộc của CTR-02 vẫn chốt ở US-14.
 
 ## Danh mục và truy vết
 
@@ -17,7 +17,7 @@
 | UC03-01 | Tìm/lọc hợp đồng | CTR-BR-02; CTR-AC-05 | [Hoạt động riêng](../../uml/us03-uc03-01-list-activity.puml) |
 | UC03-02 | Xem chi tiết | CTR-BR-02; CTR-AC-05 | [Hoạt động riêng](../../uml/us03-uc03-02-detail-activity.puml) |
 | UC03-03 | Tạo Draft | CTR-01/03, CTR-BR-01/02/04/05/06/07; CTR-AC-01/02/07 | [Hoạt động riêng](../../uml/us03-uc03-03-create-activity.puml) |
-| UC03-04 | Cập nhật Draft | CTR-01/07, CTR-BR-02/04; CTR-AC-03/04 | [Hoạt động riêng](../../uml/us03-uc03-04-update-activity.puml) |
+| UC03-04 | Cập nhật Draft | CTR-01/07, CTR-BR-02/04/08; CTR-AC-03/04 | [Hoạt động riêng](../../uml/us03-uc03-04-update-activity.puml) |
 | UC03-05 | Tải PDF lên | CTR-01, CTR-BR-03/04; CTR-AC-06/08 | [Hoạt động riêng](../../uml/us03-uc03-05-upload-activity.puml) |
 | UC03-06 | Xem/tải PDF xuống | CTR-BR-02/03; CTR-AC-05/06 | [Hoạt động riêng](../../uml/us03-uc03-06-download-activity.puml) |
 | UC03-07 | Thay PDF | CTR-01, CTR-BR-01/02/03/04; CTR-AC-09 | [Hoạt động riêng](../../uml/us03-uc03-07-replace-activity.puml) |
@@ -53,9 +53,9 @@ Mỗi UC có **một sơ đồ hoạt động riêng** theo mẫu US-20. [Sơ đ
 
 **Mục tiêu/kích hoạt:** chủ hồ sơ chọn Sửa từ chi tiết. **Tiền điều kiện:** phiên hợp lệ, `CONTRACT_UPDATE`, đúng người phụ trách và trạng thái `Draft` hoặc `Revision Requested` do workflow sau tạo ra.
 
-**Luồng chính:** (1) Hệ thống tải hồ sơ, kiểm chủ và trạng thái. (2) Người phụ trách sửa trường cho phép; hệ thống kiểm lại quyền/trạng thái và quy tắc dữ liệu ngay khi lưu, gồm đủ trường bắt buộc, thời gian hiệu lực, giá trị dương nguyên, đồng tiền hỗ trợ và số kỳ dương. (3) Lưu giá trị mới và audit trước/sau nhất quán; chi tiết sau tải lại hiện giá trị mới. Việc có cho đổi khách hàng liên kết khi sửa là quyết định còn mở trong [phạm vi](scope.md).
+**Luồng chính:** (1) Hệ thống tải hồ sơ, kiểm chủ và trạng thái. (2) Người phụ trách sửa các trường cho phép, không đổi khách hàng liên kết; hệ thống kiểm lại quyền/trạng thái và quy tắc dữ liệu ngay khi lưu, gồm đủ trường bắt buộc, thời gian hiệu lực, giá trị dương nguyên, đồng tiền hỗ trợ và số kỳ dương. (3) Lưu giá trị mới và audit trước/sau nhất quán; chi tiết sau tải lại hiện giá trị mới.
 
-**Thay thế/ngoại lệ:** không phải chủ/không thấy ID thì từ chối; trạng thái `Submitted`, `Rejected`, `Approved`, `Active`, `Cancelled`, `Expired` không sửa trực tiếp; dữ liệu sai hoặc thay đổi đồng thời không được ghi đè âm thầm. Nếu khách hàng đã `Suspended`, hợp đồng tạm dừng và Draft cũ cũng không được sửa hoặc đổi khách hàng trong UC này. **Hậu điều kiện:** giữ trạng thái vòng đời hiện tại; lỗi thì hồ sơ/audit cũ giữ nguyên. Điều khoản quan trọng ở Approved/Active chỉ đổi bằng phụ lục US-06. **Nghiệm thu:** CTR-AC-03/04/07.
+**Thay thế/ngoại lệ:** không phải chủ/không thấy ID thì từ chối; trạng thái `Submitted`, `Rejected`, `Approved`, `Active`, `Cancelled`, `Expired` không sửa trực tiếp; yêu cầu đổi khách hàng liên kết bị từ chối ở mọi trạng thái; dữ liệu sai hoặc thay đổi đồng thời không được ghi đè âm thầm. Nếu khách hàng đã `Suspended`, hợp đồng tạm dừng và Draft cũ cũng không được sửa. **Hậu điều kiện:** giữ khách hàng liên kết và trạng thái vòng đời hiện tại; lỗi thì hồ sơ/audit cũ giữ nguyên. Điều khoản quan trọng ở Approved/Active chỉ đổi bằng phụ lục US-06. **Nghiệm thu:** CTR-AC-03/04/07.
 
 ## UC03-05 — Tải PDF lên hợp đồng
 

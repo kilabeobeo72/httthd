@@ -39,5 +39,6 @@ note bottom
   Đây là quan hệ nghiệp vụ, không phải schema/database migration.
   Tạm dừng do khách hàng không đổi trạng thái vòng đời.
   Tối đa 10 PDF/hợp đồng, mỗi tệp tối đa 10 MB.
+  Liên kết hợp đồng-khách hàng cố định sau khi tạo Draft.
 end note
 @enduml

@@ -12,6 +12,11 @@ alt Không phải chủ, khách hàng Suspended hoặc không Draft/Revision Req
   DB --> API : Không được sửa
   API --> UI : Giữ nguyên dữ liệu
 else Được sửa
+  API -> DB : Đối chiếu khách hàng liên kết với bản đã lưu
+  alt Yêu cầu đổi khách hàng
+    DB --> API : Từ chối thay liên kết
+    API --> UI : Giữ hồ sơ cũ
+  else Khách hàng giữ nguyên
   API -> DB : Kiểm dữ liệu theo quy tắc Draft đã duyệt
   alt Sai dữ liệu hoặc xung đột đồng thời
     DB --> API : Lỗi nghiệp vụ
@@ -20,6 +25,7 @@ else Được sửa
     API -> DB : Lưu giá trị mới + audit trước/sau
     DB --> API : Hồ sơ mới
     API --> UI : Kết quả
+  end
   end
 end
 @enduml

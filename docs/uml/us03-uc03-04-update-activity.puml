@@ -22,6 +22,11 @@ if (Draft hoặc Revision Requested?) then (Không)
   :Từ chối sửa trực tiếp;
   stop
 endif
+:Kiểm khách hàng liên kết giữ nguyên;
+if (Yêu cầu đổi khách hàng?) then (Có)
+  :Từ chối; giữ khách hàng và hồ sơ cũ;
+  stop
+endif
 :Kiểm dữ liệu theo quy tắc đã duyệt;
 if (Sai hoặc xung đột đồng thời?) then (Có)
   :Báo lỗi; không ghi đè;
