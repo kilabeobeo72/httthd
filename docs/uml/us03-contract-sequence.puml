@@ -5,11 +5,12 @@ participant "API / quyền" as API
 participant "ContractService" as Service
 participant "ContractFileStore" as Files
 database "PostgreSQL" as DB
-Sales -> UI : Nhập hợp đồng
+Sales -> UI : Nhập khách hàng, hiệu lực, giá trị nguyên,\nđồng tiền, điều khoản và số kỳ thanh toán
 UI -> API : Yêu cầu lập Draft
 API -> API : Xác thực + CONTRACT_CREATE
 API -> Service : Create(actor, input)
 Service -> DB : Kiểm khách hàng Active và trong phạm vi
+Service -> Service : Kiểm ngày, giá trị nguyên, số kỳ nguyên dương
 alt Khách hàng và dữ liệu Draft hợp lệ
   Service -> DB : Lưu Contract Draft + Audit nhất quán
   DB --> Service : Hồ sơ đã lưu

@@ -1,6 +1,6 @@
 # US-01 — Quản lý thông tin khách hàng
 
-**Trạng thái:** dự thảo tài liệu nghiệp vụ ngày 30/11/2026. Người yêu cầu đã chốt quy tắc mã số thuế, tạm ngưng và người phụ trách trong trao đổi cùng ngày. Các đề xuất còn lại có thể điều chỉnh sau khi rà soát; tài liệu này không xác nhận chức năng đã được triển khai.
+**Trạng thái:** dự thảo tài liệu nghiệp vụ. Người yêu cầu đã chốt mã số thuế bắt buộc/duy nhất, mã nghiệp vụ tự sinh tách ID kỹ thuật, tác động của tạm ngưng và người phụ trách. Các đề xuất còn lại có thể điều chỉnh sau khi rà soát; tài liệu này không xác nhận chức năng đã được triển khai.
 
 ## 1. Mục tiêu và phạm vi
 
@@ -21,9 +21,9 @@ Chỉ kiểm tra mã quyền là chưa đủ. API danh sách phải lọc theo n
 
 ## 3. Dữ liệu nghiệp vụ
 
-Một khách hàng có mã định danh nội bộ, mã khách hàng, tên, mã số thuế, địa chỉ, người đại diện, thông tin liên hệ, trạng thái `Active` hoặc `Suspended`, người phụ trách, thời điểm tạo/cập nhật. Không dùng trạng thái tài khoản của US-20 làm trạng thái khách hàng.
+Một khách hàng có ID kỹ thuật lưu DB, mã nghiệp vụ khách hàng, tên, mã số thuế, địa chỉ, người đại diện, thông tin liên hệ, trạng thái `Active` hoặc `Suspended`, người phụ trách, thời điểm tạo/cập nhật. ID kỹ thuật và mã nghiệp vụ là hai định danh khác nhau. Không dùng trạng thái tài khoản của US-20 làm trạng thái khách hàng.
 
-**Đã chốt:** mã số thuế khách hàng là duy nhất. **Đề xuất để rà soát:** mã khách hàng do hệ thống sinh và duy nhất; tên và mã số thuế bắt buộc, các trường địa chỉ/người đại diện/liên hệ được lưu khi có giá trị. Chuẩn hóa khoảng trắng ở hai đầu và so trùng mã số thuế không phân biệt chữ hoa/thường. Tài liệu nguồn chưa quy định định dạng mã số thuế hoặc kênh liên hệ bắt buộc, nên không tự áp ràng buộc chặt hơn.
+**Đã chốt:** không tạo khách hàng thiếu mã số thuế; mã số thuế duy nhất; mã nghiệp vụ do hệ thống sinh và duy nhất, tách khỏi ID kỹ thuật. **Đề xuất để rà soát:** tên bắt buộc, các trường địa chỉ/người đại diện/liên hệ được lưu khi có giá trị. Định dạng và chuẩn hóa mã số thuế, mẫu mã nghiệp vụ và kênh liên hệ bắt buộc chưa có trong đề bài.
 
 ## 4. Use Case
 
@@ -55,16 +55,16 @@ Danh mục chính thức gồm **UC01-01 tra cứu danh sách, UC01-02 xem chi t
 - Tiền điều kiện: như UC01-03, khách hàng đang `Active`.
 - Luồng chính: xác nhận tạm ngưng, đổi sang `Suspended` và ghi audit; vẫn tra cứu được lịch sử.
 - Ngoại lệ: đã tạm ngưng hoặc không có quyền; không ghi thêm thay đổi.
-- **Đã chốt:** chặn lập hợp đồng mới cho khách hàng `Suspended`, không thay đổi hợp đồng cũ. Chưa có thao tác kích hoạt lại trong phạm vi đã nêu; nếu cần phải đặc tả riêng.
+- **Đã chốt:** chặn lập hợp đồng mới cho khách hàng `Suspended`; hợp đồng cũ ngừng sử dụng nhưng vẫn lưu và xem được. Hợp đồng `Active` chuyển `Cancelled` theo CTR-06; các trạng thái khác bị chặn thao tác tiếp, với quy trình kết thúc chi tiết thuộc US-05/14/15. Chưa có thao tác kích hoạt lại khách hàng trong phạm vi này.
 
 ## 5. Tiêu chí nghiệm thu
 
 | Mã | Ca kiểm tra | Kết quả cần thấy |
 | --- | --- | --- |
-| CUS-AC-01 | Kinh doanh tạo khách hàng hợp lệ | Lưu DB, xem lại được qua UI/API, có người phụ trách và audit. |
-| CUS-AC-02 | Thiếu/sai trường hoặc trùng định danh đã chốt | Lỗi cụ thể; không sinh bản ghi/audit mới. |
+| CUS-AC-01 | Kinh doanh tạo khách hàng hợp lệ | Lưu DB với ID kỹ thuật và mã nghiệp vụ tự sinh riêng, xem lại được qua UI/API, có người phụ trách và audit. |
+| CUS-AC-02 | Thiếu mã số thuế hoặc trùng mã số thuế | Lỗi cụ thể; không sinh bản ghi/audit mới. |
 | CUS-AC-03 | Tìm kiếm, lọc, phân trang | Kết quả và tổng số chỉ gồm khách hàng được phép xem. |
-| CUS-AC-04 | Kinh doanh sửa/tạm ngưng khách hàng mình phụ trách | Trạng thái/dữ liệu đổi và lưu vết trước/sau. |
+| CUS-AC-04 | Kinh doanh sửa/tạm ngưng khách hàng mình phụ trách | Trạng thái/dữ liệu đổi và lưu vết trước/sau; hợp đồng liên quan ngừng sử dụng theo CUS-AC-07. |
 | CUS-AC-05 | Người không phụ trách gọi danh sách/chi tiết/sửa trực tiếp | Không thấy hồ sơ hoặc không thay đổi được dữ liệu. |
 | CUS-AC-06 | Admin xem; người chưa đăng nhập hoặc thiếu quyền thao tác | Admin xem toàn bộ; các request còn lại bị chặn đúng ở API. |
 

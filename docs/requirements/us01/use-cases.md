@@ -40,9 +40,9 @@ Mỗi UC có **một sơ đồ hoạt động riêng** theo mẫu US-20. [Sơ đ
 
 ## UC01-03 — Tạo khách hàng
 
-**Mục tiêu/kích hoạt:** Kinh doanh chọn Tạo khách hàng. **Tiền điều kiện:** phiên hợp lệ, `CUSTOMER_MANAGE`. **Đầu vào:** tên, mã số thuế và các trường địa chỉ/đại diện/liên hệ khi có; trường bắt buộc cuối cùng còn chờ CUS-BR-06.
+**Mục tiêu/kích hoạt:** Kinh doanh chọn Tạo khách hàng. **Tiền điều kiện:** phiên hợp lệ, `CUSTOMER_MANAGE`. **Đầu vào:** mã số thuế bắt buộc, tên và các trường địa chỉ/đại diện/liên hệ theo quy tắc nhập liệu; trường bắt buộc ngoài mã số thuế còn cần chốt.
 
-**Luồng chính:** (1) Nhập và xác nhận lưu. (2) Hệ thống kiểm dữ liệu theo quy tắc được duyệt và mã số thuế duy nhất. (3) Sinh mã khách hàng duy nhất theo mẫu cần chốt, đặt `Active`, gán người tạo làm người phụ trách ban đầu. (4) Lưu hồ sơ cùng audit actor, thời điểm, hành động, giá trị sau tạo; trả ID/mã. (5) Người tạo mở lại danh sách/chi tiết thấy bản ghi.
+**Luồng chính:** (1) Nhập và xác nhận lưu. (2) Hệ thống bắt buộc mã số thuế, kiểm dữ liệu và mã số thuế duy nhất. (3) Sinh mã nghiệp vụ khách hàng duy nhất, tách khỏi ID kỹ thuật lưu DB; đặt `Active`, gán người tạo làm người phụ trách ban đầu. (4) Lưu hồ sơ cùng audit actor, thời điểm, hành động, giá trị sau tạo; trả ID/mã. (5) Người tạo mở lại danh sách/chi tiết thấy bản ghi.
 
 **Thay thế/ngoại lệ:** thiếu/sai trường báo đúng trường; MST trùng, kể cả hai yêu cầu đồng thời, chỉ một yêu cầu được tạo; lỗi lưu không để hồ sơ/audit từng phần. **Hậu điều kiện:** có một khách hàng `Active` mới và audit tương ứng, hoặc không có gì mới. **Nghiệm thu:** CUS-AC-01/02/08.
 
@@ -58,6 +58,6 @@ Mỗi UC có **một sơ đồ hoạt động riêng** theo mẫu US-20. [Sơ đ
 
 **Mục tiêu/kích hoạt:** người phụ trách chọn Tạm ngưng và xác nhận. **Tiền điều kiện:** phiên hợp lệ, `CUSTOMER_MANAGE`, đúng người phụ trách, trạng thái `Active`.
 
-**Luồng chính:** (1) Hệ thống thông báo tác động: chặn hợp đồng mới, giữ hồ sơ/hợp đồng cũ. (2) Người phụ trách xác nhận; hệ thống kiểm lại quyền và trạng thái. (3) Chuyển `Active → Suspended`, ghi thời điểm và audit trước/sau. (4) Hồ sơ vẫn xuất hiện khi tra cứu theo quyền.
+**Luồng chính:** (1) Hệ thống thông báo tác động: chặn hợp đồng mới, ngừng sử dụng hợp đồng cũ nhưng giữ hồ sơ/tệp. (2) Người phụ trách xác nhận; hệ thống kiểm lại quyền và trạng thái. (3) Chuyển khách hàng `Active → Suspended`, ghi audit trước/sau; hợp đồng đang `Active` chuyển `Cancelled` với lý do khách hàng tạm ngưng và audit tương ứng theo CTR-06. (4) Hợp đồng chưa `Active` không được sửa, thêm tệp, Submit, phê duyệt hoặc kích hoạt; hồ sơ cũ vẫn tra cứu theo quyền.
 
-**Thay thế/ngoại lệ:** hủy xác nhận không đổi gì; đã `Suspended` hoặc thay đổi đồng thời thì báo trạng thái hiện tại, không ghi thêm sự kiện tạm ngưng; lỗi lưu không báo thành công từng phần. **Hậu điều kiện:** UC03-03 từ chối hợp đồng **mới** cho khách hàng này; hợp đồng cũ vẫn xem được. Sửa Draft cũ sau tạm ngưng là điểm còn mở của US-03. **Nghiệm thu:** CUS-AC-04/05/07/08, CTR-AC-02.
+**Thay thế/ngoại lệ:** hủy xác nhận không đổi gì; đã `Suspended` hoặc thay đổi đồng thời thì báo trạng thái hiện tại, không ghi thêm sự kiện tạm ngưng; lỗi cập nhật khách hàng/hợp đồng/audit không báo thành công từng phần. **Hậu điều kiện:** UC03-03 từ chối hợp đồng **mới**; hợp đồng cũ ngừng sử dụng nhưng vẫn xem được. Cách kết thúc hồ sơ chưa `Active` bàn giao US-05/14/15; không tự đặt chuyển trạng thái chưa có trong đề bài. **Nghiệm thu:** CUS-AC-04/05/07/08, CTR-AC-02.

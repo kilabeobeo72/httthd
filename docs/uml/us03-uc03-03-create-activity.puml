@@ -2,7 +2,8 @@
 title UC03-03 - Tạo hợp đồng Draft
 skinparam shadowing false
 start
-:Kinh doanh chọn khách hàng và nhập hồ sơ;
+:Kinh doanh chọn khách hàng, nhập hiệu lực,
+giá trị nguyên/đồng tiền, điều khoản và số kỳ;
 if (Phiên và CONTRACT_CREATE hợp lệ?) then (Không)
   :Từ chối; không tạo hồ sơ;
   stop
@@ -13,7 +14,8 @@ if (Khách hàng hợp lệ?) then (Không)
   :Từ chối; không tạo Draft;
   stop
 endif
-:Kiểm dữ liệu theo quy tắc Draft đã duyệt;
+:Kiểm ngày hiệu lực, giá trị không thập phân,
+số kỳ nguyên dương;
 if (Dữ liệu sai?) then (Có)
   :Báo trường sai; không lưu;
   stop
@@ -21,10 +23,11 @@ endif
 :Sinh mã theo mẫu cần chốt;
 :Tạo Draft, người tạo là phụ trách ban đầu;
 :Lưu hợp đồng và audit nhất quán;
-:Trả ID/mã để mở lại và thêm PDF;
+:Trả ID/mã để mở lại và thêm PDF khi cần;
 note right
   Không chuyển Draft thẳng Approved.
-  Điều kiện Submit thuộc US-14.
+  Tệp không bắt buộc khi lưu Draft;
+  CTR-02 được kiểm khi Submit ở US-14.
 end note
 stop
 @enduml

@@ -11,11 +11,12 @@
 | CTR-05 | `Approved` chỉ chuyển `Active` khi đến ngày hiệu lực. | Đề bài 5.1; xử lý trạng thái ở US-14/15. |
 | CTR-06 | Không xóa hợp đồng `Active`; khi ngừng sử dụng phải `Cancelled` hoặc `Expired`. | Đề bài 5.1; thuộc US-05. |
 | CTR-07 | Hợp đồng `Approved`/`Active` đổi điều khoản quan trọng bằng phụ lục, không sửa trực tiếp. | Đề bài 5.1. |
-| CTR-BR-01 | Chỉ tạo hợp đồng mới cho khách hàng `Active`; khách hàng tạm ngưng không ảnh hưởng hợp đồng cũ. | Quyết định 30/11. |
+| CTR-BR-01 | Chỉ tạo hợp đồng mới cho khách hàng `Active`. Khi khách hàng tạm ngưng, mọi hợp đồng liên quan ngừng sử dụng nhưng giữ hồ sơ để xem; hợp đồng `Active` chuyển `Cancelled` với lý do/audit theo CTR-06, hợp đồng chưa `Active` bị chặn sửa, thêm tệp, Submit, phê duyệt và kích hoạt. Hợp đồng đã ngừng không làm đầu vào bảng thanh toán mới theo PAY-01. | Quyết định người yêu cầu; PDF 5.1 CTR-06, 5.3 PAY-01. |
 | CTR-BR-02 | Người tạo là phụ trách ban đầu và chỉ họ sửa; Admin xem toàn bộ; danh sách, chi tiết và tệp cùng áp phạm vi. | Quyết định 30/11, ma trận US-20. |
-| CTR-BR-03 | Tệp đính kèm là PDF ≤10 MB, truy cập qua API có kiểm quyền. | Quyết định 30/11. |
+| CTR-BR-03 | Mỗi tệp đính kèm là PDF ≤10 MB, truy cập qua API có kiểm quyền. PDF 4.2 yêu cầu hỗ trợ tệp; CTR-02 yêu cầu khi Submit có tệp **hoặc** hạng mục nội dung bắt buộc, không bắt buộc tệp ngay khi lưu Draft. Số tệp và thay/xóa không được nguồn quy định. | Quyết định 30/11; PDF 4.2, 5.1 CTR-02. |
 | CTR-BR-04 | Tạo/sửa/đính kèm ghi người thực hiện, thời điểm, hành động, trạng thái/giá trị trước và sau, ghi chú khi có; lịch sử tra cứu theo hợp đồng và không phụ thuộc dữ liệu hiện tại. Lỗi không làm phát sinh dữ liệu từng phần. | Đề bài 4.10; tra cứu lịch sử chi tiết thuộc US-19. |
-| CTR-BR-05 (đề xuất) | Kiểm tra ngày bắt đầu không sau ngày kết thúc và giá trị không âm ngay khi lưu Draft. | Cần chốt; CTR-02 trong đề bài mới quy định điều kiện Submit. |
+| CTR-BR-05 | Chọn đồng tiền từ danh mục hỗ trợ nhiều loại; giá trị hợp đồng là số nguyên theo đơn vị đồng tiền đã chọn, không có phần thập phân. Số kỳ thanh toán là số nguyên dương, nhập khi lập hợp đồng; chi tiết từng kỳ thuộc US-11. | Quyết định người yêu cầu; ghi chú WS2 tài liệu US-20. |
+| CTR-BR-06 (diễn giải) | UC lập hợp đồng thu khách hàng, hiệu lực, giá trị, điều khoản thanh toán/dịch vụ như PDF 4.2. Kiểm tra ngày bắt đầu không sau ngày kết thúc ngay khi lưu Draft là diễn giải để tránh hồ sơ sai; CTR-02 vẫn là điều kiện riêng khi Submit. Danh mục nội dung bắt buộc của CTR-02 chốt ở US-14. | PDF 4.2, 5.1 CTR-02. |
 
 ## Quyền sửa theo trạng thái
 
@@ -31,13 +32,13 @@ US-03 chỉ xác định điều kiện sửa, không tự tạo các trạng th
 
 | Mã | Điều kiện / thao tác | Kết quả cần quan sát | Quy tắc |
 | --- | --- | --- | --- |
-| CTR-AC-01 | Kinh doanh tạo Draft cho khách hàng Active mình quản lý. | Mã duy nhất, liên kết khách hàng đúng, người tạo/phụ trách đúng, UI/API/DB và audit khớp. | BR-01/02/04 |
-| CTR-AC-02 (dự thảo) | Tạo với khách hàng Suspended/ngoài phạm vi, ngày sai, giá trị âm. | Từ chối với lỗi rõ; không lưu hợp đồng/audit. Ca ngày/giá trị cần chốt CTR-BR-05 trước khi nghiệm thu. | BR-01/02/05 |
+| CTR-AC-01 | Kinh doanh tạo Draft cho khách hàng Active mình quản lý, chọn đồng tiền và nhập số kỳ. | Mã duy nhất, liên kết khách hàng đúng, giá trị nguyên/đồng tiền/số kỳ được lưu, người tạo/phụ trách đúng, UI/API/DB và audit khớp. | BR-01/02/04/05/06 |
+| CTR-AC-02 | Tạo với khách hàng Suspended/ngoài phạm vi, ngày hiệu lực ngược, giá trị có phần thập phân hoặc số kỳ không dương. | Từ chối với lỗi theo trường; không lưu hợp đồng/audit. | BR-01/02/05/06 |
 | CTR-AC-03 | Chủ hồ sơ sửa Draft; người khác thử sửa trực tiếp. | Chủ sửa được; người khác bị chặn ở API, không đổi dữ liệu. | CTR-01, BR-02 |
 | CTR-AC-04 | Thử sửa Approved/Active; thử chuyển Draft thẳng Approved. | Không có API chuyển thẳng; sửa bị từ chối, dữ liệu giữ nguyên. | CTR-01/03/07 |
 | CTR-AC-05 | Admin/người phụ trách/người ngoài phạm vi gọi danh sách, chi tiết và tệp. | Admin xem tất cả; người phụ trách xem được; người ngoài không thấy nội dung hay tổng số. | BR-02 |
 | CTR-AC-06 | Tải PDF hợp lệ, giả MIME, quá 10 MB, tệp rỗng; truy cập tệp không quyền. | Chỉ PDF hợp lệ lưu/tải được; không có tệp mồ côi, không lộ đường dẫn vật lý. | BR-03/04 |
-| CTR-AC-07 | Khách hàng có Draft cũ bị tạm ngưng; người có quyền xem mở hợp đồng và tệp cũ, rồi thử tạo hợp đồng mới. | Hợp đồng/tệp cũ còn đọc được; không tạo hợp đồng mới cho khách hàng đó. Quyền sửa Draft cũ cần quyết định riêng. | BR-01/02/03 |
-| CTR-AC-08 | Chủ hồ sơ tải tệp lên cùng lúc trạng thái hợp đồng đổi sang trạng thái không cho sửa hoặc lưu metadata thất bại. | Không gắn tệp khi không còn quyền/trạng thái; không có tệp/metadata mồ côi hoặc audit thành công sai. | CTR-01, BR-03/04 |
+| CTR-AC-07 | Khách hàng có hợp đồng `Active` và Draft bị tạm ngưng; thử xem hồ sơ/tệp, tạo hợp đồng mới, sửa/Submit Draft và dùng hợp đồng `Active`. | Hồ sơ/tệp cũ còn đọc được; không tạo hợp đồng mới, không sửa/Submit Draft; hợp đồng `Active` chuyển `Cancelled` với lý do/audit và không còn dùng cho nghiệp vụ phát sinh. | CTR-06, BR-01/02/03/04 |
+| CTR-AC-08 | Chủ hồ sơ tải tệp lên cùng lúc khách hàng bị tạm ngưng, hợp đồng đổi sang trạng thái không cho sửa hoặc lưu metadata thất bại. | Không gắn tệp khi khách hàng/hợp đồng không còn cho sửa; không có tệp/metadata mồ côi hoặc audit thành công sai. | CTR-01, BR-01/03/04 |
 
 Chỉ đánh dấu nghiệm thu các ca đã chạy thực tế. Các ca submit/approve/revision cần US-14/15 và sẽ được bổ sung khi workflow có thật.

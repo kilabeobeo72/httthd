@@ -6,7 +6,7 @@ Nguồn quyền chức năng: `../role-permission-matrix.md`. Dấu `*` yêu c�
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Danh sách, chi tiết, tệp | `CONTRACT_VIEW` tất cả | `CONTRACT_VIEW`* | `CONTRACT_VIEW`* | `CONTRACT_VIEW`* | `CONTRACT_VIEW`* | `CONTRACT_VIEW`* | Non-Admin chỉ hồ sơ phụ trách/được giao. |
 | Tạo Draft | — | `CONTRACT_CREATE` | — | — | — | — | Khách hàng Active và người lập có quyền quản lý khách hàng đó. |
-| Sửa Draft / tải tệp | — | `CONTRACT_UPDATE`* | — | — | — | — | Chủ hồ sơ và trạng thái cho sửa. |
-| Submit | — | `CONTRACT_SUBMIT`* | — | — | — | — | Chưa có endpoint đợt đầu; cần workflow và CTR-02. |
+| Sửa Draft / thêm tệp | — | `CONTRACT_UPDATE`* | — | — | — | — | Chủ hồ sơ, trạng thái cho sửa và khách hàng vẫn `Active`; khách hàng `Suspended` thì hợp đồng ngừng sử dụng. |
+| Submit | — | `CONTRACT_SUBMIT`* | — | — | — | — | Chưa có endpoint đợt đầu; cần workflow, CTR-02 và khách hàng vẫn `Active`. |
 
 Người tạo là người phụ trách ban đầu. Người được giao xử lý từ workflow sẽ được đưa vào điều kiện xem sau khi có dữ liệu giao việc thật. `ADMIN` không có quyền tạo/sửa trong ma trận hiện hành; quyền xem không nâng thành quyền ghi.

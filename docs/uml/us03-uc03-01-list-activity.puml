@@ -24,6 +24,6 @@ if (Không có kết quả?) then (Có)
 else (Không)
   :Hiển thị trang kết quả;
 endif
-note right: Hợp đồng cũ của khách hàng Suspended vẫn thấy theo quyền.
+note right: Hợp đồng cũ của khách hàng Suspended vẫn thấy, nhưng ngừng sử dụng.
 stop
 @enduml

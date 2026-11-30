@@ -7,8 +7,8 @@ database "Hợp đồng + audit" as DB
 Owner -> UI : Sửa và lưu
 UI -> API : Yêu cầu cập nhật ID
 API -> API : Xác thực + CONTRACT_UPDATE
-API -> DB : Kiểm chủ và trạng thái hiện tại
-alt Không phải chủ hoặc không Draft/Revision Requested
+API -> DB : Kiểm chủ, khách hàng Active và trạng thái hiện tại
+alt Không phải chủ, khách hàng Suspended hoặc không Draft/Revision Requested
   DB --> API : Không được sửa
   API --> UI : Giữ nguyên dữ liệu
 else Được sửa

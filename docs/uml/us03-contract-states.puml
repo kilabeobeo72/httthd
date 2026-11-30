@@ -8,13 +8,26 @@ state "Submitted" as Submitted
 state "Rejected" as Rejected
 state "Approved" as Approved
 state "Active" as Active
-state "Cancelled / Expired" as Ended
+state "Cancelled" as Cancelled
+state "Expired" as Expired
 Draft --> Submitted : US-14 submit; điều kiện CTR-02 cần chốt
 Submitted --> Revision : US-15 yêu cầu sửa
 Submitted --> Approved : US-15 phê duyệt
 Submitted --> Rejected : US-15 từ chối
 Approved --> Active : CTR-05, đến ngày hiệu lực
-Active --> Ended : US-05 ngừng hiệu lực
+Active --> Cancelled : UC01-05 khách hàng tạm ngưng / US-05
+Active --> Expired : Hết thời hạn theo US-05
+note right of Active
+  Khách hàng Suspended:
+  Active -> Cancelled theo CTR-06,
+  ghi lý do và audit.
+end note
+note right of Draft
+  Khách hàng Suspended:
+  Draft bị khóa sửa/Submit/thêm tệp;
+  hồ sơ Submitted bị dừng phê duyệt;
+  hồ sơ vẫn được xem.
+end note
 note right of Rejected
   CTR-04: không tự sửa/submit lại.
   Cách tạo bản chỉnh sửa hoặc về Revision

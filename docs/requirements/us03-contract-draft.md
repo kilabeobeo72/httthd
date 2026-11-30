@@ -1,6 +1,6 @@
 # US-03 — Lập và cập nhật hợp đồng
 
-**Trạng thái:** dự thảo tài liệu nghiệp vụ ngày 30/11/2026. Phạm vi đề xuất tập trung hợp đồng `Draft`; người yêu cầu đã chốt quy tắc người phụ trách, khách hàng tạm ngưng và tệp PDF trong trao đổi cùng ngày. Tài liệu này không xác nhận chức năng đã được triển khai.
+**Trạng thái:** dự thảo tài liệu nghiệp vụ. Phạm vi tập trung hợp đồng `Draft`; người yêu cầu đã chốt người phụ trách, tác động của khách hàng tạm ngưng, tệp PDF, nhiều loại tiền không thập phân và số kỳ nhập lúc lập. Tài liệu này không xác nhận chức năng đã được triển khai.
 
 ## 1. Mục tiêu và ranh giới
 
@@ -21,12 +21,12 @@ API kiểm tra quyền chức năng và quyền theo ngữ cảnh ở cả danh 
 
 ## 3. Dữ liệu và trạng thái
 
-Hợp đồng gồm ID, mã hợp đồng, khách hàng, ngày bắt đầu/kết thúc hiệu lực, giá trị, điều khoản thanh toán, điều khoản dịch vụ/nội dung, trạng thái, người tạo/người phụ trách, thời điểm tạo/cập nhật. Tệp đính kèm có ID, tên gốc, loại, kích thước, vị trí lưu riêng, người tải lên và thời điểm. Không trả đường dẫn lưu tệp trực tiếp cho client.
+Hợp đồng gồm ID kỹ thuật, mã hợp đồng, khách hàng, ngày bắt đầu/kết thúc hiệu lực, giá trị nguyên, đồng tiền, số kỳ thanh toán, điều khoản thanh toán, điều khoản dịch vụ/nội dung, trạng thái, người tạo/người phụ trách, thời điểm tạo/cập nhật. Số kỳ được nhập ngay khi lập; lịch/số tiền từng kỳ thuộc US-11. Tệp đính kèm có ID, tên gốc, loại, kích thước, vị trí lưu riêng, người tải lên và thời điểm. Không trả đường dẫn lưu tệp trực tiếp cho client.
 
 - `Draft` là trạng thái khởi tạo. Chỉ cho sửa khi `Draft` hoặc `Revision Requested` (`CTR-01`); đợt đầu không có thao tác nghiệp vụ tạo ra `Revision Requested`.
-- **Đề xuất:** kiểm tra ngày bắt đầu không sau ngày kết thúc ngay khi lưu Draft. **Đã chốt:** khách hàng `Suspended` không được dùng để lập hợp đồng mới; hợp đồng cũ vẫn được giữ và xem. Nội dung bắt buộc để Submit (`CTR-02`) cần đặc tả cùng workflow sau; việc bắt buộc tệp khi lưu bản nháp còn cần chốt.
+- PDF 4.2 mô tả lập hợp đồng với khách hàng, hiệu lực, giá trị, điều khoản thanh toán/dịch vụ và tệp đính kèm; vì vậy màn lập phải thu các nhóm thông tin này cùng số kỳ. CTR-02 đặt điều kiện hợp lệ khi **Submit**, gồm khách hàng, hiệu lực và ít nhất một tệp **hoặc** hạng mục nội dung bắt buộc. Không suy từ CTR-02 rằng tệp phải có ngay khi lưu Draft. **Đã chốt:** khách hàng `Suspended` không nhận hợp đồng mới; hợp đồng cũ ngừng sử dụng nhưng vẫn lưu và xem được.
 - Không chuyển thẳng `Draft → Approved` (`CTR-03`). Hợp đồng `Approved`/`Active` không sửa điều khoản quan trọng trực tiếp (`CTR-07`).
-- **Đã chốt:** chỉ nhận PDF tối đa 10 MB. **Đề xuất để rà soát khi thiết kế kỹ thuật:** mã hợp đồng do hệ thống sinh duy nhất; giá trị không âm, dùng VND với hai chữ số thập phân trong đợt demo; tệp lưu ở vùng riêng không public. Đề bài không quy định tiền tệ và cách sinh mã, nên hai lựa chọn này phải được rà soát khi tích hợp thanh toán.
+- **Đã chốt:** chỉ nhận PDF tối đa 10 MB; chọn một trong nhiều loại tiền, giá trị nguyên không có phần thập phân; số kỳ thanh toán nhập lúc lập hợp đồng. Đề bài không quy định số tệp, thay/xóa tệp, danh mục đồng tiền hay mẫu mã hợp đồng; UC hiện tại đặc tả thêm và xem tệp. Tệp lưu riêng không public.
 
 ## 4. Use Case
 
@@ -41,7 +41,7 @@ Danh mục chính thức gồm **UC03-01 tra cứu danh sách, UC03-02 xem chi t
 ### Lập hợp đồng nháp (UC03-03)
 
 - Tiền điều kiện: `CONTRACT_CREATE`, khách hàng hợp lệ trong phạm vi người lập.
-- Luồng chính: chọn khách hàng, nhập hiệu lực, giá trị, điều khoản; lưu `Draft`, người tạo là người phụ trách ban đầu, ghi audit; có thể bổ sung tệp.
+- Luồng chính: chọn khách hàng, nhập hiệu lực, giá trị nguyên và đồng tiền, số kỳ thanh toán, điều khoản; lưu `Draft`, người tạo là người phụ trách ban đầu, ghi audit; có thể bổ sung PDF.
 - Ngoại lệ: khách hàng không hợp lệ, ngày/giá trị sai, thiếu trường, tệp bị từ chối; không để hồ sơ hoặc tệp mồ côi sau lỗi.
 
 ### Sửa hợp đồng nháp (UC03-04)
@@ -54,8 +54,8 @@ Danh mục chính thức gồm **UC03-01 tra cứu danh sách, UC03-02 xem chi t
 
 | Mã | Ca kiểm tra | Kết quả cần thấy |
 | --- | --- | --- |
-| CTR-AC-01 | Kinh doanh tạo `Draft` cho khách hàng hợp lệ | Lưu DB, hiện trên UI sau tải lại, liên kết đúng khách hàng, có audit. |
-| CTR-AC-02 | Ngày hiệu lực sai, giá trị sai, khách hàng không hợp lệ | Bị từ chối với lỗi trường; không lưu nửa chừng. |
+| CTR-AC-01 | Kinh doanh tạo `Draft` cho khách hàng hợp lệ | Lưu DB, có đồng tiền, giá trị nguyên, số kỳ; hiện trên UI sau tải lại, liên kết đúng khách hàng, có audit. |
+| CTR-AC-02 | Ngày hiệu lực ngược, giá trị có thập phân, số kỳ không dương hoặc khách hàng không hợp lệ | Bị từ chối với lỗi trường; không lưu nửa chừng. |
 | CTR-AC-03 | Chủ hồ sơ sửa `Draft`; người khác thử sửa | Chủ sửa được, người khác bị chặn ở backend. |
 | CTR-AC-04 | Thử sửa hồ sơ không ở `Draft`/`Revision Requested` | Bị từ chối; dữ liệu và tệp không đổi. |
 | CTR-AC-05 | Admin và người có/không có phạm vi xem gọi danh sách, chi tiết, tệp | Admin xem toàn bộ; người khác chỉ thấy hồ sơ được phép. |

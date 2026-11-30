@@ -6,14 +6,15 @@ class "Tài khoản (US-20)" as Account {
   vai trò và quyền
 }
 class "Khách hàng (US-01)" as Customer {
-  mã khách hàng
-  tên, mã số thuế duy nhất
+  ID kỹ thuật / mã nghiệp vụ tự sinh
+  tên, mã số thuế bắt buộc và duy nhất
   địa chỉ, đại diện, liên hệ
   Active | Suspended
 }
 class "Hợp đồng (US-03)" as Contract {
   mã hợp đồng
-  hiệu lực, giá trị
+  hiệu lực, giá trị nguyên, đồng tiền
+  số kỳ thanh toán
   điều khoản thanh toán/dịch vụ
   Draft | trạng thái workflow
 }
@@ -35,6 +36,6 @@ Audit ..> Contract : ghi thay đổi
 Audit ..> Attachment : ghi sự kiện
 note bottom
   Đây là quan hệ nghiệp vụ, không phải schema/database migration.
-  Số tệp, trường bắt buộc và quy tắc mã còn cần chốt.
+  Số tệp và mẫu mã hợp đồng chưa được nguồn quy định.
 end note
 @enduml

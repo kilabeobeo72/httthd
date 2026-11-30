@@ -7,13 +7,13 @@ database "Hợp đồng + metadata + audit" as DB
 collections "Kho tệp riêng" as Store
 User -> UI : Chọn PDF để tải lên
 UI -> API : Tệp và ID hợp đồng
-API -> DB : Kiểm chủ, CONTRACT_UPDATE, trạng thái
+API -> DB : Kiểm chủ, CONTRACT_UPDATE, khách hàng Active, trạng thái
 alt Được sửa và PDF thực không rỗng, tối đa 10 MB
   API -> Store : Lưu tệp không public
   API -> DB : Lưu metadata + audit nhất quán
   DB --> API : Tệp đã gắn hợp đồng
   API --> UI : Thành công
-else Sai quyền/trạng thái/tệp
+else Sai quyền/trạng thái khách hàng/hợp đồng/tệp
   API --> UI : Từ chối; không để tệp/metadata mồ côi
 end
 User -> UI : Mở tệp trong chi tiết

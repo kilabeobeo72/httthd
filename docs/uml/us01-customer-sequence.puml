@@ -8,8 +8,10 @@ Sales -> UI : Nhập hồ sơ khách hàng
 UI -> API : Yêu cầu tạo khách hàng
 API -> API : Xác thực + CUSTOMER_MANAGE
 API -> Service : Create(actor, input)
+Service -> Service : Yêu cầu MST bắt buộc
 Service -> DB : Kiểm tra MST duy nhất cả khi lưu đồng thời
 alt Hợp lệ
+  Service -> DB : Sinh mã nghiệp vụ khác ID DB;
   Service -> DB : Lưu Customer Active + Audit
   DB --> Service : Commit
   Service --> API : CustomerItem

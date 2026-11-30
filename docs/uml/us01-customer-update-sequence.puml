@@ -18,6 +18,10 @@ else Hợp lệ
     API --> UI : Giữ nguyên hồ sơ
   else Hợp lệ
     API -> DB : Lưu hồ sơ + audit trước/sau nhất quán
+    opt Tạm ngưng khách hàng
+      API -> DB : Chuyển hợp đồng Active sang Cancelled + audit
+      API -> DB : Khóa thao tác tiếp trên hợp đồng chưa Active
+    end
     DB --> API : Hồ sơ mới
     API --> UI : Kết quả sau lưu
   end

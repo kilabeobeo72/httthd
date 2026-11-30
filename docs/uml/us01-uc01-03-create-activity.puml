@@ -7,7 +7,8 @@ if (Phiên và CUSTOMER_MANAGE hợp lệ?) then (Không)
   :Từ chối; không lưu;
   stop
 endif
-:Kiểm các trường theo quy tắc nhập liệu đã duyệt;
+:Bắt buộc mã số thuế; kiểm các trường còn lại
+theo quy tắc nhập liệu đã duyệt;
 if (Dữ liệu sai?) then (Có)
   :Báo đúng trường cần sửa;
   stop
@@ -17,7 +18,7 @@ if (MST trùng, kể cả yêu cầu đồng thời?) then (Có)
   :Báo trùng; không tạo hồ sơ/audit;
   stop
 endif
-:Sinh mã theo quy tắc mã cần chốt;
+:Sinh mã nghiệp vụ duy nhất, khác ID kỹ thuật DB;
 :Đặt Active; người tạo là phụ trách ban đầu;
 :Lưu khách hàng và audit nhất quán;
 :Trả ID/mã và hồ sơ mới;

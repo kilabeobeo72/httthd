@@ -4,9 +4,12 @@ title US-01 - Vòng đời khách hàng trong phạm vi
 Active --> Suspended : UC01-05 tạm ngưng
 Active : Có thể dùng để lập hợp đồng mới
 Suspended : Chặn hợp đồng mới
-Suspended : Giữ hồ sơ và hợp đồng cũ
+Suspended : Hợp đồng cũ ngừng sử dụng
+Suspended : Giữ hồ sơ/tệp để xem
 note right of Suspended
   Kích hoạt lại chưa được đặc tả.
-  Không suy ra trạng thái hợp đồng cũ.
+  Hợp đồng Active -> Cancelled (CTR-06).
+  Hồ sơ chưa Active bị khóa thao tác;
+  trạng thái cuối thuộc US-05/14/15.
 end note
 @enduml
