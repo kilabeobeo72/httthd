@@ -3,7 +3,7 @@ title UC01-05 - Tạm ngưng khách hàng
 skinparam shadowing false
 start
 :Người phụ trách chọn Tạm ngưng;
-:Thông báo chặn hợp đồng mới, ngừng sử dụng
+:Thông báo chặn hợp đồng mới, tạm dừng
 hợp đồng cũ nhưng giữ hồ sơ để xem;
 if (Xác nhận?) then (Không)
   :Giữ nguyên;
@@ -24,10 +24,11 @@ if (Active?) then (Không)
   stop
 endif
 :Lưu khách hàng Suspended và audit;
-:Chuyển hợp đồng Active sang Cancelled
-với lý do và audit theo CTR-06;
-:Chặn sửa/thêm tệp/Submit/phê duyệt/kích hoạt
-hợp đồng chưa Active;
+:Giữ trạng thái vòng đời hợp đồng;
+:Đánh dấu tạm dừng khả năng sử dụng
+do khách hàng Suspended;
+:Ghi sự kiện tạm dừng theo từng hợp đồng;
+:Chặn sửa, thêm tệp, Submit, phê duyệt,\nkích hoạt và nghiệp vụ phát sinh;
 :Giữ hồ sơ và tệp cũ để tra cứu;
 stop
 @enduml

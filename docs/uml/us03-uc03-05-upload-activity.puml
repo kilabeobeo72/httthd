@@ -10,7 +10,7 @@ endif
 :Kiểm hợp đồng thuộc người phụ trách;
 :Kiểm khách hàng vẫn Active;
 if (Khách hàng Suspended?) then (Có)
-  :Hợp đồng ngừng sử dụng; không thêm tệp;
+  :Hợp đồng tạm dừng; không thêm tệp;
   stop
 endif
 :Kiểm Draft hoặc Revision Requested ngay lúc lưu;

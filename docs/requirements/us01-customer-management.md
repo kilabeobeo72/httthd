@@ -55,7 +55,7 @@ Danh mục chính thức gồm **UC01-01 tra cứu danh sách, UC01-02 xem chi t
 - Tiền điều kiện: như UC01-03, khách hàng đang `Active`.
 - Luồng chính: xác nhận tạm ngưng, đổi sang `Suspended` và ghi audit; vẫn tra cứu được lịch sử.
 - Ngoại lệ: đã tạm ngưng hoặc không có quyền; không ghi thêm thay đổi.
-- **Đã chốt:** chặn lập hợp đồng mới cho khách hàng `Suspended`; hợp đồng cũ ngừng sử dụng nhưng vẫn lưu và xem được. Hợp đồng `Active` chuyển `Cancelled` theo CTR-06; các trạng thái khác bị chặn thao tác tiếp, với quy trình kết thúc chi tiết thuộc US-05/14/15. Chưa có thao tác kích hoạt lại khách hàng trong phạm vi này.
+- **Đã chốt:** chặn lập hợp đồng mới cho khách hàng `Suspended`; hợp đồng cũ **tạm dừng khả năng sử dụng**, giữ nguyên trạng thái vòng đời, vẫn lưu và xem được. Chặn thao tác phát sinh trong thời gian tạm dừng; không chuyển `Cancelled`/`Expired` chỉ vì khách hàng tạm ngưng. Chưa có thao tác kích hoạt lại khách hàng trong phạm vi này; khi bổ sung phải kiểm tra trạng thái/thời hạn hợp đồng trước khi cho tiếp tục.
 
 ## 5. Tiêu chí nghiệm thu
 
@@ -64,7 +64,7 @@ Danh mục chính thức gồm **UC01-01 tra cứu danh sách, UC01-02 xem chi t
 | CUS-AC-01 | Kinh doanh tạo khách hàng hợp lệ | Lưu DB với ID kỹ thuật và mã nghiệp vụ tự sinh riêng, xem lại được qua UI/API, có người phụ trách và audit. |
 | CUS-AC-02 | Thiếu mã số thuế hoặc trùng mã số thuế | Lỗi cụ thể; không sinh bản ghi/audit mới. |
 | CUS-AC-03 | Tìm kiếm, lọc, phân trang | Kết quả và tổng số chỉ gồm khách hàng được phép xem. |
-| CUS-AC-04 | Kinh doanh sửa/tạm ngưng khách hàng mình phụ trách | Trạng thái/dữ liệu đổi và lưu vết trước/sau; hợp đồng liên quan ngừng sử dụng theo CUS-AC-07. |
+| CUS-AC-04 | Kinh doanh sửa/tạm ngưng khách hàng mình phụ trách | Trạng thái/dữ liệu đổi và lưu vết trước/sau; hợp đồng liên quan tạm dừng theo CUS-AC-07. |
 | CUS-AC-05 | Người không phụ trách gọi danh sách/chi tiết/sửa trực tiếp | Không thấy hồ sơ hoặc không thay đổi được dữ liệu. |
 | CUS-AC-06 | Admin xem; người chưa đăng nhập hoặc thiếu quyền thao tác | Admin xem toàn bộ; các request còn lại bị chặn đúng ở API. |
 

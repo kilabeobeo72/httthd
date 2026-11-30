@@ -1,6 +1,6 @@
 # Bộ hình UML US-01 và US-03
 
-Hình SVG được render từ [23 sơ đồ PlantUML](us01-us03-uml-index.md). Mỗi UC có một sơ đồ hoạt động riêng. Đây là luồng nghiệp vụ dự thảo, không phải kết quả nghiệm thu chức năng.
+Hình SVG được render từ [24 sơ đồ PlantUML](us01-us03-uml-index.md). Mỗi UC có một sơ đồ hoạt động riêng. Đây là luồng nghiệp vụ dự thảo, không phải kết quả nghiệm thu chức năng.
 
 ## US-01 — Khách hàng
 
@@ -93,6 +93,10 @@ Hình SVG được render từ [23 sơ đồ PlantUML](us01-us03-uml-index.md). 
 ### Trạng thái và bàn giao workflow
 
 ![Trạng thái hợp đồng](../uml/rendered/us03-contract-states.svg)
+
+### Tạm dừng khả năng sử dụng theo khách hàng
+
+![Tạm dừng hợp đồng theo khách hàng](../uml/rendered/us03-contract-operational-states.svg)
 
 ## Mô hình khái niệm US-01 và US-03
 

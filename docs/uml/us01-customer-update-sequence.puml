@@ -19,8 +19,9 @@ else Hợp lệ
   else Hợp lệ
     API -> DB : Lưu hồ sơ + audit trước/sau nhất quán
     opt Tạm ngưng khách hàng
-      API -> DB : Chuyển hợp đồng Active sang Cancelled + audit
-      API -> DB : Khóa thao tác tiếp trên hợp đồng chưa Active
+      API -> DB : Giữ trạng thái vòng đời hợp đồng
+      API -> DB : Tạm dừng khả năng sử dụng hợp đồng liên quan
+      API -> DB : Ghi sự kiện tạm dừng theo từng hợp đồng
     end
     DB --> API : Hồ sơ mới
     API --> UI : Kết quả sau lưu

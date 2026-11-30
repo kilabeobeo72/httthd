@@ -19,7 +19,7 @@
 | Danh sách/chi tiết | Tìm theo mã, tên, mã số thuế; lọc trạng thái; phân trang sau khi lọc theo quyền xem. |
 | Tạo | Lưu khách hàng `Active`, người tạo thành người phụ trách ban đầu. |
 | Cập nhật | Người phụ trách sửa thông tin và xem kết quả sau tải lại. |
-| Tạm ngưng | Chuyển `Active → Suspended`; giữ hồ sơ/lịch sử, chặn hợp đồng mới và ngừng sử dụng các hợp đồng gắn khách hàng. |
+| Tạm ngưng | Chuyển `Active → Suspended`; giữ hồ sơ/lịch sử, chặn hợp đồng mới và tạm dừng khả năng sử dụng các hợp đồng gắn khách hàng. |
 | Truy vết | Ghi actor, thời điểm, đối tượng, hành động, dữ liệu trước/sau. |
 
 ## Thông tin quản lý
@@ -36,9 +36,9 @@
 
 ## Ranh giới
 
-Không xóa vật lý, không tự đổi người phụ trách và không có kích hoạt lại trong đợt đầu. Tra cứu hợp đồng, bảng giá và bảng thanh toán đã phát sinh theo khách hàng ở mục 4.1 của đề bài được tách thành **US-02** trong bảng đánh giá; US-01 chỉ cung cấp hồ sơ khách hàng làm đầu vào. Khách hàng `Suspended` khiến hợp đồng liên quan **ngừng sử dụng**; hồ sơ hợp đồng và tệp vẫn giữ để xem theo quyền. Hợp đồng đang `Active` phải chuyển `Cancelled` với lý do khách hàng tạm ngưng theo CTR-06; các hợp đồng chưa `Active` không được tiếp tục sửa, thêm tệp, Submit, phê duyệt hoặc tự chuyển `Active`. Không dùng hợp đồng đã ngừng làm đầu vào bảng thanh toán mới theo PAY-01. Luồng hủy, phê duyệt, thanh toán và audit liên phân hệ cần đặc tả/triển khai cùng US-05/14/15/11/19.
+Không xóa vật lý, không tự đổi người phụ trách và không có kích hoạt lại trong đợt đầu. Tra cứu hợp đồng, bảng giá và bảng thanh toán đã phát sinh theo khách hàng ở mục 4.1 của đề bài được tách thành **US-02** trong bảng đánh giá; US-01 chỉ cung cấp hồ sơ khách hàng làm đầu vào. Khi khách hàng `Suspended`, các hợp đồng liên quan **tạm dừng khả năng sử dụng**: giữ nguyên trạng thái vòng đời (`Draft`, `Active`...), hồ sơ và tệp vẫn xem được theo quyền; không sửa, thêm tệp, Submit, phê duyệt, kích hoạt hoặc phát sinh nghiệp vụ mới. Trong thời gian tạm dừng, hợp đồng không được coi là còn hiệu lực để lập bảng thanh toán mới theo PAY-01. Đây không phải chuyển `Cancelled`/`Expired` của CTR-06, vốn dành cho việc kết thúc sử dụng. Khi có luồng kích hoạt lại khách hàng về sau, chỉ cho tiếp tục nếu trạng thái và thời hạn hợp đồng vẫn hợp lệ; không tự khôi phục hợp đồng đã hết hạn/hủy. Phần việc liên phân hệ thuộc US-05/11/14/15/19.
 
-**Quyết định người yêu cầu 30/11/2026 và bổ sung sau đó:** mã số thuế bắt buộc, duy nhất; mã nghiệp vụ tự sinh và khác ID kỹ thuật; tạm ngưng chặn hợp đồng mới, ngừng sử dụng hợp đồng cũ nhưng giữ hồ sơ để xem; người tạo là người phụ trách ban đầu, chỉ họ sửa; Admin xem tất cả.
+**Quyết định người yêu cầu 30/11/2026 và bổ sung sau đó:** mã số thuế bắt buộc, duy nhất; mã nghiệp vụ tự sinh và khác ID kỹ thuật; tạm ngưng chặn hợp đồng mới và **tạm dừng** hợp đồng cũ, không hủy hoặc xóa; người tạo là người phụ trách ban đầu, chỉ họ sửa; Admin xem tất cả.
 
 ## Điểm cần chốt trước khi thiết kế
 
@@ -46,7 +46,7 @@ Không xóa vật lý, không tự đổi người phụ trách và không có k
 | --- | --- | --- |
 | Trường bắt buộc ngoài mã số thuế | Đề xuất tên khách hàng bắt buộc; đề bài chỉ liệt kê các trường, chưa xác nhận trường nào ngoài mã số thuế là bắt buộc. | Quy tắc nhập liệu và ca nghiệm thu CUS-AC-02. |
 | Định dạng mã số thuế và mã nghiệp vụ | Mã nghiệp vụ do hệ thống sinh, khác ID kỹ thuật; chưa có mẫu hiển thị hoặc quy tắc chuẩn hóa MST. | Kiểm tra trùng, nhập liệu và dữ liệu chuyển đổi. |
-| Trạng thái hợp đồng chưa Active khi khách hàng tạm ngưng | Ngừng mọi thao tác và không cho kích hoạt; cách kết thúc workflow/trạng thái cuối cùng sẽ thiết kế ở US-05/14/15. | Tránh chuyển trạng thái không có trong CTR-01 đến CTR-07. |
+| Khôi phục sau tạm dừng | Chưa có UC kích hoạt lại khách hàng trong US-01; khi có, cần kiểm tra trạng thái/thời hạn từng hợp đồng trước khi cho tiếp tục. | Không tự chuyển `Cancelled` hoặc tự khôi phục hợp đồng hết hạn. |
 | Kích hoạt lại, đổi người phụ trách | Chưa nằm trong US-01 đợt này. | Cần Use Case/quyền/audit riêng nếu nghiệp vụ yêu cầu. |
 
 Xem tiếp [Use Case](use-cases.md), [quy tắc và nghiệm thu](rules-acceptance.md), [ma trận quyền](role-permission-matrix.md) và [danh mục sơ đồ UML US-01/03](../us01-us03-uml-index.md).

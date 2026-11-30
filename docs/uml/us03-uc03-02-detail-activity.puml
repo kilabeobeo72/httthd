@@ -17,7 +17,7 @@ endif
 :Trả metadata tệp, không trả đường dẫn lưu;
 note right
   Hợp đồng của khách hàng Suspended
-  ngừng sử dụng, vẫn được xem theo quyền.
+  tạm dừng sử dụng, vẫn được xem theo quyền.
 end note
 stop
 @enduml

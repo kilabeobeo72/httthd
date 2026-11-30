@@ -14,7 +14,7 @@ if (Đúng người phụ trách?) then (Không)
 endif
 :Kiểm khách hàng vẫn Active;
 if (Khách hàng Suspended?) then (Có)
-  :Hợp đồng ngừng sử dụng; không sửa;
+  :Hợp đồng tạm dừng; không sửa;
   stop
 endif
 :Kiểm trạng thái hiện tại;

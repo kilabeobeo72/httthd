@@ -17,6 +17,7 @@ class "Hợp đồng (US-03)" as Contract {
   số kỳ thanh toán
   điều khoản thanh toán/dịch vụ
   Draft | trạng thái workflow
+  khả năng sử dụng: theo trạng thái khách hàng
 }
 class "Tệp hợp đồng" as Attachment {
   tên gốc, loại, kích thước
@@ -36,6 +37,7 @@ Audit ..> Contract : ghi thay đổi
 Audit ..> Attachment : ghi sự kiện
 note bottom
   Đây là quan hệ nghiệp vụ, không phải schema/database migration.
+  Tạm dừng do khách hàng không đổi trạng thái vòng đời.
   Số tệp và mẫu mã hợp đồng chưa được nguồn quy định.
 end note
 @enduml

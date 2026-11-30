@@ -1,0 +1,24 @@
+@startuml
+title US-03 - Tạm dừng khả năng sử dụng do trạng thái khách hàng
+state "Được phép theo khách hàng" as Allowed
+state "Tạm dừng do khách hàng" as Paused
+[*] --> Allowed : Khách hàng Active
+Allowed --> Paused : UC01-05 khách hàng Suspended
+Paused --> Allowed : Khi khách hàng được kích hoạt lại về sau
+note right of Paused
+  Giữ nguyên trạng thái vòng đời hợp đồng.
+  Vẫn xem hồ sơ/tệp theo quyền.
+  Chặn sửa, thêm tệp, Submit, phê duyệt,
+  kích hoạt, dịch vụ và thanh toán mới.
+end note
+note bottom of Allowed
+  Sau khi khách hàng Active lại, vẫn phải
+  kiểm trạng thái, thời hạn và quyền hợp đồng.
+  Không tự khôi phục hợp đồng đã Cancelled/Expired.
+end note
+note bottom
+  Đây là điều kiện sử dụng theo khách hàng,
+  tách khỏi trạng thái Draft/Active/Cancelled.
+  UC kích hoạt lại khách hàng chưa thuộc US-01.
+end note
+@enduml

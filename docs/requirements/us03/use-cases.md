@@ -29,13 +29,13 @@ Mỗi UC có **một sơ đồ hoạt động riêng** theo mẫu US-20. [Sơ đ
 
 **Luồng chính:** (1) Hệ thống xác định phạm vi hợp đồng phụ trách/được giao; Admin xem tất cả. (2) Tìm/lọc trong phạm vi, tính tổng và phân trang. (3) Trả mã, khách hàng, hiệu lực, giá trị, trạng thái, người phụ trách; người dùng đổi điều kiện thì kiểm lại quyền.
 
-**Thay thế/ngoại lệ:** không có kết quả thì danh sách/tổng rỗng; tham số sai báo lỗi; không tiết lộ số hợp đồng ngoài phạm vi. Hợp đồng của khách hàng đã `Suspended` vẫn hiển thị theo quyền, kèm trạng thái ngừng sử dụng. **Hậu điều kiện:** không đổi dữ liệu; chọn hồ sơ sang UC03-02. **Nghiệm thu:** CTR-AC-05.
+**Thay thế/ngoại lệ:** không có kết quả thì danh sách/tổng rỗng; tham số sai báo lỗi; không tiết lộ số hợp đồng ngoài phạm vi. Hợp đồng của khách hàng đã `Suspended` vẫn hiển thị theo quyền, kèm dấu hiệu tạm dừng sử dụng; trạng thái vòng đời vẫn giữ nguyên. **Hậu điều kiện:** không đổi dữ liệu; chọn hồ sơ sang UC03-02. **Nghiệm thu:** CTR-AC-05.
 
 ## UC03-02 — Xem chi tiết hợp đồng
 
 **Mục tiêu/kích hoạt:** mở ID từ danh sách hoặc đường dẫn trực tiếp. **Tiền điều kiện:** phiên hợp lệ, `CONTRACT_VIEW`, ID trong phạm vi xem.
 
-**Luồng chính:** (1) Hệ thống kiểm quyền trên ID. (2) Trả khách hàng, thời gian hiệu lực, giá trị, điều khoản thanh toán/dịch vụ, trạng thái, chủ hồ sơ, thời điểm và danh sách metadata tệp. (3) Người xem có thể chọn tệp để chạy UC03-06.
+**Luồng chính:** (1) Hệ thống kiểm quyền trên ID. (2) Trả khách hàng, thời gian hiệu lực, giá trị, điều khoản thanh toán/dịch vụ, trạng thái vòng đời, dấu hiệu tạm dừng theo khách hàng, chủ hồ sơ, thời điểm và danh sách metadata tệp. (3) Người xem có thể chọn tệp để chạy UC03-06.
 
 **Thay thế/ngoại lệ:** ID không tồn tại/ngoài phạm vi không lộ dữ liệu; tệp không trả đường dẫn lưu vật lý. Chi tiết cũ vẫn xem được khi khách hàng tạm ngưng. **Hậu điều kiện:** không đổi dữ liệu. **Nghiệm thu:** CTR-AC-05.
 
@@ -53,7 +53,7 @@ Mỗi UC có **một sơ đồ hoạt động riêng** theo mẫu US-20. [Sơ đ
 
 **Luồng chính:** (1) Hệ thống tải hồ sơ, kiểm chủ và trạng thái. (2) Người phụ trách sửa trường cho phép; hệ thống kiểm lại quyền/trạng thái và quy tắc dữ liệu ngay khi lưu. (3) Lưu giá trị mới và audit trước/sau nhất quán; chi tiết sau tải lại hiện giá trị mới.
 
-**Thay thế/ngoại lệ:** không phải chủ/không thấy ID thì từ chối; trạng thái `Submitted`, `Rejected`, `Approved`, `Active`, `Cancelled`, `Expired` không sửa trực tiếp; dữ liệu sai hoặc thay đổi đồng thời không được ghi đè âm thầm. Nếu khách hàng đã `Suspended`, hợp đồng ngừng sử dụng và Draft cũ cũng không được sửa hoặc đổi khách hàng trong UC này. **Hậu điều kiện:** giữ trạng thái hiện tại; lỗi thì hồ sơ/audit cũ giữ nguyên. Điều khoản quan trọng ở Approved/Active chỉ đổi bằng phụ lục US-06. **Nghiệm thu:** CTR-AC-03/04/07.
+**Thay thế/ngoại lệ:** không phải chủ/không thấy ID thì từ chối; trạng thái `Submitted`, `Rejected`, `Approved`, `Active`, `Cancelled`, `Expired` không sửa trực tiếp; dữ liệu sai hoặc thay đổi đồng thời không được ghi đè âm thầm. Nếu khách hàng đã `Suspended`, hợp đồng tạm dừng và Draft cũ cũng không được sửa hoặc đổi khách hàng trong UC này. **Hậu điều kiện:** giữ trạng thái vòng đời hiện tại; lỗi thì hồ sơ/audit cũ giữ nguyên. Điều khoản quan trọng ở Approved/Active chỉ đổi bằng phụ lục US-06. **Nghiệm thu:** CTR-AC-03/04/07.
 
 ## UC03-05 — Tải PDF lên hợp đồng
 

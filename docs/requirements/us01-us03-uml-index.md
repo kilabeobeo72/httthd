@@ -11,9 +11,9 @@ Các sơ đồ là **đặc tả dự thảo**, không phải bằng chứng ch�
 | 03 | Use Case | [6 UC và quan hệ tác nhân/quyền](../uml/us03-contract-use-cases.puml) |
 | 03 | Hoạt động, một hình/UC | [UC03-01](../uml/us03-uc03-01-list-activity.puml), [UC03-02](../uml/us03-uc03-02-detail-activity.puml), [UC03-03](../uml/us03-uc03-03-create-activity.puml), [UC03-04](../uml/us03-uc03-04-update-activity.puml), [UC03-05](../uml/us03-uc03-05-upload-activity.puml), [UC03-06](../uml/us03-uc03-06-download-activity.puml) |
 | 03 | Trình tự | [Tạo Draft](../uml/us03-contract-sequence.puml), [tra cứu](../uml/us03-contract-lookup-sequence.puml), [sửa](../uml/us03-contract-update-sequence.puml), [tải lên/xem PDF](../uml/us03-contract-attachment-sequence.puml) |
-| 03 | Trạng thái | [Draft và các trạng thái workflow bàn giao](../uml/us03-contract-states.puml) |
+| 03 | Trạng thái | [Vòng đời Draft và workflow](../uml/us03-contract-states.puml), [khả năng sử dụng khi khách hàng tạm ngưng](../uml/us03-contract-operational-states.puml) |
 | 01+03 | Lớp khái niệm | [Khách hàng, hợp đồng, tệp, tài khoản, lịch sử](../uml/us01-us03-domain-classes.puml) |
 
-**Tổng:** 23 sơ đồ nguồn PlantUML: 11 hoạt động tương ứng 11 UC, 2 Use Case tổng quan, 7 trình tự, 2 trạng thái và 1 lớp khái niệm. Cấu trúc một sơ đồ hoạt động cho mỗi UC khớp cách US-20 trình bày luồng nghiệp vụ. Các sơ đồ khác bổ sung góc nhìn tác nhân, tương tác, trạng thái và dữ liệu.
+**Tổng:** 24 sơ đồ nguồn PlantUML: 11 hoạt động tương ứng 11 UC, 2 Use Case tổng quan, 7 trình tự, 3 trạng thái và 1 lớp khái niệm. Cấu trúc một sơ đồ hoạt động cho mỗi UC khớp cách US-20 trình bày luồng nghiệp vụ. Sơ đồ trạng thái vận hành tách việc tạm dừng do khách hàng khỏi vòng đời hợp đồng.
 
 Xem [bộ hình SVG đã render](us01-us03-uml-gallery.md). Khi sửa `.puml`, cần render lại SVG tương ứng để hình và nguồn khớp nhau.

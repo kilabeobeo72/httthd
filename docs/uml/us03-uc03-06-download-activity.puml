@@ -25,7 +25,7 @@ endif
 :Trả luồng PDF với tên tệp phù hợp;
 note right
   Hợp đồng cũ của khách hàng Suspended
-  ngừng sử dụng nhưng vẫn xem/tải tệp theo quyền.
+  tạm dừng sử dụng nhưng vẫn xem/tải tệp theo quyền.
 end note
 stop
 @enduml
