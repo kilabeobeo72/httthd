@@ -6,7 +6,7 @@
 
 Nhân viên Kinh doanh quản lý một hồ sơ khách hàng thống nhất để dùng khi lập hợp đồng và các hồ sơ phát sinh sau này. US-01 gồm danh sách, tìm kiếm, xem chi tiết, tạo, cập nhật và tạm ngưng khách hàng. Không xóa vật lý khách hàng; không triển khai tra cứu hợp đồng, bảng giá hoặc bảng thanh toán theo khách hàng khi các phân hệ đó chưa có dữ liệu thật. Những liên kết này sẽ được bổ sung khi US tương ứng hoàn thành.
 
-Nguồn: `QTKD_DATH.pdf` mục 4.1; `Danh_gia_US_26_10.xlsx` dòng US-01; `role-permission-matrix.md`. Sheet `Công việc` và `Phân công` trong `QTKD_DATH.xlsm` là kế hoạch của US-20, không phân công hay đặt hạn cho US-01.
+Nguồn: `QTKD_DATH.pdf` mục 4.1; bảng `Danh_gia_US_26_10.xlsx` dòng US-01 do người dùng cung cấp (chưa được theo dõi trong repository); `role-permission-matrix.md`. Sheet `Công việc` và `Phân công` trong `QTKD_DATH.xlsm` là kế hoạch của US-20, không phân công hay đặt hạn cho US-01.
 
 ## 2. Tác nhân và quyền
 
@@ -68,4 +68,4 @@ Một khách hàng có mã định danh nội bộ, mã khách hàng, tên, mã 
 
 ## 6. Bàn giao
 
-Đặc tả Use Case/quyền và quyết định còn mở được chốt trước schema/API. Bản hoàn thành phải có migration, API, giao diện, test PostgreSQL và frontend, kiểm thử UI–API–DB, CI đạt và MR đã merge. Không đánh dấu US-01 hoàn thành chỉ vì có mã nguồn.
+Tài liệu nghiệp vụ được bàn giao để rà soát phạm vi, Use Case, ma trận quyền, quy tắc và tiêu chí nghiệm thu cùng các quyết định còn mở. Việc triển khai sau đó mới cần schema/API, giao diện, kiểm thử UI–API–DB và CI; tài liệu này không xác nhận US-01 đã hoàn thành chức năng.

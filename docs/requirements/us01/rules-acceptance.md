@@ -4,18 +4,19 @@
 
 | Mã | Quy tắc | Nguồn |
 | --- | --- | --- |
-| CUS-BR-01 | Tên và mã số thuế bắt buộc; mã số thuế duy nhất. | Đề bài 4.1 và quyết định 30/11. |
+| CUS-BR-01 | Mã số thuế khách hàng duy nhất. | Quyết định người yêu cầu 30/11. |
 | CUS-BR-02 | Người tạo là người phụ trách ban đầu; chỉ họ được sửa/tạm ngưng. | Quyết định 30/11. |
 | CUS-BR-03 | Admin xem tất cả; nhân sự nghiệp vụ chỉ xem hồ sơ mình phụ trách/được giao. Danh sách và chi tiết cùng áp quy tắc. | Ma trận US-20 và quyết định 30/11. |
 | CUS-BR-04 | Tạm ngưng không xóa dữ liệu hoặc hợp đồng cũ nhưng chặn hợp đồng mới. | Quyết định 30/11. |
-| CUS-BR-05 | Tạo/sửa/tạm ngưng ghi actor, thời điểm, đối tượng và trước/sau; lỗi không lưu thay đổi từng phần. | Đề bài 4.10. |
+| CUS-BR-05 | Tạo/sửa/tạm ngưng ghi người thực hiện, thời điểm, hành động, trạng thái/giá trị trước và sau, ghi chú khi có; lỗi không lưu thay đổi từng phần. | Đề bài 4.10. |
+| CUS-BR-06 (đề xuất) | Tên và mã số thuế bắt buộc; chuẩn hóa khoảng trắng đầu/cuối. Đề bài 4.1 chỉ liệt kê trường, chưa xác nhận ràng buộc bắt buộc. | Cần rà soát trước khi chốt nhập liệu. |
 
 ## Tiêu chí nghiệm thu
 
 | Mã | Điều kiện / thao tác | Kết quả cần quan sát | Quy tắc |
 | --- | --- | --- | --- |
 | CUS-AC-01 | Kinh doanh tạo khách hàng hợp lệ. | Có bản ghi `Active`, mã sinh, người phụ trách là người tạo; UI/API/DB khớp và có audit. | 01, 02, 05 |
-| CUS-AC-02 | Bỏ tên/mã số thuế, email sai, mã số thuế trùng hoặc hai request trùng đồng thời. | 400/409 với trường lỗi; chỉ một bản ghi hợp lệ, không có audit sai. | 01, 05 |
+| CUS-AC-02 (dự thảo) | Bỏ tên/mã số thuế theo đề xuất CUS-BR-06, email sai, mã số thuế trùng hoặc hai request trùng đồng thời. | Lỗi theo trường; chỉ một bản ghi hợp lệ, không có audit sai. Chốt danh sách trường bắt buộc trước khi chạy ca này. | 01, 05, 06 |
 | CUS-AC-03 | Tìm, lọc, phân trang bằng hai nhân viên và Admin. | Tổng số và kết quả chỉ gồm hồ sơ được phép xem; Admin thấy tất cả. | 03 |
 | CUS-AC-04 | Chủ hồ sơ sửa, tạm ngưng rồi tải lại trang. | Giá trị mới tồn tại, lịch sử trước/sau đúng; lần tạm ngưng thứ hai bị từ chối. | 02, 04, 05 |
 | CUS-AC-05 | Người khác gọi trực tiếp danh sách, chi tiết, sửa/tạm ngưng. | Không thấy hồ sơ và không thay đổi dữ liệu. | 02, 03 |

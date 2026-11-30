@@ -15,7 +15,7 @@
 
 ## UC03-02 — Lập nháp
 
-**Tiền điều kiện:** `CONTRACT_CREATE`, khách hàng `Active` trong phạm vi được phép. **Luồng chính:** chọn khách hàng; nhập ngày hiệu lực, giá trị, điều khoản thanh toán/dịch vụ; kiểm tra và lưu `Draft`, sinh mã, gán người tạo là phụ trách, ghi audit; có thể thêm tệp PDF. **Ngoại lệ:** khách hàng không thấy/không tồn tại/đã tạm ngưng, ngày sai, giá trị âm, thiếu dữ liệu → từ chối; không để lại bản ghi hoặc tệp nửa chừng. **Hậu điều kiện:** chủ hồ sơ thấy bản nháp sau tải lại.
+**Tiền điều kiện:** `CONTRACT_CREATE`, khách hàng `Active` trong phạm vi được phép. **Luồng chính:** chọn khách hàng; nhập ngày hiệu lực, giá trị, điều khoản thanh toán/dịch vụ; kiểm tra và lưu `Draft`, sinh mã, gán người tạo là phụ trách, ghi audit; có thể thêm tệp PDF. **Ngoại lệ:** khách hàng không thấy/không tồn tại/đã tạm ngưng → từ chối; ngày sai, giá trị âm hoặc thiếu dữ liệu được xử lý theo quy tắc Draft còn cần chốt; không để lại bản ghi hoặc tệp nửa chừng. **Hậu điều kiện:** chủ hồ sơ thấy bản nháp sau tải lại.
 
 ## UC03-03 — Cập nhật
 

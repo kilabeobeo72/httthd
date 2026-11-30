@@ -6,7 +6,7 @@
 
 Nhân viên Kinh doanh lập hồ sơ hợp đồng gắn với khách hàng, hiệu lực, giá trị, điều khoản thanh toán/dịch vụ và tệp đính kèm; sửa khi trạng thái cho phép để chuẩn bị trình duyệt. Đợt đầu có danh sách, chi tiết, tạo và sửa `Draft`, tải lên/tải xuống tệp có kiểm quyền. Việc submit, duyệt/từ chối/yêu cầu chỉnh sửa, kích hoạt, gia hạn/hủy và phụ lục thuộc US-14/15/05/06 cùng workflow; không tạo đường tắt `Draft → Approved`.
 
-Nguồn: `QTKD_DATH.pdf` mục 4.2, 5.1 (`CTR-01` đến `CTR-07`); `Danh_gia_US_26_10.xlsx` dòng US-03; `role-permission-matrix.md`. Sheet `Công việc` và `Phân công` trong `QTKD_DATH.xlsm` chỉ lập kế hoạch cho US-20.
+Nguồn: `QTKD_DATH.pdf` mục 4.2, 5.1 (`CTR-01` đến `CTR-07`); bảng `Danh_gia_US_26_10.xlsx` dòng US-03 do người dùng cung cấp (chưa được theo dõi trong repository); `role-permission-matrix.md`. Sheet `Công việc` và `Phân công` trong `QTKD_DATH.xlsm` chỉ lập kế hoạch cho US-20.
 
 ## 2. Tác nhân và quyền
 
@@ -24,7 +24,7 @@ API kiểm tra quyền chức năng và quyền theo ngữ cảnh ở cả danh 
 Hợp đồng gồm ID, mã hợp đồng, khách hàng, ngày bắt đầu/kết thúc hiệu lực, giá trị, điều khoản thanh toán, điều khoản dịch vụ/nội dung, trạng thái, người tạo/người phụ trách, thời điểm tạo/cập nhật. Tệp đính kèm có ID, tên gốc, loại, kích thước, vị trí lưu riêng, người tải lên và thời điểm. Không trả đường dẫn lưu tệp trực tiếp cho client.
 
 - `Draft` là trạng thái khởi tạo. Chỉ cho sửa khi `Draft` hoặc `Revision Requested` (`CTR-01`); đợt đầu không có thao tác nghiệp vụ tạo ra `Revision Requested`.
-- Ngày bắt đầu không sau ngày kết thúc. **Đã chốt:** khách hàng `Suspended` không được dùng để lập hợp đồng mới; hợp đồng cũ vẫn được giữ và xem. Nội dung bắt buộc để submit (`CTR-02`) được đặc tả cho workflow sau, không bắt buộc tệp khi lưu bản nháp.
+- **Đề xuất:** kiểm tra ngày bắt đầu không sau ngày kết thúc ngay khi lưu Draft. **Đã chốt:** khách hàng `Suspended` không được dùng để lập hợp đồng mới; hợp đồng cũ vẫn được giữ và xem. Nội dung bắt buộc để Submit (`CTR-02`) cần đặc tả cùng workflow sau; việc bắt buộc tệp khi lưu bản nháp còn cần chốt.
 - Không chuyển thẳng `Draft → Approved` (`CTR-03`). Hợp đồng `Approved`/`Active` không sửa điều khoản quan trọng trực tiếp (`CTR-07`).
 - **Đã chốt:** chỉ nhận PDF tối đa 10 MB. **Đề xuất để rà soát khi thiết kế kỹ thuật:** mã hợp đồng do hệ thống sinh duy nhất; giá trị không âm, dùng VND với hai chữ số thập phân trong đợt demo; tệp lưu ở vùng riêng không public. Đề bài không quy định tiền tệ và cách sinh mã, nên hai lựa chọn này phải được rà soát khi tích hợp thanh toán.
 
@@ -61,4 +61,4 @@ Hợp đồng gồm ID, mã hợp đồng, khách hàng, ngày bắt đầu/kế
 
 ## 6. Bàn giao và phụ thuộc
 
-US-03 phụ thuộc khách hàng và quyền từ US-20. Đợt đầu chỉ là một phần của US-03: tạo/sửa `Draft` có thể kiểm thử và merge riêng, nhưng không đóng toàn bộ story nếu điều kiện nghiệp vụ về `Revision Requested`, tệp và tích hợp trình duyệt chưa được xác nhận. Kết quả cần có migration, API, giao diện, test PostgreSQL/frontend, kiểm thử UI–API–DB, CI và MR đã merge.
+US-03 phụ thuộc khách hàng US-01 và quyền từ US-20. Phạm vi tài liệu hiện tại tập trung tạo/sửa `Draft`; các quyết định về `Revision Requested`, tệp và tích hợp trình duyệt được ghi là điểm cần chốt trước khi thiết kế. Việc triển khai sau đó mới cần migration, API, giao diện, kiểm thử UI–API–DB và CI; tài liệu này không xác nhận US-03 đã hoàn thành chức năng.
