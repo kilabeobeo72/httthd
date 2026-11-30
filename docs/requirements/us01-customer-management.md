@@ -1,0 +1,71 @@
+# US-01 — Quản lý thông tin khách hàng
+
+**Trạng thái:** dự thảo tài liệu nghiệp vụ ngày 30/11/2026. Người yêu cầu đã chốt quy tắc mã số thuế, tạm ngưng và người phụ trách trong trao đổi cùng ngày. Các đề xuất còn lại có thể điều chỉnh sau khi rà soát; tài liệu này không xác nhận chức năng đã được triển khai.
+
+## 1. Mục tiêu và phạm vi
+
+Nhân viên Kinh doanh quản lý một hồ sơ khách hàng thống nhất để dùng khi lập hợp đồng và các hồ sơ phát sinh sau này. US-01 gồm danh sách, tìm kiếm, xem chi tiết, tạo, cập nhật và tạm ngưng khách hàng. Không xóa vật lý khách hàng; không triển khai tra cứu hợp đồng, bảng giá hoặc bảng thanh toán theo khách hàng khi các phân hệ đó chưa có dữ liệu thật. Những liên kết này sẽ được bổ sung khi US tương ứng hoàn thành.
+
+Nguồn: `QTKD_DATH.pdf` mục 4.1; `Danh_gia_US_26_10.xlsx` dòng US-01; `role-permission-matrix.md`. Sheet `Công việc` và `Phân công` trong `QTKD_DATH.xlsm` là kế hoạch của US-20, không phân công hay đặt hạn cho US-01.
+
+## 2. Tác nhân và quyền
+
+| Tác nhân | Hành vi |
+| --- | --- |
+| `SALES` có `CUSTOMER_MANAGE` | Tạo khách hàng; sửa và tạm ngưng khách hàng mình phụ trách. |
+| Người có `CUSTOMER_VIEW` | Xem danh sách/chi tiết khách hàng mình phụ trách hoặc được giao xử lý. |
+| `ADMIN` có `CUSTOMER_VIEW` | Xem toàn bộ khách hàng; ma trận hiện hành không cấp `CUSTOMER_MANAGE` cho Admin. |
+| Chưa đăng nhập/thiếu quyền | Không truy cập dữ liệu; API trả lỗi xác thực/phân quyền. |
+
+Chỉ kiểm tra mã quyền là chưa đủ. API danh sách phải lọc theo người phụ trách, và API chi tiết/sửa/tạm ngưng phải kiểm tra quyền theo đối tượng. **Đã chốt:** người tạo là người phụ trách ban đầu; chỉ người đó sửa/tạm ngưng, Admin xem được mọi hồ sơ. US-01 chưa có luồng chuyển người phụ trách. Người dùng được giao xử lý từ workflow sẽ được tính khi có phân hệ đó.
+
+## 3. Dữ liệu nghiệp vụ
+
+Một khách hàng có mã định danh nội bộ, mã khách hàng, tên, mã số thuế, địa chỉ, người đại diện, thông tin liên hệ, trạng thái `Active` hoặc `Suspended`, người phụ trách, thời điểm tạo/cập nhật. Không dùng trạng thái tài khoản của US-20 làm trạng thái khách hàng.
+
+**Đã chốt:** mã số thuế khách hàng là duy nhất. **Đề xuất để rà soát:** mã khách hàng do hệ thống sinh và duy nhất; tên và mã số thuế bắt buộc, các trường địa chỉ/người đại diện/liên hệ được lưu khi có giá trị. Chuẩn hóa khoảng trắng ở hai đầu và so trùng mã số thuế không phân biệt chữ hoa/thường. Tài liệu nguồn chưa quy định định dạng mã số thuế hoặc kênh liên hệ bắt buộc, nên không tự áp ràng buộc chặt hơn.
+
+## 4. Use Case
+
+### UC01-01 — Tra cứu khách hàng
+
+- Tiền điều kiện: phiên hợp lệ và có `CUSTOMER_VIEW`.
+- Luồng chính: mở danh sách, tìm theo mã/tên/mã số thuế, lọc trạng thái, phân trang; mở chi tiết một bản ghi được phép xem.
+- Ngoại lệ: bản ghi không tồn tại hoặc không thuộc phạm vi xem không lộ thông tin; phiên hết hạn/thiếu quyền bị chặn ở backend.
+- Kết quả: dữ liệu chỉ thuộc phạm vi được phép, có tổng số bản ghi tương ứng với cùng điều kiện lọc.
+
+### UC01-02 — Tạo khách hàng
+
+- Tiền điều kiện: phiên hợp lệ, `CUSTOMER_MANAGE`, dữ liệu theo quy tắc đã chốt.
+- Luồng chính: nhập thông tin, xác nhận; hệ thống kiểm tra dữ liệu và trùng, tạo `Active`, gán người phụ trách ban đầu, ghi audit.
+- Ngoại lệ: thiếu/sai trường, trùng định danh, request đồng thời tạo trùng; không tạo bản ghi hoặc audit nửa chừng.
+- Kết quả: khách hàng xuất hiện trong danh sách của người phụ trách sau khi tải lại.
+
+### UC01-03 — Cập nhật khách hàng
+
+- Tiền điều kiện: `CUSTOMER_MANAGE` và người thao tác phụ trách khách hàng.
+- Luồng chính: mở chi tiết, sửa các trường thông tin, lưu; hệ thống ghi giá trị trước/sau và thời điểm cập nhật.
+- Ngoại lệ: sai dữ liệu, trùng định danh, không thuộc phạm vi thao tác; dữ liệu cũ giữ nguyên.
+- Kết quả: danh sách và chi tiết phản ánh giá trị mới.
+
+### UC01-04 — Tạm ngưng khách hàng
+
+- Tiền điều kiện: như UC01-03, khách hàng đang `Active`.
+- Luồng chính: xác nhận tạm ngưng, đổi sang `Suspended` và ghi audit; vẫn tra cứu được lịch sử.
+- Ngoại lệ: đã tạm ngưng hoặc không có quyền; không ghi thêm thay đổi.
+- **Đã chốt:** chặn lập hợp đồng mới cho khách hàng `Suspended`, không thay đổi hợp đồng cũ. Chưa có thao tác kích hoạt lại trong phạm vi đã nêu; nếu cần phải đặc tả riêng.
+
+## 5. Tiêu chí nghiệm thu
+
+| Mã | Ca kiểm tra | Kết quả cần thấy |
+| --- | --- | --- |
+| CUS-AC-01 | Kinh doanh tạo khách hàng hợp lệ | Lưu DB, xem lại được qua UI/API, có người phụ trách và audit. |
+| CUS-AC-02 | Thiếu/sai trường hoặc trùng định danh đã chốt | Lỗi cụ thể; không sinh bản ghi/audit mới. |
+| CUS-AC-03 | Tìm kiếm, lọc, phân trang | Kết quả và tổng số chỉ gồm khách hàng được phép xem. |
+| CUS-AC-04 | Kinh doanh sửa/tạm ngưng khách hàng mình phụ trách | Trạng thái/dữ liệu đổi và lưu vết trước/sau. |
+| CUS-AC-05 | Người không phụ trách gọi danh sách/chi tiết/sửa trực tiếp | Không thấy hồ sơ hoặc không thay đổi được dữ liệu. |
+| CUS-AC-06 | Admin xem; người chưa đăng nhập hoặc thiếu quyền thao tác | Admin xem toàn bộ; các request còn lại bị chặn đúng ở API. |
+
+## 6. Bàn giao
+
+Đặc tả Use Case/quyền và quyết định còn mở được chốt trước schema/API. Bản hoàn thành phải có migration, API, giao diện, test PostgreSQL và frontend, kiểm thử UI–API–DB, CI đạt và MR đã merge. Không đánh dấu US-01 hoàn thành chỉ vì có mã nguồn.

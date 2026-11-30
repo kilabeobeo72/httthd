@@ -1,0 +1,24 @@
+# US-01 — Quy tắc và tiêu chí nghiệm thu
+
+## Quy tắc nghiệp vụ
+
+| Mã | Quy tắc | Nguồn |
+| --- | --- | --- |
+| CUS-BR-01 | Tên và mã số thuế bắt buộc; mã số thuế duy nhất. | Đề bài 4.1 và quyết định 30/11. |
+| CUS-BR-02 | Người tạo là người phụ trách ban đầu; chỉ họ được sửa/tạm ngưng. | Quyết định 30/11. |
+| CUS-BR-03 | Admin xem tất cả; nhân sự nghiệp vụ chỉ xem hồ sơ mình phụ trách/được giao. Danh sách và chi tiết cùng áp quy tắc. | Ma trận US-20 và quyết định 30/11. |
+| CUS-BR-04 | Tạm ngưng không xóa dữ liệu hoặc hợp đồng cũ nhưng chặn hợp đồng mới. | Quyết định 30/11. |
+| CUS-BR-05 | Tạo/sửa/tạm ngưng ghi actor, thời điểm, đối tượng và trước/sau; lỗi không lưu thay đổi từng phần. | Đề bài 4.10. |
+
+## Tiêu chí nghiệm thu
+
+| Mã | Điều kiện / thao tác | Kết quả cần quan sát | Quy tắc |
+| --- | --- | --- | --- |
+| CUS-AC-01 | Kinh doanh tạo khách hàng hợp lệ. | Có bản ghi `Active`, mã sinh, người phụ trách là người tạo; UI/API/DB khớp và có audit. | 01, 02, 05 |
+| CUS-AC-02 | Bỏ tên/mã số thuế, email sai, mã số thuế trùng hoặc hai request trùng đồng thời. | 400/409 với trường lỗi; chỉ một bản ghi hợp lệ, không có audit sai. | 01, 05 |
+| CUS-AC-03 | Tìm, lọc, phân trang bằng hai nhân viên và Admin. | Tổng số và kết quả chỉ gồm hồ sơ được phép xem; Admin thấy tất cả. | 03 |
+| CUS-AC-04 | Chủ hồ sơ sửa, tạm ngưng rồi tải lại trang. | Giá trị mới tồn tại, lịch sử trước/sau đúng; lần tạm ngưng thứ hai bị từ chối. | 02, 04, 05 |
+| CUS-AC-05 | Người khác gọi trực tiếp danh sách, chi tiết, sửa/tạm ngưng. | Không thấy hồ sơ và không thay đổi dữ liệu. | 02, 03 |
+| CUS-AC-06 | Chưa đăng nhập/thiếu quyền gọi API; Admin thử ghi. | 401/403; Admin chỉ đọc theo ma trận. | 02, 03 |
+
+Ca liên kết `CUS-AC-04` với US-03: khách hàng tạm ngưng không được chọn để tạo hợp đồng mới; hợp đồng cũ còn tra cứu được. Kết quả kiểm thử thực tế phải được ghi sau khi chạy, không suy từ tài liệu.

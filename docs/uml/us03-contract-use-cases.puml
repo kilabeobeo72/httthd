@@ -1,0 +1,30 @@
+@startuml
+left to right direction
+actor "Kinh doanh" as Sales
+actor "Admin" as Admin
+actor "Vai trò được giao" as Assigned
+rectangle "US-03 Hợp đồng nháp" {
+  usecase "Tìm và xem hợp đồng" as View
+  usecase "Lập hợp đồng Draft" as Create
+  usecase "Sửa hợp đồng phụ trách" as Edit
+  usecase "Đính kèm PDF" as Upload
+  usecase "Tải PDF" as Download
+  usecase "Ghi audit" as Audit
+}
+Sales --> View
+Sales --> Create
+Sales --> Edit
+Sales --> Upload
+Sales --> Download
+Admin --> View
+Admin --> Download
+Assigned --> View
+Assigned --> Download
+Create ..> Audit : <<include>>
+Edit ..> Audit : <<include>>
+Upload ..> Audit : <<include>>
+note bottom of Edit
+  Chỉ Draft hoặc RevisionRequested;
+  luồng tạo RevisionRequested thuộc workflow sau.
+end note
+@enduml

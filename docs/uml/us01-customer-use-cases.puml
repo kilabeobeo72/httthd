@@ -1,0 +1,26 @@
+@startuml
+left to right direction
+actor "Kinh doanh" as Sales
+actor "Admin" as Admin
+actor "Vai trò được giao" as Assigned
+rectangle "US-01 Quản lý khách hàng" {
+  usecase "Tìm và xem khách hàng" as View
+  usecase "Tạo khách hàng" as Create
+  usecase "Sửa khách hàng phụ trách" as Edit
+  usecase "Tạm ngưng khách hàng" as Suspend
+  usecase "Ghi audit" as Audit
+}
+Sales --> View
+Sales --> Create
+Sales --> Edit
+Sales --> Suspend
+Admin --> View
+Assigned --> View
+Create ..> Audit : <<include>>
+Edit ..> Audit : <<include>>
+Suspend ..> Audit : <<include>>
+note bottom of View
+  Admin xem toàn bộ;
+  vai trò khác chỉ hồ sơ được giao/phụ trách.
+end note
+@enduml

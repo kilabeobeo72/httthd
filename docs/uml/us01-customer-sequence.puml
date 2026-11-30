@@ -1,0 +1,21 @@
+@startuml
+actor "Kinh doanh" as Sales
+participant "React" as UI
+participant "API / quyền" as API
+participant "CustomerService" as Service
+database "PostgreSQL" as DB
+Sales -> UI : Nhập hồ sơ khách hàng
+UI -> API : POST /api/customers
+API -> API : Xác thực + CUSTOMER_MANAGE
+API -> Service : Create(actor, input)
+Service -> DB : Kiểm tra MST duy nhất
+alt Hợp lệ
+  Service -> DB : Lưu Customer Active + Audit
+  DB --> Service : Commit
+  Service --> API : CustomerItem
+  API --> UI : 201
+else Trùng hoặc thiếu dữ liệu
+  Service --> API : Lỗi nghiệp vụ
+  API --> UI : 400/409
+end
+@enduml

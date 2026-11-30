@@ -1,0 +1,21 @@
+@startuml
+actor "Kinh doanh" as Sales
+participant "React" as UI
+participant "API / quyền" as API
+participant "ContractService" as Service
+participant "ContractFileStore" as Files
+database "PostgreSQL" as DB
+Sales -> UI : Nhập hợp đồng
+UI -> API : POST /api/contracts
+API -> API : Xác thực + CONTRACT_CREATE
+API -> Service : Create(actor, input)
+Service -> DB : Kiểm tra khách hàng Active
+Service -> DB : Lưu Contract Draft + Audit
+API --> UI : 201 ContractItem
+Sales -> UI : Chọn PDF
+UI -> API : POST /api/contracts/{id}/attachments
+API -> API : CONTRACT_UPDATE + owner + Draft
+API -> Files : Kiểm tra PDF, lưu riêng
+API -> DB : Lưu metadata + Audit
+API --> UI : 201 ContractAttachmentItem
+@enduml
