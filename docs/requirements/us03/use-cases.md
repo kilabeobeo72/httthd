@@ -1,26 +1,70 @@
-# US-03 — Đặc tả Use Case
+# US-03 — Đặc tả Use Case hợp đồng nháp
 
-## Danh mục và quan hệ
+**Trạng thái:** dự thảo nghiệp vụ; không xác nhận triển khai. Xem [phạm vi/phụ thuộc](scope.md), [quy tắc/nghiệm thu](rules-acceptance.md) và [ma trận quyền](role-permission-matrix.md).
 
-| Mã | Use Case | Tác nhân chính | Quan hệ |
+## Tác nhân và quy ước chung
+
+- **Kinh doanh:** có `CONTRACT_CREATE` để lập Draft; người tạo là người phụ trách ban đầu và chỉ họ có `CONTRACT_UPDATE` mới sửa/thêm tệp. Admin có `CONTRACT_VIEW` xem toàn bộ, không có quyền ghi theo ma trận hiện hành.
+- **Người xem:** có `CONTRACT_VIEW` và thuộc phạm vi phụ trách/được giao. Quyền được giao chỉ dùng khi workflow có dữ liệu giao việc thật.
+- Mọi thao tác kiểm phiên/quyền ở máy chủ: thiếu phiên 401, thiếu quyền 403; ID ngoài phạm vi hoặc không tồn tại không tiết lộ nội dung (đề xuất 404). Danh sách lọc phạm vi trước tìm/đếm/phân trang; tệp áp cùng quyền xem hợp đồng.
+- Chỉ `Draft` được tạo trong US-03. CTR-01 cho sửa `Draft` hoặc `Revision Requested`, nhưng trạng thái sau chỉ do workflow US-14/15 tạo. Submit/duyệt/từ chối/gia hạn/hủy/phụ lục thuộc US-14/15/05/06. Lịch sử tra cứu đầy đủ thuộc US-19.
+- Trường bắt buộc khi lưu Draft, tiền tệ, số kỳ thanh toán, số lượng/vòng đời tệp, sửa Draft sau khi khách hàng tạm ngưng và điều kiện Submit là các quyết định còn mở. Không coi đề xuất ở scope là quy tắc đã duyệt.
+
+## Danh mục và truy vết
+
+| Mã | Mục đích | Quy tắc và nghiệm thu | Sơ đồ |
 | --- | --- | --- | --- |
-| UC03-01 | Tra cứu danh sách/chi tiết hợp đồng | Người có `CONTRACT_VIEW` | Cơ sở cho sửa và xem tệp. |
-| UC03-02 | Lập hợp đồng nháp | Kinh doanh có `CONTRACT_CREATE` | Bao gồm chọn khách hàng hợp lệ từ US-01. |
-| UC03-03 | Cập nhật hợp đồng | Người phụ trách có `CONTRACT_UPDATE` | Bắt đầu từ UC03-01; kiểm trạng thái. |
-| UC03-04 | Đính kèm và xem tệp | Người phụ trách/người xem có quyền tương ứng | Mở rộng UC03-02/03/01. |
+| UC03-01 | Tìm/lọc hợp đồng | CTR-BR-02; CTR-AC-05 | [Use Case](../../uml/us03-contract-use-cases.puml), [hoạt động tra cứu](../../uml/us03-contract-lookup-activity.puml) |
+| UC03-02 | Xem chi tiết | CTR-BR-02; CTR-AC-05 | [trình tự tra cứu](../../uml/us03-contract-lookup-sequence.puml) |
+| UC03-03 | Tạo Draft | CTR-01/03, CTR-BR-01/02/04; CTR-AC-01/02/07 | [hoạt động tạo/sửa](../../uml/us03-contract-maintain-activity.puml), [trình tự tạo](../../uml/us03-contract-sequence.puml) |
+| UC03-04 | Cập nhật Draft | CTR-01/07, CTR-BR-02/04; CTR-AC-03/04 | [trình tự sửa](../../uml/us03-contract-update-sequence.puml), [trạng thái](../../uml/us03-contract-states.puml) |
+| UC03-05 | Tải PDF lên | CTR-01, CTR-BR-03/04; CTR-AC-06/08 | [hoạt động tệp](../../uml/us03-contract-attachment-activity.puml), [trình tự tệp](../../uml/us03-contract-attachment-sequence.puml) |
+| UC03-06 | Xem/tải PDF xuống | CTR-BR-02/03; CTR-AC-05/06 | [trình tự tệp](../../uml/us03-contract-attachment-sequence.puml) |
 
-## UC03-01 — Tra cứu
+## UC03-01 — Tìm và lọc hợp đồng
 
-**Tiền điều kiện:** phiên bình thường, `CONTRACT_VIEW`. **Luồng chính:** tìm/lọc theo mã, khách hàng, trạng thái; xem chi tiết và danh sách tệp trong phạm vi phụ trách/được giao. **Ngoại lệ:** không có phiên → 401; không có quyền → 403; ID ngoài phạm vi → 404. **Hậu điều kiện:** không thay đổi dữ liệu, không lộ số lượng hồ sơ ngoài phạm vi.
+**Mục tiêu/kích hoạt:** người xem mở danh sách hoặc đổi từ khóa/bộ lọc. **Tiền điều kiện:** phiên hợp lệ, `CONTRACT_VIEW`. **Đầu vào:** mã hợp đồng, khách hàng, trạng thái, trang/cỡ trang.
 
-## UC03-02 — Lập nháp
+**Luồng chính:** (1) Hệ thống xác định phạm vi hợp đồng phụ trách/được giao; Admin xem tất cả. (2) Tìm/lọc trong phạm vi, tính tổng và phân trang. (3) Trả mã, khách hàng, hiệu lực, giá trị, trạng thái, người phụ trách; người dùng đổi điều kiện thì kiểm lại quyền.
 
-**Tiền điều kiện:** `CONTRACT_CREATE`, khách hàng `Active` trong phạm vi được phép. **Luồng chính:** chọn khách hàng; nhập ngày hiệu lực, giá trị, điều khoản thanh toán/dịch vụ; kiểm tra và lưu `Draft`, sinh mã, gán người tạo là phụ trách, ghi audit; có thể thêm tệp PDF. **Ngoại lệ:** khách hàng không thấy/không tồn tại/đã tạm ngưng → từ chối; ngày sai, giá trị âm hoặc thiếu dữ liệu được xử lý theo quy tắc Draft còn cần chốt; không để lại bản ghi hoặc tệp nửa chừng. **Hậu điều kiện:** chủ hồ sơ thấy bản nháp sau tải lại.
+**Thay thế/ngoại lệ:** không có kết quả thì danh sách/tổng rỗng; tham số sai báo lỗi; không tiết lộ số hợp đồng ngoài phạm vi. Hợp đồng cũ của khách hàng đã `Suspended` vẫn hiển thị theo quyền. **Hậu điều kiện:** không đổi dữ liệu; chọn hồ sơ sang UC03-02. **Nghiệm thu:** CTR-AC-05.
 
-## UC03-03 — Cập nhật
+## UC03-02 — Xem chi tiết hợp đồng
 
-**Tiền điều kiện:** `CONTRACT_UPDATE`, đúng người phụ trách và trạng thái `Draft`/`Revision Requested`. **Luồng chính:** mở hồ sơ, sửa thông tin hợp lệ, lưu và ghi trước/sau. **Ngoại lệ:** người khác, trạng thái `Approved`/`Active`/khác, dữ liệu sai → từ chối; hồ sơ cũ giữ nguyên. **Hậu điều kiện:** chi tiết mới và audit nhất quán. Không tạo trạng thái `Revision Requested` khi workflow chưa có.
+**Mục tiêu/kích hoạt:** mở ID từ danh sách hoặc đường dẫn trực tiếp. **Tiền điều kiện:** phiên hợp lệ, `CONTRACT_VIEW`, ID trong phạm vi xem.
 
-## UC03-04 — Tệp đính kèm
+**Luồng chính:** (1) Hệ thống kiểm quyền trên ID. (2) Trả khách hàng, thời gian hiệu lực, giá trị, điều khoản thanh toán/dịch vụ, trạng thái, chủ hồ sơ, thời điểm và danh sách metadata tệp. (3) Người xem có thể chọn tệp để chạy UC03-06.
 
-**Tiền điều kiện:** tải lên cần điều kiện của UC03-03; xem/tải xuống cần `CONTRACT_VIEW` và phạm vi xem hồ sơ. **Luồng chính:** chọn PDF ≤10 MB, kiểm tra loại thực tế, lưu tệp trong vùng không public và metadata; người được phép mở lại qua API. **Ngoại lệ:** sai loại, quá dung lượng, tệp rỗng, upload lỗi, truy cập ID đoán được → từ chối, không lộ đường dẫn vật lý và không để tệp mồ côi.
+**Thay thế/ngoại lệ:** ID không tồn tại/ngoài phạm vi không lộ dữ liệu; tệp không trả đường dẫn lưu vật lý. Chi tiết cũ vẫn xem được khi khách hàng tạm ngưng. **Hậu điều kiện:** không đổi dữ liệu. **Nghiệm thu:** CTR-AC-05.
+
+## UC03-03 — Tạo hợp đồng Draft
+
+**Mục tiêu/kích hoạt:** Kinh doanh chọn Lập hợp đồng. **Tiền điều kiện:** phiên hợp lệ, `CONTRACT_CREATE`; khách hàng tồn tại, `Active` và trong phạm vi quản lý của người tạo.
+
+**Luồng chính:** (1) Người tạo chọn khách hàng; nhập hiệu lực, giá trị, điều khoản thanh toán và dịch vụ theo mức bắt buộc khi lưu Draft sẽ chốt. (2) Hệ thống kiểm lại quyền và trạng thái khách hàng ngay lúc lưu, kiểm dữ liệu theo quy tắc Draft đã duyệt. (3) Sinh mã hợp đồng duy nhất theo mẫu cần chốt, tạo `Draft`, người tạo thành phụ trách ban đầu; lưu audit. (4) Trả ID/mã để mở lại và thêm PDF qua UC03-05 nếu cần.
+
+**Thay thế/ngoại lệ:** khách hàng không tồn tại/ngoài phạm vi/đã `Suspended` bị từ chối; ngày hoặc giá trị sai theo CTR-BR-05 **nếu được duyệt** thì báo trường; hai request trùng hoặc lỗi lưu không để hợp đồng/audit từng phần. Tệp là UC riêng; chưa xác định tệp bắt buộc khi lưu Draft. **Hậu điều kiện:** một Draft thuộc người tạo, không chuyển thẳng Approved (CTR-03). **Nghiệm thu:** CTR-AC-01/02/07.
+
+## UC03-04 — Cập nhật hợp đồng
+
+**Mục tiêu/kích hoạt:** chủ hồ sơ chọn Sửa từ chi tiết. **Tiền điều kiện:** phiên hợp lệ, `CONTRACT_UPDATE`, đúng người phụ trách và trạng thái `Draft` hoặc `Revision Requested` do workflow sau tạo ra.
+
+**Luồng chính:** (1) Hệ thống tải hồ sơ, kiểm chủ và trạng thái. (2) Người phụ trách sửa trường cho phép; hệ thống kiểm lại quyền/trạng thái và quy tắc dữ liệu ngay khi lưu. (3) Lưu giá trị mới và audit trước/sau nhất quán; chi tiết sau tải lại hiện giá trị mới.
+
+**Thay thế/ngoại lệ:** không phải chủ/không thấy ID thì từ chối; trạng thái `Submitted`, `Rejected`, `Approved`, `Active`, `Cancelled`, `Expired` không sửa trực tiếp; dữ liệu sai hoặc thay đổi đồng thời không được ghi đè âm thầm. Khách hàng `Suspended` sau khi Draft đã tạo: quyền sửa Draft và đổi khách hàng còn **chưa chốt**, không tự áp quy tắc mới. **Hậu điều kiện:** giữ trạng thái hiện tại; lỗi thì hồ sơ/audit cũ giữ nguyên. Điều khoản quan trọng ở Approved/Active chỉ đổi bằng phụ lục US-06. **Nghiệm thu:** CTR-AC-03/04.
+
+## UC03-05 — Tải PDF lên hợp đồng
+
+**Mục tiêu/kích hoạt:** người phụ trách chọn tệp ở Draft hoặc `Revision Requested`. **Tiền điều kiện:** cùng quyền/chủ/trạng thái của UC03-04; có hồ sơ hợp đồng đã lưu.
+
+**Luồng chính:** (1) Chọn PDF. (2) Hệ thống kiểm kích thước không quá 10 MB, không rỗng, nội dung là PDF thực; kiểm lại quyền/chủ/trạng thái trên hợp đồng. (3) Lưu tệp trong vùng không public, metadata gồm tên gốc/loại/kích thước/người tải/thời điểm và audit sự kiện. (4) Danh sách tệp của hợp đồng hiển thị tệp mới.
+
+**Thay thế/ngoại lệ:** sai loại, MIME giả, quá cỡ, rỗng, ngoài phạm vi, trạng thái không cho sửa hoặc lỗi lưu đều bị từ chối, không để metadata/tệp mồ côi. Số tệp, thay thế/xóa tệp cũ và tệp bắt buộc khi lưu Draft/Submit còn cần chốt; UC này chỉ đặc tả **thêm** tệp. **Hậu điều kiện:** tệp và metadata/audit nhất quán hoặc không đổi. **Nghiệm thu:** CTR-AC-06/08.
+
+## UC03-06 — Xem hoặc tải PDF xuống
+
+**Mục tiêu/kích hoạt:** người xem chọn tệp từ chi tiết. **Tiền điều kiện:** phiên hợp lệ, `CONTRACT_VIEW`, hợp đồng chứa tệp trong phạm vi xem.
+
+**Luồng chính:** (1) Người xem yêu cầu ID tệp trong hợp đồng. (2) Hệ thống kiểm quyền trên hợp đồng và quan hệ tệp–hợp đồng. (3) Trả luồng PDF với tên tệp phù hợp; không trả đường dẫn lưu vật lý. Hợp đồng cũ của khách hàng `Suspended` vẫn xem/tải được theo quyền.
+
+**Thay thế/ngoại lệ:** tệp không thuộc hợp đồng, không tồn tại hoặc ngoài phạm vi không tiết lộ nội dung; lỗi đọc báo thất bại, không trả dữ liệu tệp khác. **Hậu điều kiện:** không đổi dữ liệu. **Nghiệm thu:** CTR-AC-05/06.

@@ -1,0 +1,26 @@
+@startuml
+title US-03 / UC03-01,02 - Tra cứu hợp đồng
+start
+:Nhận yêu cầu danh sách hoặc chi tiết;
+if (Phiên và CONTRACT_VIEW hợp lệ?) then (Không)
+  :Từ chối;
+  stop
+endif
+if (Chi tiết theo ID?) then (Có)
+  :Kiểm ID trong phạm vi phụ trách/được giao;
+  if (Tồn tại và được xem?) then (Không)
+    :Không tiết lộ hồ sơ;
+    stop
+  endif
+  :Trả chi tiết và metadata tệp;
+else (Danh sách)
+  :Áp phạm vi; Admin xem toàn bộ;
+  :Tìm/lọc, đếm và phân trang trong phạm vi;
+  :Trả kết quả và tổng tương ứng;
+endif
+note right
+  Hợp đồng cũ của khách hàng Suspended
+  vẫn được xem theo quyền.
+end note
+stop
+@enduml

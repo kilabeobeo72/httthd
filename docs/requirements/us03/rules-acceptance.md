@@ -37,5 +37,7 @@ US-03 chỉ xác định điều kiện sửa, không tự tạo các trạng th
 | CTR-AC-04 | Thử sửa Approved/Active; thử chuyển Draft thẳng Approved. | Không có API chuyển thẳng; sửa bị từ chối, dữ liệu giữ nguyên. | CTR-01/03/07 |
 | CTR-AC-05 | Admin/người phụ trách/người ngoài phạm vi gọi danh sách, chi tiết và tệp. | Admin xem tất cả; người phụ trách xem được; người ngoài không thấy nội dung hay tổng số. | BR-02 |
 | CTR-AC-06 | Tải PDF hợp lệ, giả MIME, quá 10 MB, tệp rỗng; truy cập tệp không quyền. | Chỉ PDF hợp lệ lưu/tải được; không có tệp mồ côi, không lộ đường dẫn vật lý. | BR-03/04 |
+| CTR-AC-07 | Khách hàng có Draft cũ bị tạm ngưng; người có quyền xem mở hợp đồng và tệp cũ, rồi thử tạo hợp đồng mới. | Hợp đồng/tệp cũ còn đọc được; không tạo hợp đồng mới cho khách hàng đó. Quyền sửa Draft cũ cần quyết định riêng. | BR-01/02/03 |
+| CTR-AC-08 | Chủ hồ sơ tải tệp lên cùng lúc trạng thái hợp đồng đổi sang trạng thái không cho sửa hoặc lưu metadata thất bại. | Không gắn tệp khi không còn quyền/trạng thái; không có tệp/metadata mồ côi hoặc audit thành công sai. | CTR-01, BR-03/04 |
 
 Chỉ đánh dấu nghiệm thu các ca đã chạy thực tế. Các ca submit/approve/revision cần US-14/15 và sẽ được bổ sung khi workflow có thật.

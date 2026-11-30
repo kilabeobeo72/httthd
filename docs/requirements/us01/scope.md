@@ -48,4 +48,4 @@ Không xóa vật lý, không tự đổi người phụ trách và không có k
 | Định dạng mã số thuế và mã khách hàng | Đề xuất mã khách hàng do hệ thống sinh; chưa có mẫu mã, quy tắc chuẩn hóa MST hoặc áp dụng cho cá nhân/tổ chức. | Kiểm tra trùng, nhập liệu và dữ liệu chuyển đổi. |
 | Kích hoạt lại, đổi người phụ trách | Chưa nằm trong US-01 đợt này. | Cần Use Case/quyền/audit riêng nếu nghiệp vụ yêu cầu. |
 
-Xem tiếp [Use Case](use-cases.md), [quy tắc và nghiệm thu](rules-acceptance.md), [ma trận quyền](role-permission-matrix.md), [sơ đồ Use Case](../../uml/us01-customer-use-cases.puml) và [sơ đồ trình tự](../../uml/us01-customer-sequence.puml).
+Xem tiếp [Use Case](use-cases.md), [quy tắc và nghiệm thu](rules-acceptance.md), [ma trận quyền](role-permission-matrix.md) và [danh mục sơ đồ UML US-01/03](../us01-us03-uml-index.md).

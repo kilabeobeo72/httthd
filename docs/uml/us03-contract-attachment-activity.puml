@@ -1,0 +1,27 @@
+@startuml
+title US-03 / UC03-05,06 - Quản lý tệp PDF
+start
+if (Tải lên?) then (Có)
+  :Kiểm CONTRACT_UPDATE, chủ hồ sơ,
+  Draft hoặc Revision Requested;
+  if (Được sửa?) then (Không)
+    :Từ chối;
+    stop
+  endif
+  :Kiểm PDF thực, không rỗng, tối đa 10 MB;
+  if (Tệp hợp lệ?) then (Không)
+    :Báo lỗi; không lưu tệp/metadata;
+    stop
+  endif
+  :Lưu tệp riêng + metadata + audit nhất quán;
+else (Xem/tải xuống)
+  :Kiểm CONTRACT_VIEW và phạm vi hợp đồng;
+  :Kiểm tệp thuộc đúng hợp đồng;
+  if (Được xem?) then (Không)
+    :Không tiết lộ nội dung;
+    stop
+  endif
+  :Trả luồng PDF, không lộ đường dẫn vật lý;
+endif
+stop
+@enduml

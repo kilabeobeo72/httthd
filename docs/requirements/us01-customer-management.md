@@ -27,28 +27,30 @@ Một khách hàng có mã định danh nội bộ, mã khách hàng, tên, mã 
 
 ## 4. Use Case
 
-### UC01-01 — Tra cứu khách hàng
+Danh mục chính thức gồm **UC01-01 tra cứu danh sách, UC01-02 xem chi tiết, UC01-03 tạo, UC01-04 cập nhật, UC01-05 tạm ngưng**. Luồng chính, luồng thay thế, ngoại lệ, hậu điều kiện, truy vết nghiệm thu và sơ đồ tương ứng ở [đặc tả Use Case US-01](us01/use-cases.md). Các mục tóm tắt dưới đây được thay bởi đặc tả đó.
+
+### Tóm tắt nghiệp vụ
 
 - Tiền điều kiện: phiên hợp lệ và có `CUSTOMER_VIEW`.
 - Luồng chính: mở danh sách, tìm theo mã/tên/mã số thuế, lọc trạng thái, phân trang; mở chi tiết một bản ghi được phép xem.
 - Ngoại lệ: bản ghi không tồn tại hoặc không thuộc phạm vi xem không lộ thông tin; phiên hết hạn/thiếu quyền bị chặn ở backend.
 - Kết quả: dữ liệu chỉ thuộc phạm vi được phép, có tổng số bản ghi tương ứng với cùng điều kiện lọc.
 
-### UC01-02 — Tạo khách hàng
+### Tạo khách hàng (UC01-03)
 
 - Tiền điều kiện: phiên hợp lệ, `CUSTOMER_MANAGE`, dữ liệu theo quy tắc đã chốt.
 - Luồng chính: nhập thông tin, xác nhận; hệ thống kiểm tra dữ liệu và trùng, tạo `Active`, gán người phụ trách ban đầu, ghi audit.
 - Ngoại lệ: thiếu/sai trường, trùng định danh, request đồng thời tạo trùng; không tạo bản ghi hoặc audit nửa chừng.
 - Kết quả: khách hàng xuất hiện trong danh sách của người phụ trách sau khi tải lại.
 
-### UC01-03 — Cập nhật khách hàng
+### Cập nhật khách hàng (UC01-04)
 
 - Tiền điều kiện: `CUSTOMER_MANAGE` và người thao tác phụ trách khách hàng.
 - Luồng chính: mở chi tiết, sửa các trường thông tin, lưu; hệ thống ghi giá trị trước/sau và thời điểm cập nhật.
 - Ngoại lệ: sai dữ liệu, trùng định danh, không thuộc phạm vi thao tác; dữ liệu cũ giữ nguyên.
 - Kết quả: danh sách và chi tiết phản ánh giá trị mới.
 
-### UC01-04 — Tạm ngưng khách hàng
+### Tạm ngưng khách hàng (UC01-05)
 
 - Tiền điều kiện: như UC01-03, khách hàng đang `Active`.
 - Luồng chính: xác nhận tạm ngưng, đổi sang `Suspended` và ghi audit; vẫn tra cứu được lịch sử.

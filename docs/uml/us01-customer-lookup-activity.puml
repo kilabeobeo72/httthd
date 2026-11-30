@@ -1,0 +1,27 @@
+@startuml
+title US-01 / UC01-01,02 - Tra cứu khách hàng
+start
+:Nhận yêu cầu danh sách hoặc chi tiết;
+if (Phiên hợp lệ?) then (Không)
+  :401;
+  stop
+endif
+if (Có CUSTOMER_VIEW?) then (Không)
+  :403;
+  stop
+endif
+if (Tra cứu chi tiết?) then (Có)
+  :Kiểm ID thuộc phạm vi phụ trách/được giao;
+  if (Tồn tại và được xem?) then (Không)
+    :Không tiết lộ hồ sơ;
+    stop
+  endif
+  :Trả chi tiết kể cả Suspended;
+else (Danh sách)
+  :Áp phạm vi; Admin xem toàn bộ;
+  :Tìm/lọc trong phạm vi;
+  :Đếm và phân trang trong phạm vi;
+  :Trả danh sách và tổng tương ứng;
+endif
+stop
+@enduml

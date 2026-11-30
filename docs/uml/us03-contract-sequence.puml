@@ -6,16 +6,29 @@ participant "ContractService" as Service
 participant "ContractFileStore" as Files
 database "PostgreSQL" as DB
 Sales -> UI : Nhập hợp đồng
-UI -> API : POST /api/contracts
+UI -> API : Yêu cầu lập Draft
 API -> API : Xác thực + CONTRACT_CREATE
 API -> Service : Create(actor, input)
-Service -> DB : Kiểm tra khách hàng Active
-Service -> DB : Lưu Contract Draft + Audit
-API --> UI : 201 ContractItem
+Service -> DB : Kiểm khách hàng Active và trong phạm vi
+alt Khách hàng và dữ liệu Draft hợp lệ
+  Service -> DB : Lưu Contract Draft + Audit nhất quán
+  DB --> Service : Hồ sơ đã lưu
+  Service --> API : Draft
+  API --> UI : Hồ sơ Draft
+else Khách hàng không hợp lệ hoặc sai dữ liệu
+  Service --> API : Lỗi nghiệp vụ
+  API --> UI : Không tạo hồ sơ
+end
+opt Đã tạo Draft và muốn thêm tệp
 Sales -> UI : Chọn PDF
-UI -> API : POST /api/contracts/{id}/attachments
+UI -> API : Yêu cầu thêm PDF cho Draft đã lưu
 API -> API : CONTRACT_UPDATE + owner + Draft
-API -> Files : Kiểm tra PDF, lưu riêng
-API -> DB : Lưu metadata + Audit
-API --> UI : 201 ContractAttachmentItem
+alt Đúng chủ/trạng thái và PDF thực không rỗng, tối đa 10 MB
+  API -> Files : Lưu riêng, không public
+  API -> DB : Lưu metadata + Audit nhất quán
+  API --> UI : Tệp đã gắn hợp đồng
+else Không hợp lệ
+  API --> UI : Từ chối; không để tệp mồ côi
+end
+end
 @enduml

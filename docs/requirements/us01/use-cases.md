@@ -1,26 +1,61 @@
-# US-01 — Đặc tả Use Case
+# US-01 — Đặc tả Use Case quản lý khách hàng
 
-## Danh mục và quan hệ
+**Trạng thái:** dự thảo nghiệp vụ; không xác nhận chức năng đã triển khai. Quy tắc đã chốt và điểm còn mở ở [phạm vi](scope.md), [nghiệm thu](rules-acceptance.md).
 
-| Mã | Use Case | Tác nhân chính | Quan hệ |
+## Tác nhân và quy ước chung
+
+- **Kinh doanh:** tạo hồ sơ; người tạo là người phụ trách ban đầu và là người duy nhất được sửa/tạm ngưng theo quyết định 30/11/2026.
+- **Người xem:** có `CUSTOMER_VIEW` và thuộc phạm vi phụ trách/được giao. Admin có quyền này xem toàn bộ. Quan hệ được giao chỉ có tác dụng khi dữ liệu giao việc tồn tại.
+- **Hệ thống:** xác thực theo US-20, kiểm quyền ở máy chủ và ghi lịch sử thay đổi theo mục 4.10 PDF. Tra cứu lịch sử đầy đủ thuộc US-19.
+- Mọi UC bị chặn khi thiếu phiên (401) hoặc quyền chức năng (403). Với ID không tồn tại/ngoài phạm vi, phản hồi không tiết lộ hồ sơ (đề xuất 404). Danh sách áp phạm vi **trước** tìm, lọc, đếm và phân trang.
+- Không có UC xóa vật lý, kích hoạt lại, đổi người phụ trách. Tra cứu hợp đồng/bảng giá/thanh toán theo khách hàng thuộc US-02.
+
+## Danh mục và truy vết
+
+| Mã | Mục đích | Quy tắc và nghiệm thu | Sơ đồ |
 | --- | --- | --- | --- |
-| UC01-01 | Tra cứu danh sách và chi tiết khách hàng | Người có `CUSTOMER_VIEW` | Cơ sở cho UC01-03/04. |
-| UC01-02 | Tạo khách hàng | Kinh doanh có `CUSTOMER_MANAGE` | Độc lập. |
-| UC01-03 | Cập nhật khách hàng | Người phụ trách có `CUSTOMER_MANAGE` | Bắt đầu từ UC01-01. |
-| UC01-04 | Tạm ngưng khách hàng | Người phụ trách có `CUSTOMER_MANAGE` | Bắt đầu từ UC01-01. |
+| UC01-01 | Tìm/lọc danh sách | CUS-BR-03; CUS-AC-03/05/06 | [Use Case](../../uml/us01-customer-use-cases.puml), [hoạt động tra cứu](../../uml/us01-customer-lookup-activity.puml) |
+| UC01-02 | Xem chi tiết | CUS-BR-03/04; CUS-AC-03/05 | [trình tự tra cứu](../../uml/us01-customer-lookup-sequence.puml) |
+| UC01-03 | Tạo khách hàng | CUS-BR-01/02/05/06; CUS-AC-01/02/08 | [hoạt động tạo/sửa](../../uml/us01-customer-maintain-activity.puml), [trình tự tạo](../../uml/us01-customer-sequence.puml) |
+| UC01-04 | Cập nhật | CUS-BR-01/02/05; CUS-AC-02/04/05 | [trình tự sửa](../../uml/us01-customer-update-sequence.puml) |
+| UC01-05 | Tạm ngưng | CUS-BR-02/04/05; CUS-AC-04/05/07/08 | [hoạt động](../../uml/us01-customer-suspend-activity.puml), [trạng thái](../../uml/us01-customer-states.puml) |
 
-## UC01-01 — Tra cứu
+## UC01-01 — Tìm và lọc danh sách khách hàng
 
-**Tiền điều kiện:** phiên bình thường, quyền `CUSTOMER_VIEW`. **Luồng chính:** (1) mở danh sách; (2) hệ thống áp phạm vi theo người phụ trách trước tìm/lọc/phân trang; (3) người dùng tìm theo mã/tên/mã số thuế, lọc trạng thái; (4) mở chi tiết hồ sơ được phép xem. **Ngoại lệ:** thiếu phiên → 401; thiếu quyền → 403; ID không tồn tại/ngoài phạm vi → 404. **Hậu điều kiện:** không thay đổi dữ liệu; không lộ tổng số hồ sơ ngoài phạm vi.
+**Mục tiêu/kích hoạt:** người xem mở Khách hàng hoặc đổi điều kiện tìm kiếm. **Tiền điều kiện:** phiên hợp lệ, `CUSTOMER_VIEW`. **Đầu vào:** từ khóa mã/tên/mã số thuế, trạng thái, trang và cỡ trang.
 
-## UC01-02 — Tạo
+**Luồng chính:** (1) Hệ thống xác định phạm vi hồ sơ theo người phụ trách/được giao; Admin xem toàn bộ. (2) Áp từ khóa, trạng thái trong phạm vi đó. (3) Tính tổng, phân trang, trả thông tin nhận diện/trạng thái/người phụ trách. (4) Khi người dùng đổi điều kiện/trang, lặp lại toàn bộ kiểm tra.
 
-**Tiền điều kiện:** phiên bình thường và `CUSTOMER_MANAGE`. **Luồng chính:** (1) nhập tên, mã số thuế và thông tin bổ sung; (2) kiểm tra bắt buộc/độ dài/email khi có; (3) kiểm tra mã số thuế duy nhất kể cả request đồng thời; (4) sinh mã, lưu `Active`, gán người tạo là người phụ trách; (5) ghi audit trong cùng thao tác lưu; (6) trả hồ sơ đã tạo. **Ngoại lệ:** dữ liệu sai → 400 theo trường; mã số thuế trùng → 409; không lưu một phần. **Hậu điều kiện:** người tạo tìm và xem được hồ sơ.
+**Thay thế/ngoại lệ:** không có kết quả thì danh sách rỗng, tổng bằng 0; tham số phân trang sai được báo lỗi nhập liệu; thiếu phiên/quyền bị chặn. Không trả tổng số toàn hệ thống cho người không phải Admin. **Hậu điều kiện:** dữ liệu không đổi; có thể chọn hồ sơ cho UC01-02. **Nghiệm thu:** CUS-AC-03/05/06.
 
-## UC01-03 — Cập nhật
+## UC01-02 — Xem chi tiết khách hàng
 
-**Tiền điều kiện:** `CUSTOMER_MANAGE`, đúng người phụ trách. **Luồng chính:** mở chi tiết, sửa trường thông tin, kiểm tra dữ liệu/trùng, lưu và ghi trước/sau. **Ngoại lệ:** không phụ trách hoặc không thấy ID → 404; dữ liệu sai/trùng → 400/409; giữ nguyên bản cũ. **Hậu điều kiện:** chi tiết và danh sách hiện giá trị mới.
+**Mục tiêu/kích hoạt:** đọc hồ sơ hiện tại từ danh sách hoặc ID trực tiếp. **Tiền điều kiện:** phiên hợp lệ, `CUSTOMER_VIEW`, ID trong phạm vi xem.
 
-## UC01-04 — Tạm ngưng
+**Luồng chính:** (1) Người xem yêu cầu ID. (2) Hệ thống kiểm quyền chức năng và phạm vi trên ID. (3) Trả mã, tên, mã số thuế, địa chỉ, đại diện, liên hệ, trạng thái, người phụ trách và thời điểm tạo/cập nhật. Hồ sơ `Suspended` vẫn đọc được.
 
-**Tiền điều kiện:** `CUSTOMER_MANAGE`, đúng người phụ trách, trạng thái `Active`. **Luồng chính:** xác nhận, đổi sang `Suspended`, ghi audit. **Ngoại lệ:** đã `Suspended` → 409; không phụ trách → 404. **Hậu điều kiện:** vẫn xem được hồ sơ và hợp đồng cũ; không lập hợp đồng mới cho khách hàng này.
+**Thay thế/ngoại lệ:** ID không tồn tại/ngoài phạm vi cùng phản hồi không tiết lộ; thiếu phiên/quyền bị chặn. Không giả lập dữ liệu hợp đồng/bảng giá/thanh toán của US-02. **Hậu điều kiện:** dữ liệu không đổi; chỉ người phụ trách có quyền quản lý mới sang UC01-04/05. **Nghiệm thu:** CUS-AC-03/05.
+
+## UC01-03 — Tạo khách hàng
+
+**Mục tiêu/kích hoạt:** Kinh doanh chọn Tạo khách hàng. **Tiền điều kiện:** phiên hợp lệ, `CUSTOMER_MANAGE`. **Đầu vào:** tên, mã số thuế và các trường địa chỉ/đại diện/liên hệ khi có; trường bắt buộc cuối cùng còn chờ CUS-BR-06.
+
+**Luồng chính:** (1) Nhập và xác nhận lưu. (2) Hệ thống kiểm dữ liệu theo quy tắc được duyệt và mã số thuế duy nhất. (3) Sinh mã khách hàng duy nhất theo mẫu cần chốt, đặt `Active`, gán người tạo làm người phụ trách ban đầu. (4) Lưu hồ sơ cùng audit actor, thời điểm, hành động, giá trị sau tạo; trả ID/mã. (5) Người tạo mở lại danh sách/chi tiết thấy bản ghi.
+
+**Thay thế/ngoại lệ:** thiếu/sai trường báo đúng trường; MST trùng, kể cả hai yêu cầu đồng thời, chỉ một yêu cầu được tạo; lỗi lưu không để hồ sơ/audit từng phần. **Hậu điều kiện:** có một khách hàng `Active` mới và audit tương ứng, hoặc không có gì mới. **Nghiệm thu:** CUS-AC-01/02/08.
+
+## UC01-04 — Cập nhật khách hàng
+
+**Mục tiêu/kích hoạt:** người phụ trách chọn Sửa từ chi tiết. **Tiền điều kiện:** phiên hợp lệ, `CUSTOMER_MANAGE`, đúng người phụ trách ban đầu. Nguồn chưa cấm sửa hồ sơ `Suspended`; nếu cần giới hạn phải chốt riêng.
+
+**Luồng chính:** (1) Tải giá trị hiện tại; người phụ trách sửa trường thông tin cho phép. (2) Khi lưu, hệ thống kiểm lại quyền trên ID, dữ liệu nhập và MST duy nhất. (3) Lưu giá trị mới, thời điểm và audit trước/sau trong một kết quả nhất quán. (4) Danh sách/chi tiết hiện giá trị mới sau tải lại.
+
+**Thay thế/ngoại lệ:** người khác/ID ngoài phạm vi không sửa được; MST trùng hoặc dữ liệu sai giữ nguyên bản cũ; thay đổi đồng thời phải được phát hiện để tránh ghi đè âm thầm (cách kỹ thuật chốt lúc thiết kế). UC này không đổi người phụ trách/trạng thái. **Hậu điều kiện:** hồ sơ và audit nhất quán hoặc toàn bộ dữ liệu cũ giữ nguyên. **Nghiệm thu:** CUS-AC-02/04/05.
+
+## UC01-05 — Tạm ngưng khách hàng
+
+**Mục tiêu/kích hoạt:** người phụ trách chọn Tạm ngưng và xác nhận. **Tiền điều kiện:** phiên hợp lệ, `CUSTOMER_MANAGE`, đúng người phụ trách, trạng thái `Active`.
+
+**Luồng chính:** (1) Hệ thống thông báo tác động: chặn hợp đồng mới, giữ hồ sơ/hợp đồng cũ. (2) Người phụ trách xác nhận; hệ thống kiểm lại quyền và trạng thái. (3) Chuyển `Active → Suspended`, ghi thời điểm và audit trước/sau. (4) Hồ sơ vẫn xuất hiện khi tra cứu theo quyền.
+
+**Thay thế/ngoại lệ:** hủy xác nhận không đổi gì; đã `Suspended` hoặc thay đổi đồng thời thì báo trạng thái hiện tại, không ghi thêm sự kiện tạm ngưng; lỗi lưu không báo thành công từng phần. **Hậu điều kiện:** UC03-03 từ chối hợp đồng **mới** cho khách hàng này; hợp đồng cũ vẫn xem được. Sửa Draft cũ sau tạm ngưng là điểm còn mở của US-03. **Nghiệm thu:** CUS-AC-04/05/07/08, CTR-AC-02.

@@ -1,0 +1,29 @@
+@startuml
+title US-03 / UC03-05,06 - Tải lên và xem PDF
+actor "Người dùng" as User
+participant "Giao diện" as UI
+participant "API / quyền" as API
+database "Hợp đồng + metadata + audit" as DB
+collections "Kho tệp riêng" as Store
+User -> UI : Chọn PDF để tải lên
+UI -> API : Tệp và ID hợp đồng
+API -> DB : Kiểm chủ, CONTRACT_UPDATE, trạng thái
+alt Được sửa và PDF thực không rỗng, tối đa 10 MB
+  API -> Store : Lưu tệp không public
+  API -> DB : Lưu metadata + audit nhất quán
+  DB --> API : Tệp đã gắn hợp đồng
+  API --> UI : Thành công
+else Sai quyền/trạng thái/tệp
+  API --> UI : Từ chối; không để tệp/metadata mồ côi
+end
+User -> UI : Mở tệp trong chi tiết
+UI -> API : ID hợp đồng và ID tệp
+API -> DB : Kiểm CONTRACT_VIEW, phạm vi, quan hệ tệp
+alt Được xem
+  API -> Store : Đọc PDF
+  Store --> API : Luồng tệp
+  API --> UI : PDF; không lộ đường dẫn lưu
+else Không được xem
+  API --> UI : Không tiết lộ tệp
+end
+@enduml

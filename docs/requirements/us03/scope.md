@@ -43,4 +43,4 @@ Phụ thuộc US-01 (khách hàng) và US-20 (xác thực/quyền). Đợt đầ
 | Tệp đính kèm | Đã chốt PDF tối đa 10 MB; chưa chốt cho phép nhiều tệp, thay thế/xóa tệp cũ, và tệp có bắt buộc khi lưu Draft hay chỉ khi Submit. | Luồng cập nhật, lịch sử tệp và tiêu chí nghiệm thu. |
 | Tiền tệ và giá trị | VND, không âm, hai chữ số thập phân chỉ là đề xuất; đề bài chưa quy định đơn vị tiền tệ. | Quy tắc nhập liệu và liên kết thanh toán. |
 
-Xem tiếp [Use Case](use-cases.md), [quy tắc và nghiệm thu](rules-acceptance.md), [ma trận quyền](role-permission-matrix.md), [sơ đồ Use Case](../../uml/us03-contract-use-cases.puml) và [sơ đồ trình tự](../../uml/us03-contract-sequence.puml).
+Xem tiếp [Use Case](use-cases.md), [quy tắc và nghiệm thu](rules-acceptance.md), [ma trận quyền](role-permission-matrix.md) và [danh mục sơ đồ UML US-01/03](../us01-us03-uml-index.md).

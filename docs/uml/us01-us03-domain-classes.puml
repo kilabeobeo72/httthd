@@ -1,0 +1,40 @@
+@startuml
+title US-01 / US-03 - Mô hình khái niệm nghiệp vụ
+skinparam classAttributeIconSize 0
+class "Tài khoản (US-20)" as Account {
+  định danh
+  vai trò và quyền
+}
+class "Khách hàng (US-01)" as Customer {
+  mã khách hàng
+  tên, mã số thuế duy nhất
+  địa chỉ, đại diện, liên hệ
+  Active | Suspended
+}
+class "Hợp đồng (US-03)" as Contract {
+  mã hợp đồng
+  hiệu lực, giá trị
+  điều khoản thanh toán/dịch vụ
+  Draft | trạng thái workflow
+}
+class "Tệp hợp đồng" as Attachment {
+  tên gốc, loại, kích thước
+  người tải, thời điểm
+}
+class "Sự kiện lịch sử (US-19)" as Audit {
+  actor, thời điểm, hành động
+  giá trị trước/sau, ghi chú
+}
+Account "1" --> "0..*" Customer : phụ trách ban đầu
+Account "1" --> "0..*" Contract : phụ trách ban đầu
+Customer "1" -- "0..*" Contract : liên kết
+Contract "1" -- "0..*" Attachment : chứa
+Account "1" --> "0..*" Audit : thực hiện
+Audit ..> Customer : ghi thay đổi
+Audit ..> Contract : ghi thay đổi
+Audit ..> Attachment : ghi sự kiện
+note bottom
+  Đây là quan hệ nghiệp vụ, không phải schema/database migration.
+  Số tệp, trường bắt buộc và quy tắc mã còn cần chốt.
+end note
+@enduml

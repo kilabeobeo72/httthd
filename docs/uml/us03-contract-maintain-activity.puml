@@ -1,0 +1,33 @@
+@startuml
+title US-03 / UC03-03,04 - Tạo hoặc sửa Draft
+start
+:Kinh doanh nhập hồ sơ hợp đồng;
+if (Sửa?) then (Có)
+  :Kiểm phiên, CONTRACT_UPDATE, người phụ trách;
+  :Kiểm trạng thái Draft hoặc Revision Requested;
+  if (Được sửa?) then (Không)
+    :Từ chối; giữ dữ liệu cũ;
+    stop
+  endif
+else (Tạo)
+  :Kiểm phiên và CONTRACT_CREATE;
+  :Kiểm khách hàng trong phạm vi và Active ngay lúc lưu;
+  if (Được tạo?) then (Không)
+    :Từ chối; không tạo Draft;
+    stop
+  endif
+endif
+:Kiểm dữ liệu theo quy tắc Draft đã duyệt;
+if (Không hợp lệ?) then (Có)
+  :Báo trường sai; không lưu;
+  stop
+endif
+:Lưu hợp đồng + audit nhất quán;
+:Trả hồ sơ mới;
+note right
+  US-03 chỉ tạo Draft.
+  Không chuyển Draft thẳng Approved.
+  Điều kiện Submit thuộc US-14.
+end note
+stop
+@enduml

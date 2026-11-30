@@ -1,26 +1,37 @@
 @startuml
+title US-01 - Các Use Case quản lý khách hàng
 left to right direction
+skinparam shadowing false
 actor "Kinh doanh" as Sales
 actor "Admin" as Admin
-actor "Vai trò được giao" as Assigned
+actor "Người được giao" as Assigned
 rectangle "US-01 Quản lý khách hàng" {
-  usecase "Tìm và xem khách hàng" as View
-  usecase "Tạo khách hàng" as Create
-  usecase "Sửa khách hàng phụ trách" as Edit
-  usecase "Tạm ngưng khách hàng" as Suspend
-  usecase "Ghi audit" as Audit
+  usecase "UC01-01\nTìm/lọc danh sách" as List
+  usecase "UC01-02\nXem chi tiết" as Detail
+  usecase "UC01-03\nTạo khách hàng" as Create
+  usecase "UC01-04\nCập nhật" as Update
+  usecase "UC01-05\nTạm ngưng" as Suspend
+  usecase "Kiểm quyền theo hồ sơ" as Scope
+  usecase "Ghi lịch sử thay đổi" as Audit
 }
-Sales --> View
+Sales --> List
+Sales --> Detail
 Sales --> Create
-Sales --> Edit
+Sales --> Update
 Sales --> Suspend
-Admin --> View
-Assigned --> View
+Admin --> List
+Admin --> Detail
+Assigned --> List
+Assigned --> Detail
+List ..> Scope : <<include>>
+Detail ..> Scope : <<include>>
+Update ..> Scope : <<include>>
+Suspend ..> Scope : <<include>>
 Create ..> Audit : <<include>>
-Edit ..> Audit : <<include>>
+Update ..> Audit : <<include>>
 Suspend ..> Audit : <<include>>
-note bottom of View
-  Admin xem toàn bộ;
-  vai trò khác chỉ hồ sơ được giao/phụ trách.
+note right of Update
+  Chỉ người tạo/phụ trách ban đầu sửa.
+  Admin chỉ xem theo ma trận hiện hành.
 end note
 @enduml

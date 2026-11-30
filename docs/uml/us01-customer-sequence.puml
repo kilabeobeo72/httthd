@@ -5,17 +5,17 @@ participant "API / quyền" as API
 participant "CustomerService" as Service
 database "PostgreSQL" as DB
 Sales -> UI : Nhập hồ sơ khách hàng
-UI -> API : POST /api/customers
+UI -> API : Yêu cầu tạo khách hàng
 API -> API : Xác thực + CUSTOMER_MANAGE
 API -> Service : Create(actor, input)
-Service -> DB : Kiểm tra MST duy nhất
+Service -> DB : Kiểm tra MST duy nhất cả khi lưu đồng thời
 alt Hợp lệ
   Service -> DB : Lưu Customer Active + Audit
   DB --> Service : Commit
   Service --> API : CustomerItem
-  API --> UI : 201
+  API --> UI : Hồ sơ đã tạo
 else Trùng hoặc thiếu dữ liệu
   Service --> API : Lỗi nghiệp vụ
-  API --> UI : 400/409
+  API --> UI : Báo lỗi nhập liệu hoặc MST trùng
 end
 @enduml

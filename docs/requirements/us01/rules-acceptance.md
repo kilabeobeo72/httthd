@@ -21,5 +21,7 @@
 | CUS-AC-04 | Chủ hồ sơ sửa, tạm ngưng rồi tải lại trang. | Giá trị mới tồn tại, lịch sử trước/sau đúng; lần tạm ngưng thứ hai bị từ chối. | 02, 04, 05 |
 | CUS-AC-05 | Người khác gọi trực tiếp danh sách, chi tiết, sửa/tạm ngưng. | Không thấy hồ sơ và không thay đổi dữ liệu. | 02, 03 |
 | CUS-AC-06 | Chưa đăng nhập/thiếu quyền gọi API; Admin thử ghi. | 401/403; Admin chỉ đọc theo ma trận. | 02, 03 |
+| CUS-AC-07 | Tạm ngưng khách hàng đã có hợp đồng; sau đó tra cứu khách hàng/hợp đồng cũ và thử lập hợp đồng mới. | Hồ sơ/hợp đồng cũ vẫn đọc được theo quyền; hợp đồng mới bị từ chối, không đổi trạng thái hợp đồng cũ. | 04 |
+| CUS-AC-08 | Hai yêu cầu tạo cùng mã số thuế hoặc hai yêu cầu tạm ngưng cùng lúc. | Mã số thuế chỉ có một hồ sơ; tạm ngưng chỉ ghi một lần; không có audit hoặc dữ liệu từng phần. | 01, 04, 05 |
 
-Ca liên kết `CUS-AC-04` với US-03: khách hàng tạm ngưng không được chọn để tạo hợp đồng mới; hợp đồng cũ còn tra cứu được. Kết quả kiểm thử thực tế phải được ghi sau khi chạy, không suy từ tài liệu.
+Ca liên kết US-03 là `CUS-AC-07`; kết quả kiểm thử thực tế phải được ghi sau khi chạy, không suy từ tài liệu.

@@ -30,19 +30,21 @@ Hợp đồng gồm ID, mã hợp đồng, khách hàng, ngày bắt đầu/kế
 
 ## 4. Use Case
 
-### UC03-01 — Xem hợp đồng
+Danh mục chính thức gồm **UC03-01 tra cứu danh sách, UC03-02 xem chi tiết, UC03-03 tạo Draft, UC03-04 cập nhật, UC03-05 tải PDF lên, UC03-06 xem/tải PDF xuống**. Luồng chính, luồng thay thế, ngoại lệ, hậu điều kiện, truy vết nghiệm thu và sơ đồ tương ứng ở [đặc tả Use Case US-03](us03/use-cases.md). Các mục tóm tắt dưới đây được thay bởi đặc tả đó.
+
+### Tóm tắt nghiệp vụ
 
 - Tiền điều kiện: phiên hợp lệ và có `CONTRACT_VIEW`.
 - Luồng chính: tìm/lọc theo mã, khách hàng, trạng thái; mở chi tiết và tệp của hồ sơ trong phạm vi phụ trách/được giao.
 - Ngoại lệ: hồ sơ ngoài phạm vi không xuất hiện trong danh sách, truy cập ID/tệp trực tiếp không làm lộ nội dung.
 
-### UC03-02 — Lập hợp đồng nháp
+### Lập hợp đồng nháp (UC03-03)
 
 - Tiền điều kiện: `CONTRACT_CREATE`, khách hàng hợp lệ trong phạm vi người lập.
 - Luồng chính: chọn khách hàng, nhập hiệu lực, giá trị, điều khoản; lưu `Draft`, người tạo là người phụ trách ban đầu, ghi audit; có thể bổ sung tệp.
 - Ngoại lệ: khách hàng không hợp lệ, ngày/giá trị sai, thiếu trường, tệp bị từ chối; không để hồ sơ hoặc tệp mồ côi sau lỗi.
 
-### UC03-03 — Sửa hợp đồng nháp
+### Sửa hợp đồng nháp (UC03-04)
 
 - Tiền điều kiện: `CONTRACT_UPDATE`, người thao tác phụ trách hợp đồng, trạng thái `Draft` (hoặc `Revision Requested` khi workflow tồn tại).
 - Luồng chính: cập nhật trường/tệp hợp lệ; ghi trước/sau và thời điểm.
