@@ -14,11 +14,13 @@
 
 | Mã | Mục đích | Quy tắc và nghiệm thu | Sơ đồ |
 | --- | --- | --- | --- |
-| UC01-01 | Tìm/lọc danh sách | CUS-BR-03; CUS-AC-03/05/06 | [Use Case](../../uml/us01-customer-use-cases.puml), [hoạt động tra cứu](../../uml/us01-customer-lookup-activity.puml) |
-| UC01-02 | Xem chi tiết | CUS-BR-03/04; CUS-AC-03/05 | [trình tự tra cứu](../../uml/us01-customer-lookup-sequence.puml) |
-| UC01-03 | Tạo khách hàng | CUS-BR-01/02/05/06; CUS-AC-01/02/08 | [hoạt động tạo/sửa](../../uml/us01-customer-maintain-activity.puml), [trình tự tạo](../../uml/us01-customer-sequence.puml) |
-| UC01-04 | Cập nhật | CUS-BR-01/02/05; CUS-AC-02/04/05 | [trình tự sửa](../../uml/us01-customer-update-sequence.puml) |
-| UC01-05 | Tạm ngưng | CUS-BR-02/04/05; CUS-AC-04/05/07/08 | [hoạt động](../../uml/us01-customer-suspend-activity.puml), [trạng thái](../../uml/us01-customer-states.puml) |
+| UC01-01 | Tìm/lọc danh sách | CUS-BR-03; CUS-AC-03/05/06 | [Hoạt động riêng](../../uml/us01-uc01-01-list-activity.puml) |
+| UC01-02 | Xem chi tiết | CUS-BR-03/04; CUS-AC-03/05 | [Hoạt động riêng](../../uml/us01-uc01-02-detail-activity.puml) |
+| UC01-03 | Tạo khách hàng | CUS-BR-01/02/05/06; CUS-AC-01/02/08 | [Hoạt động riêng](../../uml/us01-uc01-03-create-activity.puml) |
+| UC01-04 | Cập nhật | CUS-BR-01/02/05; CUS-AC-02/04/05 | [Hoạt động riêng](../../uml/us01-uc01-04-update-activity.puml) |
+| UC01-05 | Tạm ngưng | CUS-BR-02/04/05; CUS-AC-04/05/07/08 | [Hoạt động riêng](../../uml/us01-uc01-05-suspend-activity.puml) |
+
+Mỗi UC có **một sơ đồ hoạt động riêng** theo mẫu US-20. [Sơ đồ Use Case, trình tự, trạng thái và lớp](../us01-us03-uml-index.md) bổ sung góc nhìn tổng thể và tương tác.
 
 ## UC01-01 — Tìm và lọc danh sách khách hàng
 

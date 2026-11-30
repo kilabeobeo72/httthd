@@ -1,0 +1,31 @@
+@startuml
+title UC03-06 - Xem hoặc tải PDF xuống
+skinparam shadowing false
+start
+:Người xem chọn tệp từ chi tiết hợp đồng;
+if (Phiên hợp lệ?) then (Không)
+  :Trả 401;
+  stop
+endif
+if (Có CONTRACT_VIEW?) then (Không)
+  :Trả 403;
+  stop
+endif
+:Kiểm hợp đồng trong phạm vi xem;
+:Kiểm tệp thuộc đúng hợp đồng;
+if (Được xem và tệp tồn tại?) then (Không)
+  :Không tiết lộ nội dung hoặc đường dẫn lưu;
+  stop
+endif
+:Đọc PDF từ kho tệp riêng;
+if (Đọc tệp lỗi?) then (Có)
+  :Báo thất bại; không trả nhầm tệp khác;
+  stop
+endif
+:Trả luồng PDF với tên tệp phù hợp;
+note right
+  Hợp đồng cũ của khách hàng Suspended
+  vẫn xem/tải tệp theo quyền.
+end note
+stop
+@enduml

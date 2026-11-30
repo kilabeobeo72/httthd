@@ -1,0 +1,33 @@
+@startuml
+title UC03-04 - Cập nhật hợp đồng
+skinparam shadowing false
+start
+:Người phụ trách mở chi tiết và sửa trường;
+if (Phiên và CONTRACT_UPDATE hợp lệ?) then (Không)
+  :Từ chối; giữ hồ sơ cũ;
+  stop
+endif
+:Kiểm ID và người phụ trách khi lưu;
+if (Đúng người phụ trách?) then (Không)
+  :Từ chối; giữ hồ sơ cũ;
+  stop
+endif
+:Kiểm trạng thái hiện tại;
+if (Draft hoặc Revision Requested?) then (Không)
+  :Từ chối sửa trực tiếp;
+  stop
+endif
+:Kiểm dữ liệu theo quy tắc đã duyệt;
+if (Sai hoặc xung đột đồng thời?) then (Có)
+  :Báo lỗi; không ghi đè;
+  stop
+endif
+:Lưu giá trị mới và audit trước/sau nhất quán;
+:Trả chi tiết mới, giữ trạng thái hiện tại;
+note right
+  Revision Requested chỉ do workflow sau tạo.
+  Sửa Draft khi khách hàng bị Suspended
+  còn là quyết định nghiệp vụ mở.
+end note
+stop
+@enduml

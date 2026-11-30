@@ -14,12 +14,14 @@
 
 | Mã | Mục đích | Quy tắc và nghiệm thu | Sơ đồ |
 | --- | --- | --- | --- |
-| UC03-01 | Tìm/lọc hợp đồng | CTR-BR-02; CTR-AC-05 | [Use Case](../../uml/us03-contract-use-cases.puml), [hoạt động tra cứu](../../uml/us03-contract-lookup-activity.puml) |
-| UC03-02 | Xem chi tiết | CTR-BR-02; CTR-AC-05 | [trình tự tra cứu](../../uml/us03-contract-lookup-sequence.puml) |
-| UC03-03 | Tạo Draft | CTR-01/03, CTR-BR-01/02/04; CTR-AC-01/02/07 | [hoạt động tạo/sửa](../../uml/us03-contract-maintain-activity.puml), [trình tự tạo](../../uml/us03-contract-sequence.puml) |
-| UC03-04 | Cập nhật Draft | CTR-01/07, CTR-BR-02/04; CTR-AC-03/04 | [trình tự sửa](../../uml/us03-contract-update-sequence.puml), [trạng thái](../../uml/us03-contract-states.puml) |
-| UC03-05 | Tải PDF lên | CTR-01, CTR-BR-03/04; CTR-AC-06/08 | [hoạt động tệp](../../uml/us03-contract-attachment-activity.puml), [trình tự tệp](../../uml/us03-contract-attachment-sequence.puml) |
-| UC03-06 | Xem/tải PDF xuống | CTR-BR-02/03; CTR-AC-05/06 | [trình tự tệp](../../uml/us03-contract-attachment-sequence.puml) |
+| UC03-01 | Tìm/lọc hợp đồng | CTR-BR-02; CTR-AC-05 | [Hoạt động riêng](../../uml/us03-uc03-01-list-activity.puml) |
+| UC03-02 | Xem chi tiết | CTR-BR-02; CTR-AC-05 | [Hoạt động riêng](../../uml/us03-uc03-02-detail-activity.puml) |
+| UC03-03 | Tạo Draft | CTR-01/03, CTR-BR-01/02/04; CTR-AC-01/02/07 | [Hoạt động riêng](../../uml/us03-uc03-03-create-activity.puml) |
+| UC03-04 | Cập nhật Draft | CTR-01/07, CTR-BR-02/04; CTR-AC-03/04 | [Hoạt động riêng](../../uml/us03-uc03-04-update-activity.puml) |
+| UC03-05 | Tải PDF lên | CTR-01, CTR-BR-03/04; CTR-AC-06/08 | [Hoạt động riêng](../../uml/us03-uc03-05-upload-activity.puml) |
+| UC03-06 | Xem/tải PDF xuống | CTR-BR-02/03; CTR-AC-05/06 | [Hoạt động riêng](../../uml/us03-uc03-06-download-activity.puml) |
+
+Mỗi UC có **một sơ đồ hoạt động riêng** theo mẫu US-20. [Sơ đồ Use Case, trình tự, trạng thái và lớp](../us01-us03-uml-index.md) bổ sung góc nhìn tổng thể và tương tác.
 
 ## UC03-01 — Tìm và lọc hợp đồng
 

@@ -5,15 +5,15 @@ Các sơ đồ là **đặc tả dự thảo**, không phải bằng chứng ch�
 | US | Loại | Sơ đồ và nội dung |
 | --- | --- | --- |
 | 01 | Use Case | [5 UC và quan hệ tác nhân/quyền](../uml/us01-customer-use-cases.puml) |
-| 01 | Hoạt động | [Tra cứu danh sách/chi tiết](../uml/us01-customer-lookup-activity.puml), [tạo/cập nhật](../uml/us01-customer-maintain-activity.puml), [tạm ngưng](../uml/us01-customer-suspend-activity.puml) |
+| 01 | Hoạt động, một hình/UC | [UC01-01](../uml/us01-uc01-01-list-activity.puml), [UC01-02](../uml/us01-uc01-02-detail-activity.puml), [UC01-03](../uml/us01-uc01-03-create-activity.puml), [UC01-04](../uml/us01-uc01-04-update-activity.puml), [UC01-05](../uml/us01-uc01-05-suspend-activity.puml) |
 | 01 | Trình tự | [Tạo](../uml/us01-customer-sequence.puml), [tra cứu](../uml/us01-customer-lookup-sequence.puml), [sửa/tạm ngưng](../uml/us01-customer-update-sequence.puml) |
 | 01 | Trạng thái | [Active và Suspended](../uml/us01-customer-states.puml) |
 | 03 | Use Case | [6 UC và quan hệ tác nhân/quyền](../uml/us03-contract-use-cases.puml) |
-| 03 | Hoạt động | [Tra cứu](../uml/us03-contract-lookup-activity.puml), [tạo/sửa Draft](../uml/us03-contract-maintain-activity.puml), [tải lên/xem PDF](../uml/us03-contract-attachment-activity.puml) |
+| 03 | Hoạt động, một hình/UC | [UC03-01](../uml/us03-uc03-01-list-activity.puml), [UC03-02](../uml/us03-uc03-02-detail-activity.puml), [UC03-03](../uml/us03-uc03-03-create-activity.puml), [UC03-04](../uml/us03-uc03-04-update-activity.puml), [UC03-05](../uml/us03-uc03-05-upload-activity.puml), [UC03-06](../uml/us03-uc03-06-download-activity.puml) |
 | 03 | Trình tự | [Tạo Draft](../uml/us03-contract-sequence.puml), [tra cứu](../uml/us03-contract-lookup-sequence.puml), [sửa](../uml/us03-contract-update-sequence.puml), [tải lên/xem PDF](../uml/us03-contract-attachment-sequence.puml) |
 | 03 | Trạng thái | [Draft và các trạng thái workflow bàn giao](../uml/us03-contract-states.puml) |
 | 01+03 | Lớp khái niệm | [Khách hàng, hợp đồng, tệp, tài khoản, lịch sử](../uml/us01-us03-domain-classes.puml) |
 
-**Tổng:** 18 sơ đồ nguồn PlantUML. Mỗi sơ đồ có một mục đích đọc riêng; luồng phân quyền, dữ liệu, trạng thái và ngoại lệ được đối chiếu với bảng UC và tiêu chí nghiệm thu. Các tệp `.puml` là nguồn để render hình UML khi xem trong GitLab/PlantUML.
+**Tổng:** 23 sơ đồ nguồn PlantUML: 11 hoạt động tương ứng 11 UC, 2 Use Case tổng quan, 7 trình tự, 2 trạng thái và 1 lớp khái niệm. Cấu trúc một sơ đồ hoạt động cho mỗi UC khớp cách US-20 trình bày luồng nghiệp vụ. Các sơ đồ khác bổ sung góc nhìn tác nhân, tương tác, trạng thái và dữ liệu.
 
 Xem [bộ hình SVG đã render](us01-us03-uml-gallery.md). Khi sửa `.puml`, cần render lại SVG tương ứng để hình và nguồn khớp nhau.

@@ -1,0 +1,29 @@
+@startuml
+title UC03-01 - Tìm và lọc hợp đồng
+skinparam shadowing false
+start
+:Người xem mở danh sách hoặc đổi điều kiện;
+if (Phiên hợp lệ?) then (Không)
+  :Trả 401;
+  stop
+endif
+if (Có CONTRACT_VIEW?) then (Không)
+  :Trả 403;
+  stop
+endif
+:Xác định phạm vi phụ trách/được giao;
+note right: Admin được xem toàn bộ.
+:Áp phạm vi trước tìm/lọc, đếm và phân trang;
+if (Tham số hợp lệ?) then (Không)
+  :Báo lỗi nhập liệu;
+  stop
+endif
+:Trả danh sách và tổng trong phạm vi;
+if (Không có kết quả?) then (Có)
+  :Hiển thị rỗng, tổng bằng 0;
+else (Không)
+  :Hiển thị trang kết quả;
+endif
+note right: Hợp đồng cũ của khách hàng Suspended vẫn thấy theo quyền.
+stop
+@enduml

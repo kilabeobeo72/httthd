@@ -1,0 +1,25 @@
+@startuml
+title UC01-02 - Xem chi tiết khách hàng
+skinparam shadowing false
+start
+:Người xem chọn hồ sơ hoặc mở ID trực tiếp;
+if (Phiên hợp lệ?) then (Không)
+  :Trả 401;
+  stop
+endif
+if (Có CUSTOMER_VIEW?) then (Không)
+  :Trả 403;
+  stop
+endif
+:Kiểm ID trong phạm vi phụ trách/được giao;
+if (Tồn tại và được xem?) then (Không)
+  :Phản hồi không tiết lộ hồ sơ;
+  stop
+endif
+:Trả chi tiết và trạng thái hiện tại;
+note right
+  Suspended vẫn được xem.
+  Hợp đồng, giá, thanh toán thuộc US-02.
+end note
+stop
+@enduml

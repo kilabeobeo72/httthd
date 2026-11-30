@@ -1,6 +1,6 @@
 # Bộ hình UML US-01 và US-03
 
-Hình SVG được render từ [18 sơ đồ PlantUML](us01-us03-uml-index.md). Đây là luồng nghiệp vụ dự thảo, không phải kết quả nghiệm thu chức năng.
+Hình SVG được render từ [23 sơ đồ PlantUML](us01-us03-uml-index.md). Mỗi UC có một sơ đồ hoạt động riêng. Đây là luồng nghiệp vụ dự thảo, không phải kết quả nghiệm thu chức năng.
 
 ## US-01 — Khách hàng
 
@@ -8,17 +8,25 @@ Hình SVG được render từ [18 sơ đồ PlantUML](us01-us03-uml-index.md). 
 
 ![Use Case khách hàng](../uml/rendered/us01-customer-use-cases.svg)
 
-### Hoạt động tra cứu
+### UC01-01 — Tìm và lọc danh sách
 
-![Tra cứu khách hàng](../uml/rendered/us01-customer-lookup-activity.svg)
+![UC01-01 tìm khách hàng](../uml/rendered/us01-uc01-01-list-activity.svg)
 
-### Hoạt động tạo và sửa
+### UC01-02 — Xem chi tiết
 
-![Tạo và sửa khách hàng](../uml/rendered/us01-customer-maintain-activity.svg)
+![UC01-02 xem khách hàng](../uml/rendered/us01-uc01-02-detail-activity.svg)
 
-### Hoạt động tạm ngưng
+### UC01-03 — Tạo khách hàng
 
-![Tạm ngưng khách hàng](../uml/rendered/us01-customer-suspend-activity.svg)
+![UC01-03 tạo khách hàng](../uml/rendered/us01-uc01-03-create-activity.svg)
+
+### UC01-04 — Cập nhật khách hàng
+
+![UC01-04 cập nhật khách hàng](../uml/rendered/us01-uc01-04-update-activity.svg)
+
+### UC01-05 — Tạm ngưng khách hàng
+
+![UC01-05 tạm ngưng khách hàng](../uml/rendered/us01-uc01-05-suspend-activity.svg)
 
 ### Trình tự tạo
 
@@ -42,17 +50,29 @@ Hình SVG được render từ [18 sơ đồ PlantUML](us01-us03-uml-index.md). 
 
 ![Use Case hợp đồng](../uml/rendered/us03-contract-use-cases.svg)
 
-### Hoạt động tra cứu
+### UC03-01 — Tìm và lọc hợp đồng
 
-![Tra cứu hợp đồng](../uml/rendered/us03-contract-lookup-activity.svg)
+![UC03-01 tìm hợp đồng](../uml/rendered/us03-uc03-01-list-activity.svg)
 
-### Hoạt động tạo và sửa
+### UC03-02 — Xem chi tiết hợp đồng
 
-![Tạo và sửa hợp đồng](../uml/rendered/us03-contract-maintain-activity.svg)
+![UC03-02 xem hợp đồng](../uml/rendered/us03-uc03-02-detail-activity.svg)
 
-### Hoạt động quản lý PDF
+### UC03-03 — Tạo hợp đồng Draft
 
-![Quản lý PDF](../uml/rendered/us03-contract-attachment-activity.svg)
+![UC03-03 tạo Draft](../uml/rendered/us03-uc03-03-create-activity.svg)
+
+### UC03-04 — Cập nhật hợp đồng
+
+![UC03-04 cập nhật hợp đồng](../uml/rendered/us03-uc03-04-update-activity.svg)
+
+### UC03-05 — Tải PDF lên
+
+![UC03-05 tải PDF lên](../uml/rendered/us03-uc03-05-upload-activity.svg)
+
+### UC03-06 — Xem hoặc tải PDF xuống
+
+![UC03-06 xem PDF](../uml/rendered/us03-uc03-06-download-activity.svg)
 
 ### Trình tự tạo Draft
 

@@ -1,0 +1,23 @@
+@startuml
+title UC03-02 - Xem chi tiết hợp đồng
+skinparam shadowing false
+start
+:Người xem mở ID từ danh sách hoặc trực tiếp;
+if (Phiên và CONTRACT_VIEW hợp lệ?) then (Không)
+  :Từ chối;
+  stop
+endif
+:Kiểm ID hợp đồng trong phạm vi xem;
+if (Tồn tại và được xem?) then (Không)
+  :Phản hồi không tiết lộ nội dung;
+  stop
+endif
+:Trả khách hàng, hiệu lực, giá trị,
+điều khoản, trạng thái, người phụ trách;
+:Trả metadata tệp, không trả đường dẫn lưu;
+note right
+  Hợp đồng của khách hàng Suspended
+  vẫn được xem theo quyền.
+end note
+stop
+@enduml
