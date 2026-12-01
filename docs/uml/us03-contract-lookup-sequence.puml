@@ -1,0 +1,22 @@
+@startuml
+title US-03 / UC03-01,02 - Danh sách và chi tiết
+actor "Người xem" as Viewer
+participant "Giao diện" as UI
+participant "API / quyền" as API
+database "Kho hợp đồng" as DB
+Viewer -> UI : Tìm/lọc hợp đồng
+UI -> API : Yêu cầu danh sách
+API -> API : Xác thực + CONTRACT_VIEW
+API -> DB : Lọc phạm vi trước tìm/đếm/phân trang
+DB --> API : Kết quả và tổng trong phạm vi
+API --> UI : Danh sách
+Viewer -> UI : Mở ID
+UI -> API : Yêu cầu chi tiết
+API -> DB : Kiểm ID trong phạm vi
+alt Được xem
+  DB --> API : Chi tiết + metadata tệp
+  API --> UI : Hồ sơ
+else Không tồn tại hoặc ngoài phạm vi
+  API --> UI : Không tiết lộ nội dung
+end
+@enduml

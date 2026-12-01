@@ -1,0 +1,31 @@
+@startuml
+title US-03 / UC03-04 - Cập nhật hợp đồng
+actor "Người phụ trách" as Owner
+participant "Giao diện" as UI
+participant "API / quyền" as API
+database "Hợp đồng + audit" as DB
+Owner -> UI : Sửa và lưu
+UI -> API : Yêu cầu cập nhật ID
+API -> API : Xác thực + CONTRACT_UPDATE
+API -> DB : Kiểm chủ, khách hàng Active và trạng thái hiện tại
+alt Không phải chủ, khách hàng Suspended hoặc không Draft/Revision Requested
+  DB --> API : Không được sửa
+  API --> UI : Giữ nguyên dữ liệu
+else Được sửa
+  API -> DB : Đối chiếu khách hàng liên kết với bản đã lưu
+  alt Yêu cầu đổi khách hàng
+    DB --> API : Từ chối thay liên kết
+    API --> UI : Giữ hồ sơ cũ
+  else Khách hàng giữ nguyên
+  API -> DB : Kiểm dữ liệu theo quy tắc Draft đã duyệt
+  alt Sai dữ liệu hoặc xung đột đồng thời
+    DB --> API : Lỗi nghiệp vụ
+    API --> UI : Giữ bản cũ
+  else Hợp lệ
+    API -> DB : Lưu giá trị mới + audit trước/sau
+    DB --> API : Hồ sơ mới
+    API --> UI : Kết quả
+  end
+  end
+end
+@enduml

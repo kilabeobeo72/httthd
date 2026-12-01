@@ -1,0 +1,36 @@
+@startuml
+actor "Kinh doanh" as Sales
+participant "React" as UI
+participant "API / quyền" as API
+participant "ContractService" as Service
+participant "ContractFileStore" as Files
+database "PostgreSQL" as DB
+Sales -> UI : Nhập khách hàng, hiệu lực, giá trị nguyên,\nđồng tiền, điều khoản và số kỳ thanh toán
+UI -> API : Yêu cầu lập Draft
+API -> API : Xác thực + CONTRACT_CREATE
+API -> Service : Create(actor, input)
+Service -> DB : Kiểm khách hàng Active và trong phạm vi
+Service -> Service : Kiểm đủ trường, ngày hợp lệ, giá trị > 0 nguyên, tiền tệ hỗ trợ, số kỳ nguyên dương
+alt Khách hàng và dữ liệu Draft hợp lệ
+  Service -> DB : Sinh mã HD-YYYY-000001 khác ID DB;
+  Service -> DB : Lưu Contract Draft + Audit nhất quán
+  DB --> Service : Hồ sơ đã lưu
+  Service --> API : Draft
+  API --> UI : Hồ sơ Draft
+else Khách hàng không hợp lệ hoặc sai dữ liệu
+  Service --> API : Lỗi nghiệp vụ
+  API --> UI : Không tạo hồ sơ
+end
+opt Đã tạo Draft và muốn thêm tệp
+Sales -> UI : Chọn PDF
+UI -> API : Yêu cầu thêm PDF cho Draft đã lưu
+API -> API : CONTRACT_UPDATE + owner + Draft
+alt Đúng chủ/trạng thái và PDF thực không rỗng, tối đa 10 MB, chưa đủ 10 PDF
+  API -> Files : Lưu riêng, không public
+  API -> DB : Lưu metadata + Audit nhất quán
+  API --> UI : Tệp đã gắn hợp đồng
+else Không hợp lệ
+  API --> UI : Từ chối; không để tệp mồ côi
+end
+end
+@enduml

@@ -1,0 +1,22 @@
+@startuml
+title US-01 / UC01-01,02 - Phạm vi xem ở danh sách và chi tiết
+actor "Người xem" as Viewer
+participant "Giao diện" as UI
+participant "API / quyền" as API
+database "Kho khách hàng" as DB
+Viewer -> UI : Tìm/lọc khách hàng
+UI -> API : Yêu cầu danh sách
+API -> API : Xác thực + CUSTOMER_VIEW
+API -> DB : Lọc theo phạm vi trước tìm/đếm/phân trang
+DB --> API : Danh sách và tổng trong phạm vi
+API --> UI : Kết quả
+Viewer -> UI : Mở ID khách hàng
+UI -> API : Yêu cầu chi tiết ID
+API -> DB : Kiểm ID trong phạm vi xem
+alt Được phép
+  DB --> API : Hồ sơ kể cả Suspended
+  API --> UI : Chi tiết
+else Ngoài phạm vi hoặc không tồn tại
+  API --> UI : Không tiết lộ hồ sơ
+end
+@enduml

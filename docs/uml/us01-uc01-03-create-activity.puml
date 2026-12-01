@@ -1,0 +1,28 @@
+@startuml
+title UC01-03 - Tạo khách hàng
+skinparam shadowing false
+start
+:Kinh doanh nhập và xác nhận hồ sơ;
+if (Phiên và CUSTOMER_MANAGE hợp lệ?) then (Không)
+  :Từ chối; không lưu;
+  stop
+endif
+:Bắt buộc tên và mã số thuế; địa chỉ,
+đại diện, liên hệ có thể bổ sung sau;
+:Chuẩn hóa khoảng trắng MST, giữ số 0 đầu;
+if (Dữ liệu sai?) then (Có)
+  :Báo đúng trường cần sửa;
+  stop
+endif
+:Kiểm mã số thuế duy nhất khi lưu;
+if (MST trùng, kể cả yêu cầu đồng thời?) then (Có)
+  :Báo trùng; không tạo hồ sơ/audit;
+  stop
+endif
+:Sinh mã KH-YYYY-000001 duy nhất theo năm,
+khác ID kỹ thuật DB;
+:Đặt Active; người tạo là phụ trách ban đầu;
+:Lưu khách hàng và audit nhất quán;
+:Trả ID/mã và hồ sơ mới;
+stop
+@enduml

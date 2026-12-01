@@ -1,0 +1,24 @@
+@startuml
+title UC01-04 - Cập nhật khách hàng
+skinparam shadowing false
+start
+:Người phụ trách mở hồ sơ và sửa thông tin;
+if (Phiên và CUSTOMER_MANAGE hợp lệ?) then (Không)
+  :Từ chối; giữ hồ sơ cũ;
+  stop
+endif
+:Kiểm ID và người phụ trách ban đầu khi lưu;
+if (Đúng người phụ trách?) then (Không)
+  :Không cho sửa; giữ hồ sơ cũ;
+  stop
+endif
+:Kiểm dữ liệu mới và MST duy nhất;
+if (Sai, trùng hoặc xung đột đồng thời?) then (Có)
+  :Báo lỗi; không ghi đè hồ sơ cũ;
+  stop
+endif
+:Lưu giá trị mới và audit trước/sau nhất quán;
+:Trả chi tiết mới để đối chiếu sau tải lại;
+note right: Không đổi người phụ trách hoặc trạng thái qua UC này.
+stop
+@enduml

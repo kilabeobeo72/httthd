@@ -1,0 +1,35 @@
+@startuml
+title UC03-05 - Tải PDF lên hợp đồng
+skinparam shadowing false
+start
+:Người phụ trách chọn PDF cho hợp đồng đã lưu;
+if (Phiên và CONTRACT_UPDATE hợp lệ?) then (Không)
+  :Từ chối; không lưu tệp;
+  stop
+endif
+:Kiểm hợp đồng thuộc người phụ trách;
+:Kiểm khách hàng vẫn Active;
+if (Khách hàng Suspended?) then (Có)
+  :Hợp đồng tạm dừng; không thêm tệp;
+  stop
+endif
+:Kiểm Draft hoặc Revision Requested ngay lúc lưu;
+if (Được sửa và thêm tệp?) then (Không)
+  :Từ chối; không lưu tệp;
+  stop
+endif
+:Kiểm PDF thực, không rỗng, tối đa 10 MB;
+:Kiểm sau thêm tối đa 10 PDF hiện hành;
+if (Tệp hợp lệ?) then (Không)
+  :Báo lỗi; không lưu tệp/metadata;
+  stop
+endif
+:Lưu tệp không public, metadata và audit nhất quán;
+if (Lưu trọn vẹn?) then (Không)
+  :Không để tệp hoặc metadata mồ côi;
+  stop
+endif
+:Hiển thị tệp mới trong danh sách;
+note right: Thay/xóa PDF qua UC03-07/08.
+stop
+@enduml
