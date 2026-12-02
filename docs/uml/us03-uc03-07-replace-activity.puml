@@ -1,0 +1,30 @@
+@startuml
+title UC03-07 - Thay PDF hợp đồng
+skinparam shadowing false
+start
+:Chủ hồ sơ chọn PDF hiện hành và PDF mới;
+if (Phiên và CONTRACT_UPDATE hợp lệ?) then (Không)
+  :Từ chối; giữ nguyên tệp;
+  stop
+endif
+:Kiểm người phụ trách, khách hàng Active,
+hợp đồng Draft hoặc Revision Requested;
+if (Được thay?) then (Không)
+  :Từ chối; giữ nguyên tệp;
+  stop
+endif
+:Kiểm PDF cũ thuộc hợp đồng và đang gắn;
+:Kiểm PDF mới thực, không rỗng, <= 10 MB;
+if (Hai tệp hợp lệ?) then (Không)
+  :Báo lỗi; giữ nguyên tệp;
+  stop
+endif
+:Gắn PDF mới thay bản cũ; số PDF hiện hành không đổi;
+:Lưu metadata và audit cũ/mới nhất quán;
+if (Lưu trọn vẹn?) then (Không)
+  :Không để tệp hoặc metadata mồ côi;
+  stop
+endif
+:Hiển thị PDF mới; lịch sử vẫn truy vết bản cũ;
+stop
+@enduml

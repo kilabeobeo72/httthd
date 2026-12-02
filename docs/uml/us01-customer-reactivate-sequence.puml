@@ -1,0 +1,21 @@
+@startuml
+title US-01 / UC01-06 - Kích hoạt lại và xét từng hợp đồng
+actor "Người phụ trách" as Owner
+participant "Giao diện" as UI
+participant "API / quyền" as API
+database "Khách hàng + hợp đồng + audit" as DB
+Owner -> UI : Nhập lý do, xác nhận kích hoạt lại
+UI -> API : Yêu cầu kích hoạt lại khách hàng
+API -> API : Xác thực + CUSTOMER_MANAGE
+API -> DB : Kiểm chủ, Suspended và lý do
+alt Không hợp lệ
+  DB --> API : Từ chối
+  API --> UI : Giữ nguyên khách hàng/hợp đồng
+else Hợp lệ
+  API -> DB : Kiểm trạng thái/thời hạn từng hợp đồng
+  API -> DB : Lưu khách hàng Active + audit lý do
+  API -> DB : Ghi sự kiện tiếp tục/không đủ điều kiện từng hợp đồng
+  DB --> API : Kết quả nhất quán
+  API --> UI : Khách hàng Active và kết quả hợp đồng
+end
+@enduml

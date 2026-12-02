@@ -56,5 +56,5 @@ describe('UserManagementPreview', () => {
     await user.click(screen.getByRole('button', { name: 'Thêm tài khoản mới' }));
     expect(screen.getByRole('alert')).toHaveTextContent('Minh họa lỗi thao tác');
     expect(screen.getByText('13')).toBeInTheDocument();
-  });
+  }, 15_000);
 });

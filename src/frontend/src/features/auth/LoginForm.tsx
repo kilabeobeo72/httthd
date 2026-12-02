@@ -31,8 +31,7 @@ export function LoginForm({ gateway, onSession, notice }: { gateway: AuthGateway
     {notice && <div className="notice notice--success" role="status">{notice}</div>}
     <form onSubmit={submit} noValidate>
       <label className="field"><span className="field__label">Tên đăng nhập hoặc Email</span><span className="field__control"><Icon name="user" size={17}/><input value={identifier} onChange={event => setIdentifier(event.target.value)} autoComplete="username" placeholder="username or email" autoFocus /></span>{fieldErrors.identifier && <span className="field__error">{fieldErrors.identifier}</span>}</label>
-      <PasswordField label="Mật khẩu" value={password} onChange={setPassword} autoComplete="current-password"/>
-      {fieldErrors.password && <span className="field__error">{fieldErrors.password}</span>}
+      <PasswordField label="Mật khẩu" value={password} onChange={setPassword} autoComplete="current-password" error={fieldErrors.password}/>
       <label className="remember"><input type="checkbox" checked={remember} onChange={event => setRemember(event.target.checked)} aria-describedby="remember-hint"/><span>Ghi nhớ phiên làm việc</span></label>
       <span id="remember-hint" className="sr-only">Giữ đăng nhập tối đa 7 ngày sau khi đóng trình duyệt.</span>
       {error && <div className="notice notice--error" role="alert">{error}</div>}

@@ -79,6 +79,18 @@ describe('AuthApp', () => {
     await waitFor(() => expect(api.login).toHaveBeenCalledWith('an', 'Password1', true));
   });
 
+  it('exposes the password validation error on the password field', async () => {
+    const user = userEvent.setup();
+    const api = gateway();
+    render(<AuthApp gateway={api} />);
+    await user.click(await screen.findByRole('button', { name: 'Đăng nhập' }));
+
+    const password = screen.getByLabelText('Mật khẩu');
+    expect(password).toHaveAttribute('aria-invalid', 'true');
+    expect(password).toHaveAccessibleDescription('Vui lòng nhập mật khẩu');
+    expect(api.login).not.toHaveBeenCalled();
+  });
+
   it('keeps account actions available from the signed-in management preview', async () => {
     const user = userEvent.setup();
     const api = gateway({ currentSession: vi.fn().mockResolvedValue(adminSession) });

@@ -1,0 +1,28 @@
+@startuml
+title UC01-06 - Kích hoạt lại khách hàng
+skinparam shadowing false
+start
+:Người phụ trách chọn Kích hoạt lại và nhập lý do;
+if (Phiên và CUSTOMER_MANAGE hợp lệ?) then (Không)
+  :Từ chối; không lưu;
+  stop
+endif
+:Kiểm ID và người phụ trách ban đầu;
+if (Đúng người phụ trách?) then (Không)
+  :Từ chối; không lưu;
+  stop
+endif
+:Kiểm trạng thái khách hàng và lý do;
+if (Suspended và có lý do?) then (Không)
+  :Báo lỗi; không ghi sự kiện kích hoạt lại;
+  stop
+endif
+:Kiểm trạng thái và thời hạn từng hợp đồng;
+:Lưu khách hàng Active và audit kèm lý do;
+:Gỡ tạm dừng với hợp đồng còn hợp lệ;
+:Ghi sự kiện tiếp tục hoặc không đủ điều kiện
+theo từng hợp đồng;
+:Giữ nguyên vòng đời hợp đồng;
+:Trả kết quả kích hoạt lại và danh sách xử lý;
+stop
+@enduml

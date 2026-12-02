@@ -3,6 +3,7 @@ import { Icon } from '../../shared/ui/Icon';
 import type { RoleItem } from './roleGateway';
 import { RoleApiError } from './roleGateway';
 import type { UserListItem } from '../users/userGateway';
+import './roleManagement.css';
 
 export function UserRoleAssignDrawer({
   user,

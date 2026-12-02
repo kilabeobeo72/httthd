@@ -1,0 +1,33 @@
+@startuml
+title UC03-08 - Xóa PDF hợp đồng
+skinparam shadowing false
+start
+:Chủ hồ sơ chọn PDF hiện hành cần xóa;
+if (Phiên và CONTRACT_UPDATE hợp lệ?) then (Không)
+  :Từ chối; giữ nguyên tệp;
+  stop
+endif
+:Kiểm người phụ trách, khách hàng Active,
+hợp đồng Draft hoặc Revision Requested;
+if (Được xóa?) then (Không)
+  :Từ chối; giữ nguyên tệp;
+  stop
+endif
+:Kiểm PDF thuộc hợp đồng và đang gắn;
+if (Tệp hợp lệ?) then (Không)
+  :Từ chối; giữ nguyên tệp;
+  stop
+endif
+:Gỡ PDF khỏi danh sách hiện hành;
+:Ghi người xóa, thời điểm, ID tệp và audit;
+if (Lưu trọn vẹn?) then (Không)
+  :Giữ dữ liệu hiện hành và audit cũ;
+  stop
+endif
+:Hiển thị danh sách mới; lịch sử vẫn truy vết tệp;
+note right
+  CTR-02 được kiểm khi Submit ở US-14,
+  không áp lúc xóa PDF ở Draft.
+end note
+stop
+@enduml

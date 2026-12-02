@@ -1,0 +1,34 @@
+@startuml
+title UC01-05 - Tạm ngưng khách hàng
+skinparam shadowing false
+start
+:Người phụ trách chọn Tạm ngưng;
+:Thông báo chặn hợp đồng mới, tạm dừng
+hợp đồng cũ nhưng giữ hồ sơ để xem;
+if (Xác nhận?) then (Không)
+  :Giữ nguyên;
+  stop
+endif
+if (Phiên và CUSTOMER_MANAGE hợp lệ?) then (Không)
+  :Từ chối; không lưu;
+  stop
+endif
+:Kiểm ID và người phụ trách ban đầu;
+if (Đúng người phụ trách?) then (Không)
+  :Từ chối; không lưu;
+  stop
+endif
+:Kiểm trạng thái ngay lúc lưu;
+if (Active?) then (Không)
+  :Báo đã tạm ngưng; không ghi sự kiện lặp;
+  stop
+endif
+:Lưu khách hàng Suspended và audit;
+:Giữ trạng thái vòng đời hợp đồng;
+:Đánh dấu tạm dừng khả năng sử dụng
+do khách hàng Suspended;
+:Ghi sự kiện tạm dừng theo từng hợp đồng;
+:Chặn sửa, thêm/thay/xóa tệp, Submit,\nphê duyệt, kích hoạt và nghiệp vụ phát sinh;
+:Giữ hồ sơ và tệp cũ để tra cứu;
+stop
+@enduml

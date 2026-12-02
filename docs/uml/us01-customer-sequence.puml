@@ -1,0 +1,23 @@
+@startuml
+actor "Kinh doanh" as Sales
+participant "React" as UI
+participant "API / quyền" as API
+participant "CustomerService" as Service
+database "PostgreSQL" as DB
+Sales -> UI : Nhập hồ sơ khách hàng
+UI -> API : Yêu cầu tạo khách hàng
+API -> API : Xác thực + CUSTOMER_MANAGE
+API -> Service : Create(actor, input)
+Service -> Service : Yêu cầu tên, MST; chuẩn hóa khoảng trắng MST, giữ số 0 đầu
+Service -> DB : Kiểm tra MST duy nhất cả khi lưu đồng thời
+alt Hợp lệ
+  Service -> DB : Sinh mã KH-YYYY-000001 khác ID DB;
+  Service -> DB : Lưu Customer Active + Audit
+  DB --> Service : Commit
+  Service --> API : CustomerItem
+  API --> UI : Hồ sơ đã tạo
+else Trùng hoặc thiếu dữ liệu
+  Service --> API : Lỗi nghiệp vụ
+  API --> UI : Báo lỗi nhập liệu hoặc MST trùng
+end
+@enduml

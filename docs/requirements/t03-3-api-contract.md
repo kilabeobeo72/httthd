@@ -1,8 +1,10 @@
 # T03.3 — Hợp đồng API US quản lý người dùng và phân quyền
 
-**Người phụ trách:** TV3 Dương. **Trạng thái:** Đã đối chiếu với code trên `main` tại `db2ac39c` ngày 13/11/2026. Người yêu cầu đã **chốt giữ cả sáu hành vi hiện hành ngày 13/11/2026**; chờ TV3/TV4 rà soát hợp đồng và CI/MR trước khi đóng T03.3. Phần xác thực dựa trên [đề xuất T06](t06-auth-contract-proposal.md). T07, T08, T09.1 và T12.2 đã có code và test; T13 dùng tài liệu này để sửa kỳ vọng ca kiểm thử.
+**Người phụ trách:** TV3 Dương. **Trạng thái:** Đã đối chiếu route, guard và mã phản hồi với `main` tại `c10980c` ngày 24/11/2026; code API không đổi qua MR !26/!27. Backend PostgreSQL đạt 116/116 ở lượt đó và [pipeline `main` #3107610286](https://gitlab.com/ntuancuong2005/httthd/-/pipelines/3107610286) đạt tại `63b08f59`. Người yêu cầu đã **chốt giữ cả sáu hành vi hiện hành ngày 13/11/2026**; tài liệu đã merge trong MR !26 nhưng vẫn chờ TV3/TV4 rà soát trước khi đóng T03.3. Phần xác thực dựa trên [đề xuất T06](t06-auth-contract-proposal.md). T07, T08, T09.1 và T12.2 đã có code và test; T13 dùng tài liệu này để chốt kỳ vọng ca kiểm thử.
 
 Căn cứ: [quy tắc và tiêu chí nghiệm thu](us-rules-acceptance.md), [ma trận vai trò/quyền](role-permission-matrix.md), [Use Case](use-cases.md).
+
+**Đối chiếu source 24/11:** `AuthEndpoints`, `AccountEndpoints`, `RoleEndpoints`, `AuditEndpoints`, `RequirePermissionFilter`, `AccountAdminService` và `RoleAdminService` cùng khai báo đúng các route, quyền và mã phản hồi bên dưới. Guard route quản lý chạy Origin → phiên → phiên hạn chế → quyền; login/change-password/logout tự kiểm Origin. `GET /api/roles` nhận `ROLE_VIEW` **hoặc** `ROLE_ASSIGN`, còn `GET /api/roles/{id}` và `GET /api/permissions` đòi `ROLE_VIEW`. Hai body thay tập `roles`/`permissions` từ chối thiếu, `null` và phần tử `null` bằng `400 INVALID_INPUT`; `[]` là lệnh thu hồi. Không thấy sai khác hợp đồng ở các điểm này. Nhật ký ca chạy trực tiếp và phần xác nhận còn thiếu ở [sổ bằng chứng](../qa/us20-closeout-2026-11-24.md).
 
 ## Quy ước chung
 
@@ -90,7 +92,9 @@ Không có route sửa thông tin tài khoản (`US-ACC-02`, `AC-22`).
 
 Body vai trò hiện hành: tạo `{code,name,description}`; sửa `{name,description}` (không nhận sửa `code`); gán quyền `{permissions:[mã quyền]}`; gán vai trò cho tài khoản `{roles:[mã hoặc id vai trò]}`. Danh sách/chi tiết vai trò có `id,code,name,description,isSystem,permissions,userCount`; danh mục quyền có `code,name,module,requiresContext`. API vai trò trả `403 TARGET_NOT_ALLOWED` khi sửa quyền `ADMIN` hoặc tác động đối tượng Admin; `404 NOT_FOUND` khi vai trò không có. Tạo vai trò trả `201`, sửa trả `200`, gán vai trò/quyền trả `204`.
 
-## Điểm cần nhóm chốt
+Hai body gán quyền/gán vai trò bắt buộc có mảng tương ứng; thiếu trường, `null` hoặc phần tử `null` trả `400 INVALID_INPUT` mà không thay đổi dữ liệu hay audit. Mảng rỗng `[]` là yêu cầu thu hồi toàn bộ quyền/vai trò hiện tại của đối tượng được phép thao tác. Cùng một vai trò được tham chiếu bằng cả mã và ID chỉ được gán một lần.
+
+## Sáu quyết định đã chốt, chờ nhóm rà soát đối chiếu
 
 | Quyết định | Hành vi hiện có và đề xuất giữ cho US-20 | Người xác nhận / ngày |
 | --- | --- | --- |

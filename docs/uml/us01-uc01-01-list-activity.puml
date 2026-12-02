@@ -1,0 +1,28 @@
+@startuml
+title UC01-01 - Tìm và lọc danh sách khách hàng
+skinparam shadowing false
+start
+:Người xem mở danh sách hoặc nhập từ khóa/bộ lọc;
+if (Phiên hợp lệ?) then (Không)
+  :Trả 401; không hiển thị dữ liệu;
+  stop
+endif
+if (Có CUSTOMER_VIEW?) then (Không)
+  :Trả 403; không hiển thị dữ liệu;
+  stop
+endif
+:Xác định phạm vi phụ trách/được giao;
+note right: Admin được xem toàn bộ.
+:Áp phạm vi trước tìm/lọc, đếm và phân trang;
+if (Tham số tìm/lọc/trang hợp lệ?) then (Không)
+  :Báo lỗi nhập liệu; không bỏ qua kiểm quyền;
+  stop
+endif
+:Trả kết quả và tổng số trong cùng phạm vi;
+if (Không có kết quả?) then (Có)
+  :Hiển thị danh sách rỗng, tổng bằng 0;
+else (Không)
+  :Hiển thị trang kết quả;
+endif
+stop
+@enduml
