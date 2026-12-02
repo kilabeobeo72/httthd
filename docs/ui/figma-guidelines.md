@@ -2,6 +2,11 @@
 
 Nguồn nghiệp vụ là [đề bài](../requirements/QTKD_DATH.pdf), kế hoạch `QTKD_DATH.xlsm` (sheet `Công việc`, `Phân công`), [Use Case](../requirements/use-cases.md) và [quy tắc đã chốt](../requirements/us-rules-acceptance.md). Luồng hội thoại/AI trong bộ khung ban đầu chỉ là mẫu kỹ thuật, không phải màn hình của US này.
 
+## Link Figma nộp lại
+
+- [US01](https://www.figma.com/design/QDdVmLmezpImYHRJeq0Yxk/Untitled?node-id=0-1&t=5tw0UUW4gQLYgMGq-1)
+- [US03](https://www.figma.com/design/qWVmQ3ycilKQXIgcYdMeAX/Untitled?node-id=0-1&t=8MafHCdFaYL4c7xg-1)
+
 ## Thiết kế đang tham chiếu
 
 | Task | Figma | Giao diện trong repository |
