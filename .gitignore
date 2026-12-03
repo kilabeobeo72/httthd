@@ -15,3 +15,5 @@ src/frontend/node_modules/
 src/frontend/.pnpm-store/
 src/frontend/dist/
 src/frontend/*.tsbuildinfo
+
+src/backend/HTTTHD.Api/App_Data/
