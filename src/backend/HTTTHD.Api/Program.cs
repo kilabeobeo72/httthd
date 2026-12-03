@@ -1,5 +1,8 @@
 using HTTTHD.Api.Agent;
+using HTTTHD.Api.Common;
+using HTTTHD.Api.Contracts;
 using HTTTHD.Api.Conversations;
+using HTTTHD.Api.Customers;
 using HTTTHD.Api.Data;
 using HTTTHD.Api.Identity.Accounts;
 using HTTTHD.Api.Identity.Audit;
@@ -27,6 +30,14 @@ builder.Services.AddScoped<IPermissionService, PermissionService>();
 builder.Services.AddScoped<AccountAdminService>();
 builder.Services.AddScoped<RoleAdminService>();
 builder.Services.AddScoped<AuditService>();
+builder.Services.AddScoped<CodeSequenceService>();
+builder.Services.AddScoped<RecordScopeService>();
+builder.Services.AddScoped<CustomerService>();
+builder.Services.AddScoped<ContractService>();
+builder.Services.AddSingleton<IContractFileStore>(new LocalContractFileStore(
+    builder.Configuration["Contracts:FileRoot"]
+    ?? Path.Combine(builder.Environment.ContentRootPath, "App_Data", "contract-files")));
+builder.Services.AddScoped<ContractAttachmentService>();
 builder.Services.AddAuthCors(builder.Configuration);
 builder.Services.AddScoped<IConversationRepository, EfConversationRepository>();
 builder.Services.AddScoped<ConversationService>();
@@ -62,6 +73,8 @@ app.MapAuthEndpoints();
 app.MapAccountEndpoints();
 app.MapRoleEndpoints();
 app.MapAuditEndpoints();
+app.MapCustomerEndpoints();
+app.MapContractEndpoints();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 

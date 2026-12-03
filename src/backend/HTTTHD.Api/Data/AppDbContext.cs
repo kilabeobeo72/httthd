@@ -1,4 +1,6 @@
+using HTTTHD.Api.Contracts;
 using HTTTHD.Api.Conversations;
+using HTTTHD.Api.Customers;
 using HTTTHD.Api.Identity.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,6 +17,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
     public DbSet<AuthSession> AuthSessions => Set<AuthSession>();
     public DbSet<AuditRecord> AuditRecords => Set<AuditRecord>();
+    public DbSet<Customer> Customers => Set<Customer>();
+    public DbSet<CodeSequence> CodeSequences => Set<CodeSequence>();
+    public DbSet<Currency> Currencies => Set<Currency>();
+    public DbSet<Contract> Contracts => Set<Contract>();
+    public DbSet<ContractAttachment> ContractAttachments => Set<ContractAttachment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -132,6 +139,90 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             entity.HasOne<UserAccount>().WithMany().HasForeignKey(record => record.TargetAccountId)
                 .OnDelete(DeleteBehavior.Restrict);
             entity.ToTable(table => table.HasCheckConstraint("CK_AuditRecords_TargetType", "\"TargetType\" <> ''"));
+        });
+
+        modelBuilder.Entity<CodeSequence>(entity =>
+        {
+            entity.HasKey(sequence => new { sequence.Prefix, sequence.Year });
+            entity.Property(sequence => sequence.Prefix).HasMaxLength(10).IsRequired();
+        });
+
+        modelBuilder.Entity<Customer>(entity =>
+        {
+            entity.HasKey(customer => customer.Id);
+            entity.Property(customer => customer.Code).HasMaxLength(20).IsRequired();
+            entity.Property(customer => customer.Name).HasMaxLength(200).IsRequired();
+            entity.Property(customer => customer.TaxCode).HasMaxLength(50).IsRequired();
+            entity.Property(customer => customer.Address).HasMaxLength(500);
+            entity.Property(customer => customer.Representative).HasMaxLength(200);
+            entity.Property(customer => customer.ContactEmail).HasMaxLength(254);
+            entity.Property(customer => customer.ContactPhone).HasMaxLength(30);
+            entity.Property(customer => customer.Status).HasMaxLength(12).IsRequired();
+            entity.HasIndex(customer => customer.Code).IsUnique();
+            entity.HasIndex(customer => customer.TaxCode).IsUnique();
+            entity.HasIndex(customer => new { customer.OwnerAccountId, customer.CreatedAtUtc });
+            entity.HasOne<UserAccount>().WithMany().HasForeignKey(customer => customer.OwnerAccountId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.ToTable(table =>
+            {
+                table.HasCheckConstraint("CK_Customers_Status", "\"Status\" IN ('Active', 'Suspended')");
+                table.HasCheckConstraint("CK_Customers_TaxCode", "\"TaxCode\" <> ''");
+            });
+        });
+
+        modelBuilder.Entity<Currency>(entity =>
+        {
+            entity.HasKey(currency => currency.Code);
+            entity.Property(currency => currency.Code).HasMaxLength(3).IsRequired();
+            entity.Property(currency => currency.Name).HasMaxLength(100).IsRequired();
+            entity.HasData(
+                new Currency { Code = "VND", Name = "Việt Nam đồng", IsActive = true },
+                new Currency { Code = "USD", Name = "Đô la Mỹ", IsActive = true },
+                new Currency { Code = "EUR", Name = "Euro", IsActive = true });
+        });
+
+        modelBuilder.Entity<Contract>(entity =>
+        {
+            entity.HasKey(contract => contract.Id);
+            entity.Property(contract => contract.Code).HasMaxLength(20).IsRequired();
+            entity.Property(contract => contract.CurrencyCode).HasMaxLength(3).IsRequired();
+            entity.Property(contract => contract.PaymentTerms).HasMaxLength(4000).IsRequired();
+            entity.Property(contract => contract.ServiceTerms).HasMaxLength(4000).IsRequired();
+            entity.Property(contract => contract.Status).HasMaxLength(20).IsRequired();
+            entity.HasIndex(contract => contract.Code).IsUnique();
+            entity.HasIndex(contract => contract.CustomerId);
+            entity.HasIndex(contract => new { contract.OwnerAccountId, contract.CreatedAtUtc });
+            entity.HasOne<Customer>().WithMany().HasForeignKey(contract => contract.CustomerId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<UserAccount>().WithMany().HasForeignKey(contract => contract.OwnerAccountId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<Currency>().WithMany().HasForeignKey(contract => contract.CurrencyCode)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.ToTable(table =>
+            {
+                table.HasCheckConstraint("CK_Contracts_Value", "\"Value\" > 0");
+                table.HasCheckConstraint("CK_Contracts_PaymentPeriods", "\"PaymentPeriods\" > 0");
+                table.HasCheckConstraint("CK_Contracts_Dates", "\"StartDate\" <= \"EndDate\"");
+                table.HasCheckConstraint("CK_Contracts_Status",
+                    "\"Status\" IN ('Draft', 'RevisionRequested', 'Submitted', 'Rejected', 'Approved', 'Active', 'Cancelled', 'Expired')");
+            });
+        });
+
+        modelBuilder.Entity<ContractAttachment>(entity =>
+        {
+            entity.HasKey(file => file.Id);
+            entity.Property(file => file.FileName).HasMaxLength(255).IsRequired();
+            entity.Property(file => file.ContentType).HasMaxLength(100).IsRequired();
+            entity.Property(file => file.StorageKey).HasMaxLength(32).IsRequired();
+            entity.HasIndex(file => file.StorageKey).IsUnique();
+            entity.HasIndex(file => new { file.ContractId, file.RemovedAtUtc });
+            entity.HasOne<Contract>().WithMany().HasForeignKey(file => file.ContractId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<UserAccount>().WithMany().HasForeignKey(file => file.UploadedByAccountId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<UserAccount>().WithMany().HasForeignKey(file => file.RemovedByAccountId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.ToTable(table => table.HasCheckConstraint("CK_ContractAttachments_Size", "\"SizeBytes\" > 0 AND \"SizeBytes\" <= 10485760"));
         });
     }
 }
