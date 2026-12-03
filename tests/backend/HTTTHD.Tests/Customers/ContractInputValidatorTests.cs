@@ -1,3 +1,4 @@
+using System.Globalization;
 using HTTTHD.Api.Contracts;
 
 namespace HTTTHD.Tests.Customers;
@@ -55,7 +56,8 @@ public sealed class ContractInputValidatorTests
     [InlineData("99999999999999999999", "TOO_LARGE")]
     public void ValueMustBeAPositiveWholeNumber(string raw, string code)
     {
-        Assert.False(ContractInputValidator.TryNormalize(Valid(value: decimal.Parse(raw)), true, out _, out var errors));
+        Assert.False(ContractInputValidator.TryNormalize(
+            Valid(value: decimal.Parse(raw, CultureInfo.InvariantCulture)), true, out _, out var errors));
         Assert.Equal(code, errors["value"]);
     }
 
@@ -65,7 +67,8 @@ public sealed class ContractInputValidatorTests
     [InlineData("2.5", "NOT_INTEGER")]
     public void PaymentPeriodsMustBeAPositiveWholeNumber(string raw, string code)
     {
-        Assert.False(ContractInputValidator.TryNormalize(Valid(periods: decimal.Parse(raw)), true, out _, out var errors));
+        Assert.False(ContractInputValidator.TryNormalize(
+            Valid(periods: decimal.Parse(raw, CultureInfo.InvariantCulture)), true, out _, out var errors));
         Assert.Equal(code, errors["paymentPeriods"]);
     }
 

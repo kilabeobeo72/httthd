@@ -1,6 +1,4 @@
 using System;
-using HTTTHD.Api.Data;
-using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -8,8 +6,6 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace HTTTHD.Api.Data.Migrations
 {
     /// <summary>US-03: currencies (VND, USD, EUR seeded) and draft contracts.</summary>
-    [DbContext(typeof(AppDbContext))]
-    [Migration("20261203050000_AddContracts")]
     public partial class AddContracts : Migration
     {
         protected override void Up(MigrationBuilder migrationBuilder)

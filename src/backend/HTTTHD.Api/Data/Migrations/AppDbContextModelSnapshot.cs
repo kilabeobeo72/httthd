@@ -23,52 +23,6 @@ namespace HTTTHD.Api.Data.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "citext");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("HTTTHD.Api.Conversations.ChatMessage", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("Content")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<Guid>("ConversationId")
-                        .HasColumnType("uuid");
-
-                    b.Property<DateTimeOffset>("CreatedAtUtc")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<int>("Position")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("Role")
-                        .IsRequired()
-                        .HasMaxLength(16)
-                        .HasColumnType("character varying(16)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ConversationId", "Position")
-                        .IsUnique();
-
-                    b.ToTable("Messages");
-                });
-
-            modelBuilder.Entity("HTTTHD.Api.Conversations.Conversation", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<DateTimeOffset>("CreatedAtUtc")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("Conversations");
-                });
-
             modelBuilder.Entity("HTTTHD.Api.Contracts.Contract", b =>
                 {
                     b.Property<Guid>("Id")
@@ -156,24 +110,24 @@ namespace HTTTHD.Api.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<Guid>("ContractId")
-                        .HasColumnType("uuid");
-
                     b.Property<string>("ContentType")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("ContractId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("FileName")
                         .IsRequired()
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)");
 
-                    b.Property<Guid?>("RemovedByAccountId")
-                        .HasColumnType("uuid");
-
                     b.Property<DateTimeOffset?>("RemovedAtUtc")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("RemovedByAccountId")
+                        .HasColumnType("uuid");
 
                     b.Property<Guid?>("ReplacedByAttachmentId")
                         .HasColumnType("uuid");
@@ -230,9 +184,9 @@ namespace HTTTHD.Api.Data.Migrations
                     b.HasData(
                         new
                         {
-                            Code = "EUR",
+                            Code = "VND",
                             IsActive = true,
-                            Name = "Euro"
+                            Name = "Việt Nam đồng"
                         },
                         new
                         {
@@ -242,10 +196,56 @@ namespace HTTTHD.Api.Data.Migrations
                         },
                         new
                         {
-                            Code = "VND",
+                            Code = "EUR",
                             IsActive = true,
-                            Name = "Việt Nam đồng"
+                            Name = "Euro"
                         });
+                });
+
+            modelBuilder.Entity("HTTTHD.Api.Conversations.ChatMessage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("ConversationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConversationId", "Position")
+                        .IsUnique();
+
+                    b.ToTable("Messages");
+                });
+
+            modelBuilder.Entity("HTTTHD.Api.Conversations.Conversation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Conversations");
                 });
 
             modelBuilder.Entity("HTTTHD.Api.Customers.CodeSequence", b =>
@@ -601,12 +601,24 @@ namespace HTTTHD.Api.Data.Migrations
                     b.ToTable("UserRoles");
                 });
 
-            modelBuilder.Entity("HTTTHD.Api.Conversations.ChatMessage", b =>
+            modelBuilder.Entity("HTTTHD.Api.Contracts.Contract", b =>
                 {
-                    b.HasOne("HTTTHD.Api.Conversations.Conversation", null)
-                        .WithMany("Messages")
-                        .HasForeignKey("ConversationId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                    b.HasOne("HTTTHD.Api.Contracts.Currency", null)
+                        .WithMany()
+                        .HasForeignKey("CurrencyCode")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HTTTHD.Api.Customers.Customer", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HTTTHD.Api.Identity.Data.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
@@ -630,24 +642,12 @@ namespace HTTTHD.Api.Data.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("HTTTHD.Api.Contracts.Contract", b =>
+            modelBuilder.Entity("HTTTHD.Api.Conversations.ChatMessage", b =>
                 {
-                    b.HasOne("HTTTHD.Api.Contracts.Currency", null)
-                        .WithMany()
-                        .HasForeignKey("CurrencyCode")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("HTTTHD.Api.Customers.Customer", null)
-                        .WithMany()
-                        .HasForeignKey("CustomerId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("HTTTHD.Api.Identity.Data.UserAccount", null)
-                        .WithMany()
-                        .HasForeignKey("OwnerAccountId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                    b.HasOne("HTTTHD.Api.Conversations.Conversation", null)
+                        .WithMany("Messages")
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
