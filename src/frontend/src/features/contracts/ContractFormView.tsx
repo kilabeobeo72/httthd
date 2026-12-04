@@ -8,6 +8,7 @@ import type {
   UpdateContractData,
 } from './contractGateway';
 import { ContractApiError } from './contractGateway';
+import { contractStatusLabel } from './contractStatusLabel';
 import {
   MAX_PDF_FILES,
   translateContractFieldError,
@@ -212,15 +213,17 @@ export function ContractFormView({
               <>Sửa hợp đồng <span className="ctr-form-header__code-inline">{contract.code}</span></>
             ) : 'Lập hợp đồng nháp'}
           </h1>
-          <span className="ctr-badge ctr-badge--draft">{contract?.status ?? 'Draft'}</span>
+          <span className={`ctr-badge ctr-badge--${(contract?.status ?? 'Draft').toLowerCase()}`}>
+            {contractStatusLabel(contract?.status ?? 'Draft')}
+          </span>
         </div>
         {isEdit && contract && <span className="ctr-form-header__code-mobile">{contract.code}</span>}
-        <p className="ctr-form-header__sub">
-          {isEdit
-            ? 'Mã HD-YYYY-000001 tự sinh • Đang chỉnh sửa bản nháp đã lưu'
-            : 'Mã HD-YYYY-000001 tự sinh • Bản nháp chỉ được lưu, chưa gửi phê duyệt'}
-        </p>
-        <p className="ctr-form-header__sub-mobile">Mã HD-YYYY-000001 tự sinh</p>
+        {!isEdit && (
+          <>
+            <p className="ctr-form-header__sub">Mã hợp đồng được tạo khi lưu bản nháp.</p>
+            <p className="ctr-form-header__sub-mobile">Mã hợp đồng được tạo khi lưu.</p>
+          </>
+        )}
       </div>
 
       {generalError && (
@@ -271,24 +274,19 @@ export function ContractFormView({
                     value={customerId}
                     disabled={busy}
                     aria-invalid={Boolean(fieldErrors.customerId)}
-                    aria-describedby={
-                      fieldErrors.customerId ? 'ctr-customer-error' : 'ctr-customer-hint'
-                    }
+                    aria-describedby={fieldErrors.customerId ? 'ctr-customer-error' : undefined}
                     onChange={(e) => {
                       setCustomerId(e.target.value);
                       clearFieldError('customerId');
                     }}
                   >
-                    <option value="">Chọn khách hàng đang Active</option>
+                    <option value="">Chọn khách hàng đang hoạt động</option>
                     {activeCustomers.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.code} — {c.name}
                       </option>
                     ))}
                   </select>
-                  <p id="ctr-customer-hint" className="ctr-field__hint">
-                    Chỉ hiển thị khách hàng có trạng thái Active
-                  </p>
                   {fieldErrors.customerId && (
                     <p id="ctr-customer-error" className="ctr-field__error" role="alert">
                       {fieldErrors.customerId}
@@ -364,7 +362,6 @@ export function ContractFormView({
                   clearFieldError('value');
                 }}
               />
-              <p className="ctr-field__hint">Số nguyên &gt; 0</p>
               {fieldErrors.value && (
                 <p className="ctr-field__error" role="alert">
                   {fieldErrors.value}
@@ -393,7 +390,6 @@ export function ContractFormView({
                   </option>
                 ))}
               </select>
-              <p className="ctr-field__hint">VND / USD / EUR</p>
               {fieldErrors.currencyCode && (
                 <p className="ctr-field__error" role="alert">
                   {fieldErrors.currencyCode}
@@ -419,7 +415,6 @@ export function ContractFormView({
                   clearFieldError('paymentPeriods');
                 }}
               />
-              <p className="ctr-field__hint">Số nguyên &gt; 0</p>
               {fieldErrors.paymentPeriods && (
                 <p className="ctr-field__error" role="alert">
                   {fieldErrors.paymentPeriods}
@@ -492,7 +487,6 @@ export function ContractFormView({
         <section className="ctr-card" aria-labelledby="ctr-sec-03">
           <div className="ctr-card__head">
             <h2 id="ctr-sec-03">03 &nbsp;Tài liệu đính kèm</h2>
-            <span className="ctr-card__hint">PDF • Không bắt buộc</span>
           </div>
 
           {!isEdit ? (
@@ -530,7 +524,7 @@ export function ContractFormView({
                 <span className="ctr-pdf-badge">PDF</span>
                 <div className="ctr-dropzone__copy">
                   <strong>Kéo thả PDF vào đây hoặc chọn tệp</strong>
-                  <span>Không bắt buộc khi lưu Draft. Tối đa 10 PDF, ≤ 10 MB/tệp.</span>
+                  <span>Tệp PDF tùy chọn khi lưu nháp. Tối đa 10 tệp, 10 MB mỗi tệp.</span>
                 </div>
               </div>
 
@@ -566,10 +560,6 @@ export function ContractFormView({
               <span className="ctr-pdf-badge">PDF</span>
               <div className="ctr-dropzone__copy">
                 <strong>Quản lý tệp PDF ở màn Chi tiết hợp đồng</strong>
-                <span>
-                  Sau khi lưu thay đổi, bạn có thể tải lên, xem, thay thế hoặc gỡ PDF tại màn chi
-                  tiết.
-                </span>
               </div>
             </div>
           )}
@@ -577,7 +567,6 @@ export function ContractFormView({
 
         {/* Actions */}
         <div className="ctr-form-actions">
-          <span className="ctr-form-actions__note">Thông tin được lưu ở trạng thái Draft.</span>
           <div className="ctr-form-actions__btns">
             <button
               type="button"

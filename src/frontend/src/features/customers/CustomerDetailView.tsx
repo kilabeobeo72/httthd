@@ -101,9 +101,6 @@ export function CustomerDetailView({
             <span className={`cust-badge cust-badge--${isSuspended ? 'suspended' : 'active'}`}>
               {customer.status}
             </span>
-            <span className="cust-detail__status-text">
-              {isSuspended ? 'Tạm ngưng' : 'Đang hoạt động'}
-            </span>
           </div>
         </div>
 
@@ -220,7 +217,6 @@ export function CustomerDetailView({
       <section className="cust-card" aria-labelledby="cust-audit-heading">
         <div className="cust-card__header">
           <h2 id="cust-audit-heading">Lịch sử thay đổi</h2>
-          <span className="cust-card__caption">Audit phía máy chủ</span>
         </div>
 
         {canViewAudit ? (
@@ -261,14 +257,9 @@ export function CustomerDetailView({
           )
         ) : (
           <p className="cust-audit-note">
-            Thay đổi trạng thái và lý do kích hoạt lại được ghi audit phía máy chủ. Tài khoản có
-            quyền AUDIT_VIEW có thể tra cứu bảng nhật ký chi tiết.
+            Tài khoản có quyền AUDIT_VIEW có thể xem lịch sử thay đổi chi tiết.
           </p>
         )}
-
-        <p className="cust-card__footnote">
-          Thay đổi trạng thái và lý do kích hoạt lại được ghi audit phía máy chủ.
-        </p>
       </section>
     </div>
   );

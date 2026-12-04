@@ -3,6 +3,7 @@ import { Icon } from '../../shared/ui/Icon';
 import { DeletePdfModal, ReplacePdfModal } from './ContractAttachmentModals';
 import type { AttachmentItem, ContractGateway, ContractItem } from './contractGateway';
 import { ContractApiError } from './contractGateway';
+import { contractStatusLabel } from './contractStatusLabel';
 import { MAX_PDF_FILES, validatePdfFileClient } from './httpContractGateway';
 
 type Props = {
@@ -103,7 +104,7 @@ export function ContractDetailView({
     try {
       const added = await gateway.uploadAttachment(contract.id, file);
       setAttachments((prev) => [...prev, added]);
-      onBanner({ type: 'success', message: `Đã tải lên tệp ${added.fileName} thành công.` });
+      onBanner({ type: 'success', message: `Đã tải lên tệp ${added.fileName}.` });
     } catch (err) {
       if (err instanceof ContractApiError) {
         setAttError(`Từ chối: ${err.message}`);
@@ -122,7 +123,7 @@ export function ContractDetailView({
     if (!replaceTarget) return;
     const updated = await gateway.replaceAttachment(contract.id, replaceTarget.id, file);
     setAttachments((prev) => prev.map((a) => (a.id === replaceTarget.id ? updated : a)));
-    onBanner({ type: 'success', message: `Đã thay thế thành công bằng tệp ${updated.fileName}.` });
+    onBanner({ type: 'success', message: `Đã thay bằng tệp ${updated.fileName}.` });
   }
 
   async function handleDeleteConfirm() {
@@ -145,14 +146,13 @@ export function ContractDetailView({
           <h1>Hợp đồng {contract.code}</h1>
           <div className="ctr-detail__meta">
             <span className={`ctr-badge ctr-badge--${contract.status.toLowerCase()}`}>
-              {contract.status}
+              {contractStatusLabel(contract.status)}
             </span>
             {contract.onHold && (
               <span className="ctr-badge ctr-badge--hold">Tạm dừng (KH Suspended)</span>
             )}
             <span className="ctr-detail__submeta">
-              {contract.onHold ? 'Khách hàng Suspended' : 'Khách hàng Active'} •{' '}
-              {contract.ownerUserName ?? 'Sales'} phụ trách
+              Phụ trách: {contract.ownerUserName ?? '—'}
             </span>
           </div>
         </div>
@@ -186,7 +186,7 @@ export function ContractDetailView({
           <Icon name="info" size={18} />
           <span>
             {canUpdate
-              ? `Hợp đồng ở trạng thái ${contract.status}, chỉ được xem thông tin và tải tệp PDF.`
+              ? `Hợp đồng ở trạng thái ${contractStatusLabel(contract.status)}, chỉ được xem thông tin và tải tệp PDF.`
               : 'Chế độ chỉ đọc. Bạn có quyền xem hợp đồng và tải PDF (CONTRACT_VIEW).'}
           </span>
         </div>
@@ -223,7 +223,6 @@ export function ContractDetailView({
             <dt>Giá trị &amp; Đồng tiền</dt>
             <dd>
               <div>{formatMoney(contract.value, contract.currencyCode)}</div>
-              <small className="ctr-info-sub">Giá trị nguyên dương • {contract.currencyCode}</small>
             </dd>
           </div>
 
@@ -264,7 +263,7 @@ export function ContractDetailView({
             <h2 id="ctr-attachments-heading">
               Tệp PDF đính kèm ({attachments.length} / {MAX_PDF_FILES} tệp)
             </h2>
-            <p>PDF thực, ≤ 10 MB/tệp, tối đa {MAX_PDF_FILES} tệp</p>
+            <p>Tối đa 10 MB mỗi tệp</p>
           </div>
 
           {canMutate && (
@@ -379,7 +378,6 @@ export function ContractDetailView({
       {replaceTarget && (
         <ReplacePdfModal
           attachment={replaceTarget}
-          currentCount={attachments.length}
           onClose={() => setReplaceTarget(null)}
           onConfirm={handleReplaceConfirm}
         />
