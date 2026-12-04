@@ -109,6 +109,23 @@ public sealed class LocalContractFileStoreTests : IDisposable
         Assert.Null(await store.OpenReadAsync(key));
     }
 
+    [Fact]
+    public async Task FailedMoveKeepsOriginalFileAndRemovesTemporaryBytes() // CTR-AC-08
+    {
+        var store = new LocalContractFileStore(_root);
+        var key = Guid.NewGuid().ToString("N");
+        await store.SaveAsync(key, [1, 2, 3]);
+
+        await Assert.ThrowsAsync<IOException>(() => store.SaveAsync(key, [4, 5, 6]));
+
+        var folder = Path.Combine(_root, key[..2]);
+        Assert.False(File.Exists(Path.Combine(folder, key + ".tmp")));
+        await using var stream = await store.OpenReadAsync(key);
+        using var copy = new MemoryStream();
+        await stream!.CopyToAsync(copy);
+        Assert.Equal(new byte[] { 1, 2, 3 }, copy.ToArray());
+    }
+
     [Theory]
     [InlineData("../evil")]
     [InlineData("abc")]

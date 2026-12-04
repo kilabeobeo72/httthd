@@ -50,6 +50,7 @@ export function CustomerManagement({
 
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [showMobileColumns, setShowMobileColumns] = useState(false);
   const [page, setPage] = useState(1);
   const pageSize = 10;
 
@@ -187,6 +188,7 @@ export function CustomerManagement({
         <div className="cust-workspace">
           {/* Topbar */}
           <header className="cust-topbar">
+            <span className="cust-topbar__brand">ABC <small>LOGISTICS</small></span>
             <button
               type="button"
               className="cust-topbar__menu"
@@ -396,7 +398,15 @@ export function CustomerManagement({
                   </div>
 
                   <div className="cust-toolbar__scope" aria-live="polite">
-                    Tổng trong phạm vi: <strong>{total}</strong>
+                    <span>Tổng trong phạm vi: <strong>{total}</strong></span>
+                    <button
+                      type="button"
+                      className="cust-mobile-columns-toggle"
+                      aria-expanded={showMobileColumns}
+                      onClick={() => setShowMobileColumns((shown) => !shown)}
+                    >
+                      {showMobileColumns ? 'Thu gọn cột' : 'Xem thêm cột'}
+                    </button>
                   </div>
                 </div>
 
@@ -424,42 +434,53 @@ export function CustomerManagement({
                       </button>
                     </div>
                   ) : !data || data.items.length === 0 ? (
-                    <div className="cust-state-card">
-                      <Icon name="building" size={28} />
-                      <h3>Chưa có hồ sơ khách hàng phù hợp</h3>
-                      <p>
-                        {query.trim() || statusFilter !== 'all'
-                          ? 'Không tìm thấy khách hàng nào khớp với từ khóa hoặc bộ lọc hiện tại.'
-                          : canManage
-                            ? 'Bắt đầu bằng cách tạo hồ sơ khách hàng đầu tiên trong phạm vi phụ trách của bạn.'
-                            : 'Chưa có khách hàng nào trong phạm vi hiển thị.'}
-                      </p>
-                      {query.trim() || statusFilter !== 'all' ? (
-                        <button
-                          type="button"
-                          className="cust-btn cust-btn--secondary"
-                          onClick={() => {
-                            setQuery('');
-                            setStatusFilter('all');
-                            setPage(1);
-                          }}
-                        >
-                          Xóa bộ lọc
-                        </button>
-                      ) : canManage ? (
-                        <button
-                          type="button"
-                          className="cust-btn cust-btn--primary"
-                          onClick={() => setCreateOpen(true)}
-                        >
-                          <Icon name="plus" size={16} />
-                          <span>Tạo khách hàng</span>
-                        </button>
-                      ) : null}
+                    <div className="cust-empty-panel">
+                      <div className={`cust-table-wrap${showMobileColumns ? ' cust-table-wrap--expanded' : ''}`}>
+                        <table className="cust-table" aria-label="Cột danh sách khách hàng">
+                          <thead><tr>
+                            <th>Mã KH</th><th>Tên KH</th><th>Mã số thuế</th>
+                            <th>Đại diện / Liên hệ</th><th>Phụ trách</th>
+                            <th>Trạng thái</th><th>Thao tác</th>
+                          </tr></thead>
+                        </table>
+                      </div>
+                      <div className="cust-state-card">
+                        <Icon name="building" size={28} />
+                        <h3>Chưa có hồ sơ khách hàng phù hợp</h3>
+                        <p>
+                          {query.trim() || statusFilter !== 'all'
+                            ? 'Không tìm thấy khách hàng nào khớp với từ khóa hoặc bộ lọc hiện tại.'
+                            : canManage
+                              ? 'Bắt đầu bằng cách tạo hồ sơ khách hàng đầu tiên trong phạm vi phụ trách của bạn.'
+                              : 'Chưa có khách hàng nào trong phạm vi hiển thị.'}
+                        </p>
+                        {query.trim() || statusFilter !== 'all' ? (
+                          <button
+                            type="button"
+                            className="cust-btn cust-btn--secondary"
+                            onClick={() => {
+                              setQuery('');
+                              setStatusFilter('all');
+                              setPage(1);
+                            }}
+                          >
+                            Xóa bộ lọc
+                          </button>
+                        ) : canManage ? (
+                          <button
+                            type="button"
+                            className="cust-btn cust-btn--primary"
+                            onClick={() => setCreateOpen(true)}
+                          >
+                            <Icon name="plus" size={16} />
+                            <span>Tạo khách hàng</span>
+                          </button>
+                        ) : null}
+                      </div>
                     </div>
                   ) : (
                     <>
-                      <div className="cust-table-wrap">
+                      <div className={`cust-table-wrap${showMobileColumns ? ' cust-table-wrap--expanded' : ''}`}>
                         <table className="cust-table">
                           <thead>
                             <tr>
@@ -538,6 +559,9 @@ export function CustomerManagement({
                       <div className="cust-pagination">
                         <span className="cust-pagination__info">
                           Hiển thị {first}–{last} trong {total} khách hàng
+                        </span>
+                        <span className="cust-pagination__info cust-pagination__info--mobile">
+                          {first}–{last} / {total} · {pageSize} / trang
                         </span>
                         <div className="cust-pagination__controls">
                           <span className="cust-pagination__size">{pageSize} / trang</span>

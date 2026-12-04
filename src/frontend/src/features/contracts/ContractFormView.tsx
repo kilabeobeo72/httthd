@@ -203,15 +203,24 @@ export function ContractFormView({
   return (
     <div className="ctr-form-view">
       <div className="ctr-form-header">
+        <div className="ctr-form-header__mobile-crumb">
+          Hợp đồng <span>/</span> {isEdit ? 'Chỉnh sửa' : 'Tạo mới'}
+        </div>
         <div className="ctr-form-header__title-row">
-          <h1>{isEdit && contract ? `Sửa hợp đồng ${contract.code}` : 'Lập hợp đồng nháp'}</h1>
+          <h1>
+            {isEdit && contract ? (
+              <>Sửa hợp đồng <span className="ctr-form-header__code-inline">{contract.code}</span></>
+            ) : 'Lập hợp đồng nháp'}
+          </h1>
           <span className="ctr-badge ctr-badge--draft">{contract?.status ?? 'Draft'}</span>
         </div>
+        {isEdit && contract && <span className="ctr-form-header__code-mobile">{contract.code}</span>}
         <p className="ctr-form-header__sub">
           {isEdit
             ? 'Mã HD-YYYY-000001 tự sinh • Đang chỉnh sửa bản nháp đã lưu'
             : 'Mã HD-YYYY-000001 tự sinh • Bản nháp chỉ được lưu, chưa gửi phê duyệt'}
         </p>
+        <p className="ctr-form-header__sub-mobile">Mã HD-YYYY-000001 tự sinh</p>
       </div>
 
       {generalError && (
@@ -229,7 +238,7 @@ export function ContractFormView({
             <span className="ctr-card__hint">Các trường có dấu * là bắt buộc</span>
           </div>
 
-          <div className="ctr-grid-3">
+          <div className="ctr-grid-3 ctr-grid-3--dates">
             <div className="ctr-field">
               <label htmlFor="ctr-customer">
                 Khách hàng <span className="ctr-required">*</span>
@@ -336,7 +345,7 @@ export function ContractFormView({
             </div>
           </div>
 
-          <div className="ctr-grid-3">
+          <div className="ctr-grid-3 ctr-grid-3--finance">
             <div className="ctr-field">
               <label htmlFor="ctr-value">
                 Giá trị <span className="ctr-required">*</span>

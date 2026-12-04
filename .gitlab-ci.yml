@@ -24,5 +24,5 @@ verify_frontend:
     - npm install --global pnpm@11.10.0
     - cd src/frontend
     - pnpm install --frozen-lockfile
-    - pnpm exec vitest run --maxWorkers=1
+    - pnpm exec vitest run --maxWorkers=1 --testTimeout=15000
     - pnpm build

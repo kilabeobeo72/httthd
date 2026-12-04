@@ -193,7 +193,7 @@ export function ContractDetailView({
       )}
 
       {/* Contract Information Card */}
-      <section className="ctr-card" aria-labelledby="ctr-detail-info">
+      <section className="ctr-card ctr-card--contract-info" aria-labelledby="ctr-detail-info">
         <div className="ctr-card__head">
           <h2 id="ctr-detail-info">Thông tin hợp đồng</h2>
           <span className="ctr-card__caption">Hồ sơ hợp đồng • US-03</span>
@@ -258,7 +258,7 @@ export function ContractDetailView({
       </section>
 
       {/* PDF Attachments Card */}
-      <section className="ctr-card ctr-card--flush" aria-labelledby="ctr-attachments-heading">
+      <section className="ctr-card ctr-card--flush ctr-card--attachments" aria-labelledby="ctr-attachments-heading">
         <div className="ctr-attachments-head">
           <div>
             <h2 id="ctr-attachments-heading">
