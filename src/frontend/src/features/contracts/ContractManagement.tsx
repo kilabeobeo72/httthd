@@ -75,6 +75,7 @@ export function ContractManagement({
   const [loading, setLoading] = useState(false);
   const [listError, setListError] = useState<string | null>(null);
   const [customers, setCustomers] = useState<CustomerItem[]>([]);
+  const [customerSearch, setCustomerSearch] = useState('');
   const [currencies, setCurrencies] = useState<CurrencyItem[]>([]);
   const [banner, setBanner] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -107,15 +108,29 @@ export function ContractManagement({
   }, [loadContracts]);
 
   useEffect(() => {
-    customerGateway
-      .list({ page: 1, pageSize: 100 })
-      .then((res) => setCustomers(res.items))
-      .catch(() => {});
+    let current = true;
+    const timeout = window.setTimeout(() => {
+      customerGateway
+        .list({ page: 1, pageSize: 100, search: customerSearch.trim() || undefined })
+        .then((res) => {
+          if (current) setCustomers(res.items);
+        })
+        .catch(() => {
+          if (current) setCustomers([]);
+        });
+    }, customerSearch ? 250 : 0);
+    return () => {
+      current = false;
+      window.clearTimeout(timeout);
+    };
+  }, [customerGateway, customerSearch]);
+
+  useEffect(() => {
     gateway
       .listCurrencies()
       .then(setCurrencies)
       .catch(() => {});
-  }, [customerGateway, gateway]);
+  }, [gateway]);
 
   async function openDetail(item: ContractItem) {
     setView({ kind: 'detail', contract: item });
@@ -324,12 +339,18 @@ export function ContractManagement({
               <ContractFormView
                 mode="create"
                 activeCustomers={activeCustomers}
+                customerSearch={customerSearch}
+                onCustomerSearch={setCustomerSearch}
                 currencies={currencies}
-                onCancel={() => setView({ kind: 'list' })}
+                onCancel={() => {
+                  setCustomerSearch('');
+                  setView({ kind: 'list' });
+                }}
                 onCreate={handleCreateDraft}
               />
             ) : view.kind === 'edit' ? (
               <ContractFormView
+                key={`${view.contract.id}:${view.contract.version}`}
                 mode="edit"
                 contract={view.contract}
                 activeCustomers={activeCustomers}
@@ -365,6 +386,8 @@ export function ContractManagement({
                         className="ctr-btn ctr-btn--primary"
                         onClick={() => {
                           setBanner(null);
+                          setCustomerSearch('');
+                          setCustomerFilter('all');
                           setView({ kind: 'create' });
                         }}
                       >
@@ -432,6 +455,18 @@ export function ContractManagement({
                       <option value="Expired">Expired</option>
                     </select>
 
+                    <input
+                      type="search"
+                      className="ctr-filter-select"
+                      aria-label="Tìm khách hàng để lọc"
+                      placeholder="Tìm mã, tên hoặc MST khách hàng"
+                      value={customerSearch}
+                      onChange={(e) => {
+                        setCustomerSearch(e.target.value);
+                        setCustomerFilter('all');
+                        setPage(1);
+                      }}
+                    />
                     <select
                       className="ctr-filter-select"
                       aria-label="Lọc theo khách hàng"

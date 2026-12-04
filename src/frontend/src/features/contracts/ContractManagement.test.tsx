@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { CustomerGateway, CustomerItem } from '../customers/customerGateway';
 import { ContractManagement } from './ContractManagement';
+import { ContractApiError } from './contractGateway';
 import type { AttachmentItem, ContractGateway, ContractItem, ContractPage } from './contractGateway';
 
 const activeCustomer: CustomerItem = {
@@ -214,7 +215,7 @@ describe('ContractManagement (US-03)', () => {
     await user.click(screen.getByRole('button', { name: /Lập hợp đồng/i }));
 
     expect(screen.getByRole('heading', { name: 'Lập hợp đồng nháp' })).toBeInTheDocument();
-    const custSelect = screen.getByLabelText(/Khách hàng/i);
+    const custSelect = screen.getByRole('combobox', { name: /^Khách hàng/ });
     expect(within(custSelect).getByText(/KH-2026-000001/)).toBeInTheDocument();
     expect(within(custSelect).queryByText(/KH-2026-000002/)).not.toBeInTheDocument();
 
@@ -233,6 +234,48 @@ describe('ContractManagement (US-03)', () => {
     await user.click(screen.getByRole('button', { name: 'Lưu bản nháp (Draft)' }));
     await waitFor(() => expect(gw.create).toHaveBeenCalledTimes(1));
     expect(await screen.findByRole('heading', { name: 'Hợp đồng HD-2026-000003' })).toBeInTheDocument();
+  });
+
+  it('finds an eligible customer beyond the first customer page for draft and filter', async () => {
+    const user = userEvent.setup();
+    const olderCustomer = {
+      ...activeCustomer,
+      id: 'cust-101',
+      code: 'KH-2026-000101',
+      name: 'Công ty Cũ',
+    };
+    const custGw = createCustomerGatewayMock();
+    const gw = createContractGatewayMock();
+    custGw.list = vi.fn().mockImplementation(async (query) => ({
+      items: query?.search ? [olderCustomer] : [activeCustomer],
+      page: 1,
+      pageSize: 100,
+      totalCount: query?.search ? 1 : 101,
+    }));
+
+    render(
+      <ContractManagement
+        gateway={gw}
+        customerGateway={custGw}
+        permissions={['CONTRACT_VIEW', 'CONTRACT_CREATE', 'CONTRACT_UPDATE']}
+      />,
+    );
+
+    await screen.findByText('HD-2026-000001');
+    await user.type(screen.getByRole('searchbox', { name: 'Tìm khách hàng để lọc' }), 'Công ty Cũ');
+    expect(await screen.findByRole('option', { name: /KH-2026-000101/ })).toBeInTheDocument();
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Lọc theo khách hàng' }), 'cust-101');
+
+    await user.click(screen.getByRole('button', { name: /Lập hợp đồng/i }));
+    await user.type(screen.getByRole('searchbox', { name: 'Tìm khách hàng để lập hợp đồng' }), 'Công ty Cũ');
+    expect(
+      await within(screen.getByRole('combobox', { name: /^Khách hàng/ })).findByText(/KH-2026-000101/),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Hủy' }));
+    expect(screen.getByRole('combobox', { name: 'Lọc theo khách hàng' })).toHaveValue('all');
+    await waitFor(() =>
+      expect(gw.list).toHaveBeenLastCalledWith(expect.objectContaining({ customerId: undefined })),
+    );
   });
 
   it('locks customer field on edit draft and submits version', async () => {
@@ -265,6 +308,43 @@ describe('ContractManagement (US-03)', () => {
         'ctr-1',
         expect.objectContaining({ version: 1, value: 1500000000 }),
       ),
+    );
+  });
+
+  it('reloads current fields after a concurrent update before allowing another save', async () => {
+    const user = userEvent.setup();
+    const freshContract = {
+      ...draftContract,
+      value: 1700000000,
+      paymentTerms: 'Điều khoản mới từ người sửa khác',
+      version: 2,
+    };
+    const gw = createContractGatewayMock({
+      get: vi.fn().mockResolvedValueOnce(draftContract).mockResolvedValueOnce(freshContract),
+      update: vi.fn().mockRejectedValueOnce(
+        new ContractApiError('Hồ sơ vừa được cập nhật.', 'CONCURRENT_UPDATE', undefined, 409),
+      ),
+    });
+
+    render(
+      <ContractManagement
+        gateway={gw}
+        customerGateway={createCustomerGatewayMock()}
+        permissions={['CONTRACT_VIEW', 'CONTRACT_CREATE', 'CONTRACT_UPDATE']}
+      />,
+    );
+
+    await screen.findByText('HD-2026-000001');
+    await user.click(screen.getByRole('button', { name: 'Sửa HD-2026-000001' }));
+    const valueInput = await screen.findByLabelText(/Giá trị/i);
+    expect(valueInput).toHaveValue('1200000000');
+
+    await user.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
+    await user.click(await screen.findByRole('button', { name: /Tải lại hồ sơ/i }));
+
+    expect(await screen.findByLabelText(/Giá trị/i)).toHaveValue('1700000000');
+    expect(screen.getByLabelText(/Điều khoản thanh toán/i)).toHaveValue(
+      'Điều khoản mới từ người sửa khác',
     );
   });
 

@@ -30,6 +30,7 @@ public sealed record ContractListResult(ContractPage? Page, IReadOnlyDictionary<
 public static class ContractInputValidator
 {
     public const int MaxTerms = 4000;
+    public const long MaxSafeValue = 9_007_199_254_740_991L;
 
     public sealed record Normalized(DateOnly StartDate, DateOnly EndDate, long Value, string CurrencyCode,
         string PaymentTerms, string ServiceTerms, int PaymentPeriods);
@@ -49,7 +50,7 @@ public static class ContractInputValidator
         if (input.Value is null) errors["value"] = "REQUIRED";
         else if (input.Value != decimal.Truncate(input.Value.Value)) errors["value"] = "NOT_INTEGER";
         else if (input.Value <= 0) errors["value"] = "MUST_BE_POSITIVE";
-        else if (input.Value > long.MaxValue) errors["value"] = "TOO_LARGE";
+        else if (input.Value > MaxSafeValue) errors["value"] = "TOO_LARGE";
         else amount = (long)input.Value.Value;
 
         var currency = input.CurrencyCode?.Trim().ToUpperInvariant() ?? string.Empty;

@@ -19,6 +19,8 @@ type Props = {
   mode: 'create' | 'edit';
   contract?: ContractItem;
   activeCustomers: CustomerItem[];
+  customerSearch?: string;
+  onCustomerSearch?: (search: string) => void;
   currencies: CurrencyItem[];
   onCancel: () => void;
   onCreate?: (data: ContractInputData, queuedFiles: File[]) => Promise<void>;
@@ -36,6 +38,8 @@ export function ContractFormView({
   mode,
   contract,
   activeCustomers,
+  customerSearch = '',
+  onCustomerSearch,
   currencies,
   onCancel,
   onCreate,
@@ -240,6 +244,18 @@ export function ContractFormView({
                 </>
               ) : (
                 <>
+                  <input
+                    type="search"
+                    className="ctr-input"
+                    aria-label="Tìm khách hàng để lập hợp đồng"
+                    placeholder="Tìm theo mã, tên hoặc MST"
+                    value={customerSearch}
+                    disabled={busy}
+                    onChange={(e) => {
+                      setCustomerId('');
+                      onCustomerSearch?.(e.target.value);
+                    }}
+                  />
                   <select
                     id="ctr-customer"
                     className={`ctr-input${fieldErrors.customerId ? ' is-error' : ''}`}
