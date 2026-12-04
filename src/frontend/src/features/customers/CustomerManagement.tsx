@@ -128,7 +128,7 @@ export function CustomerManagement({
     const created = await gateway.create(input);
     setBanner({
       type: 'success',
-      message: `Đã tạo khách hàng ${created.code} — ${created.name} thành công.`,
+      message: `Đã tạo khách hàng ${created.code} — ${created.name}.`,
     });
     setPage(1);
     await loadCustomers();
@@ -138,7 +138,7 @@ export function CustomerManagement({
     const updated = await gateway.update(id, input);
     setBanner({
       type: 'success',
-      message: `Đã cập nhật thông tin khách hàng ${updated.code} thành công.`,
+      message: `Đã cập nhật thông tin khách hàng ${updated.code}.`,
     });
     setSelectedCustomer((prev) => (prev && prev.id === id ? updated : prev));
     await loadCustomers();
@@ -157,7 +157,7 @@ export function CustomerManagement({
       message:
         mode === 'suspend'
           ? `Đã tạm ngưng khách hàng ${updated.code}. Các hợp đồng liên quan đã tạm dừng sử dụng.`
-          : `Đã kích hoạt lại khách hàng ${updated.code} thành công.`,
+          : `Đã kích hoạt lại khách hàng ${updated.code}.`,
     });
     setSelectedCustomer((prev) => (prev && prev.id === updated.id ? updated : prev));
     await loadCustomers();
@@ -327,7 +327,6 @@ export function CustomerManagement({
                 <div className="cust-heading">
                   <div>
                     <h1>Quản lý thông tin khách hàng</h1>
-                    <p>Theo dõi hồ sơ và trạng thái khách hàng trong phạm vi phụ trách.</p>
                   </div>
                   {canManage && (
                     <button
@@ -398,7 +397,7 @@ export function CustomerManagement({
                   </div>
 
                   <div className="cust-toolbar__scope" aria-live="polite">
-                    <span>Tổng trong phạm vi: <strong>{total}</strong></span>
+                    <span>Kết quả: <strong>{total}</strong> khách hàng</span>
                     <button
                       type="button"
                       className="cust-mobile-columns-toggle"
@@ -446,14 +445,16 @@ export function CustomerManagement({
                       </div>
                       <div className="cust-state-card">
                         <Icon name="building" size={28} />
-                        <h3>Chưa có hồ sơ khách hàng phù hợp</h3>
-                        <p>
+                        <h3>
                           {query.trim() || statusFilter !== 'all'
-                            ? 'Không tìm thấy khách hàng nào khớp với từ khóa hoặc bộ lọc hiện tại.'
-                            : canManage
-                              ? 'Bắt đầu bằng cách tạo hồ sơ khách hàng đầu tiên trong phạm vi phụ trách của bạn.'
-                              : 'Chưa có khách hàng nào trong phạm vi hiển thị.'}
-                        </p>
+                            ? 'Không tìm thấy khách hàng'
+                            : 'Chưa có khách hàng'}
+                        </h3>
+                        {query.trim() || statusFilter !== 'all' ? (
+                          <p>Thử từ khóa hoặc bộ lọc khác.</p>
+                        ) : canManage ? (
+                          <p>Tạo hồ sơ khách hàng đầu tiên.</p>
+                        ) : null}
                         {query.trim() || statusFilter !== 'all' ? (
                           <button
                             type="button"

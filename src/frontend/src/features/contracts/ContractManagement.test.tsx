@@ -311,6 +311,32 @@ describe('ContractManagement (US-03)', () => {
     );
   });
 
+  it('keeps a revision-requested contract labeled with its actual status while editing', async () => {
+    const user = userEvent.setup();
+    const revision = { ...draftContract, status: 'RevisionRequested' as const };
+    const gw = createContractGatewayMock({
+      list: vi.fn().mockResolvedValue({ items: [revision], page: 1, pageSize: 10, totalCount: 1 }),
+      get: vi.fn().mockResolvedValue(revision),
+      update: vi.fn().mockResolvedValue(revision),
+    });
+
+    render(
+      <ContractManagement
+        gateway={gw}
+        customerGateway={createCustomerGatewayMock()}
+        permissions={['CONTRACT_VIEW', 'CONTRACT_UPDATE']}
+      />,
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'Sửa HD-2026-000001' }));
+    expect(await screen.findByRole('heading', { name: 'Sửa hợp đồng HD-2026-000001' })).toBeInTheDocument();
+    expect(screen.getByText('Revision Requested')).toBeInTheDocument();
+    expect(screen.queryByText(/lưu ở trạng thái Draft/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
+    expect(await screen.findByRole('heading', { name: 'Hợp đồng HD-2026-000001' })).toBeInTheDocument();
+    expect(screen.getByText('Revision Requested')).toBeInTheDocument();
+  });
+
   it('reloads current fields after a concurrent update before allowing another save', async () => {
     const user = userEvent.setup();
     const freshContract = {

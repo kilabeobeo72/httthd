@@ -6,6 +6,7 @@ import { httpCustomerGateway } from '../customers/httpCustomerGateway';
 import type { SessionControls } from '../users/UserManagement';
 import { ContractDetailView } from './ContractDetailView';
 import { ContractFormView } from './ContractFormView';
+import { contractStatusLabel } from './contractStatusLabel';
 import type {
   ContractGateway,
   ContractInputData,
@@ -180,7 +181,7 @@ export function ContractManagement({
     } else {
       setBanner({
         type: 'success',
-        message: `Đã lập hợp đồng nháp ${created.code} thành công.`,
+        message: `Đã lập hợp đồng nháp ${created.code}.`,
       });
     }
     await loadContracts();
@@ -191,7 +192,7 @@ export function ContractManagement({
     const updated = await gateway.update(id, input);
     setBanner({
       type: 'success',
-      message: `Đã cập nhật hợp đồng ${updated.code} thành công.`,
+      message: `Đã cập nhật hợp đồng ${updated.code}.`,
     });
     await loadContracts();
     setView({ kind: 'detail', contract: updated });
@@ -379,7 +380,6 @@ export function ContractManagement({
                   <div>
                     <h1>Quản lý Hợp đồng</h1>
                     <span className="ctr-heading__mobile-total">{total} hợp đồng</span>
-                    <p>Theo dõi, tra cứu và quản lý toàn bộ hợp đồng khách hàng.</p>
                   </div>
                   {canCreate && (
                     <div className="ctr-heading__action">
@@ -404,7 +404,7 @@ export function ContractManagement({
                 <div className="ctr-kpi-strip" aria-label="Thống kê hợp đồng">
                   <div className="ctr-kpi-item">
                     <strong>{total}</strong>
-                    <span>Tất cả hợp đồng</span>
+                    <span>Hợp đồng phù hợp</span>
                   </div>
                   <div className="ctr-kpi-item">
                     <strong className="ctr-kpi-blue">{draftCount}</strong>
@@ -412,11 +412,11 @@ export function ContractManagement({
                   </div>
                   <div className="ctr-kpi-item">
                     <strong>{revisionCount}</strong>
-                    <span>Yêu cầu chỉnh sửa</span>
+                    <span>Yêu cầu chỉnh sửa (trang này)</span>
                   </div>
                   <div className="ctr-kpi-item">
                     <strong>{activeCount}</strong>
-                    <span>Đang hiệu lực</span>
+                    <span>Đang hiệu lực (trang này)</span>
                   </div>
                 </div>
 
@@ -448,7 +448,7 @@ export function ContractManagement({
                     >
                       <option value="all">Trạng thái: Tất cả</option>
                       <option value="Draft">Draft</option>
-                      <option value="RevisionRequested">Revision Requested</option>
+                      <option value="RevisionRequested">{contractStatusLabel('RevisionRequested')}</option>
                       <option value="Submitted">Submitted</option>
                       <option value="Approved">Approved</option>
                       <option value="Active">Active</option>
@@ -461,7 +461,7 @@ export function ContractManagement({
                       type="search"
                       className="ctr-filter-select ctr-filter-select--lookup"
                       aria-label="Tìm khách hàng để lọc"
-                      placeholder="Tìm mã, tên hoặc MST khách hàng"
+                      placeholder="Tìm khách hàng trong danh sách chọn"
                       value={customerSearch}
                       onChange={(e) => {
                         setCustomerSearch(e.target.value);
@@ -510,14 +510,16 @@ export function ContractManagement({
                   ) : !data || data.items.length === 0 ? (
                     <div className="ctr-state-card">
                       <Icon name="file" size={28} />
-                      <h3>Chưa có hợp đồng phù hợp</h3>
-                      <p>
+                      <h3>
                         {query.trim() || statusFilter !== 'all' || customerFilter !== 'all'
-                          ? 'Không tìm thấy hợp đồng nào khớp với điều kiện tìm kiếm hoặc bộ lọc.'
-                          : canCreate
-                            ? 'Bắt đầu bằng cách lập hợp đồng nháp đầu tiên cho khách hàng đang Active.'
-                            : 'Chưa có hợp đồng nào trong phạm vi hiển thị.'}
-                      </p>
+                          ? 'Không tìm thấy hợp đồng'
+                          : 'Chưa có hợp đồng'}
+                      </h3>
+                      {query.trim() || statusFilter !== 'all' || customerFilter !== 'all' ? (
+                        <p>Thử từ khóa hoặc bộ lọc khác.</p>
+                      ) : canCreate ? (
+                        <p>Lập hợp đồng nháp đầu tiên cho khách hàng đang hoạt động.</p>
+                      ) : null}
                       {canCreate && !query.trim() && statusFilter === 'all' && customerFilter === 'all' && (
                         <button
                           type="button"
@@ -577,7 +579,7 @@ export function ContractManagement({
                                       <span
                                         className={`ctr-badge ctr-badge--${item.status.toLowerCase()}`}
                                       >
-                                        {item.status}
+                                        {contractStatusLabel(item.status)}
                                       </span>
                                       {item.onHold && (
                                         <span className="ctr-badge ctr-badge--hold">

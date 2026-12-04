@@ -3,7 +3,7 @@ import { Icon } from '../../shared/ui/Icon';
 import { useDialogFocus } from '../../shared/ui/useDialogFocus';
 import type { AttachmentItem } from './contractGateway';
 import { ContractApiError } from './contractGateway';
-import { MAX_PDF_FILES, validatePdfFileClient } from './httpContractGateway';
+import { validatePdfFileClient } from './httpContractGateway';
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -13,12 +13,10 @@ function formatBytes(bytes: number): string {
 
 export function ReplacePdfModal({
   attachment,
-  currentCount,
   onClose,
   onConfirm,
 }: {
   attachment: AttachmentItem;
-  currentCount: number;
   onClose: () => void;
   onConfirm: (file: File) => Promise<void>;
 }) {
@@ -93,12 +91,11 @@ export function ReplacePdfModal({
         }}
         onClick={(e) => e.stopPropagation()}
       >
-        <span className="ctr-modal__eyebrow ctr-modal__eyebrow--info">THAY TỆP PDF</span>
         <h2 id="ctr-replace-pdf-title" className="ctr-modal__title">
           Thay tệp PDF
         </h2>
         <p className="ctr-modal__desc">
-          Chọn PDF mới thay cho <strong>{attachment.fileName}</strong> (giữ nguyên số tệp, lưu audit).
+          Thay <strong>{attachment.fileName}</strong> và lưu lịch sử thao tác.
         </p>
 
         <form onSubmit={handleSubmit} className="ctr-modal__form" noValidate>
@@ -123,18 +120,14 @@ export function ReplacePdfModal({
               disabled={busy}
               onChange={(e) => handleFileChange(e.target.files?.[0] ?? null)}
             />
-            <span className="ctr-pdf-picker__link">Chọn PDF mới</span>
-            <span className="ctr-pdf-picker__hint">PDF thực, ≤ 10 MB/tệp</span>
+            <span className="ctr-pdf-picker__link">Chọn tệp PDF</span>
+            <span className="ctr-pdf-picker__hint">Tối đa 10 MB</span>
             {selectedFile && (
               <span className="ctr-pdf-picker__selected">
                 {selectedFile.name} • {formatBytes(selectedFile.size)}
               </span>
             )}
           </div>
-
-          <p className="ctr-modal__meta">
-            Số lượng sau khi thay: {currentCount} / {MAX_PDF_FILES} tệp
-          </p>
 
           {error && (
             <div className="ctr-alert ctr-alert--error" role="alert">
@@ -213,17 +206,12 @@ export function DeletePdfModal({
         }}
         onClick={(e) => e.stopPropagation()}
       >
-        <span className="ctr-modal__eyebrow ctr-modal__eyebrow--danger">XÓA TỆP PDF</span>
         <h2 id="ctr-delete-pdf-title" className="ctr-modal__title">
           Xóa tệp PDF
         </h2>
         <p className="ctr-modal__desc">
-          Gỡ <strong>{attachment.fileName}</strong> khỏi danh sách hiện hành (giữ lịch sử truy vết).
+          Gỡ <strong>{attachment.fileName}</strong> khỏi danh sách. Lịch sử thao tác vẫn được lưu.
         </p>
-
-        <div className="ctr-modal__note-box">
-          Chỉ gỡ khỏi danh sách hiện hành. Lịch sử thao tác vẫn được lưu để truy vết.
-        </div>
 
         {error && (
           <div className="ctr-alert ctr-alert--error" role="alert">

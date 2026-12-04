@@ -106,7 +106,7 @@ describe('CustomerManagement (US-01)', () => {
     expect(await screen.findByText('KH-2026-000001')).toBeInTheDocument();
     expect(screen.getByText('Công ty TNHH Vận tải Biển Đông')).toBeInTheDocument();
     expect(screen.getByText('0301234567')).toBeInTheDocument();
-    expect(screen.getByText(/Tổng trong phạm vi:/)).toHaveTextContent('Tổng trong phạm vi: 2');
+    expect(screen.getByText(/Kết quả:/)).toHaveTextContent('Kết quả: 2 khách hàng');
 
     await user.click(screen.getByRole('button', { name: 'Suspended' }));
     await waitFor(() =>
