@@ -21,6 +21,24 @@ function gateway(overrides: Partial<AuthGateway> = {}): AuthGateway {
 }
 
 describe('AuthApp', () => {
+  it('opens customer management directly for a sales account with CUSTOMER_VIEW', async () => {
+    const customerGateway = {
+      list: vi.fn().mockResolvedValue({ items: [], page: 1, pageSize: 10, totalCount: 0 }),
+      get: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(),
+      suspend: vi.fn(),
+      reactivate: vi.fn(),
+    };
+    const api = gateway({ currentSession: vi.fn().mockResolvedValue({
+      kind: 'normal', displayName: 'Minh Anh', permissions: ['CUSTOMER_VIEW', 'CUSTOMER_MANAGE'],
+    }) });
+    render(<AuthApp gateway={api} customerGateway={customerGateway} />);
+    expect(await screen.findByRole('heading', { name: 'Quản lý thông tin khách hàng' }, { timeout: 5_000 })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Quản lý người dùng' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Vai trò & phân quyền' })).not.toBeInTheDocument();
+  }, 15_000);
+
   it('opens only role management for an account with ROLE_VIEW', async () => {
     const api = gateway({ currentSession: vi.fn().mockResolvedValue({
       kind: 'normal', displayName: 'An', permissions: ['ROLE_VIEW'],

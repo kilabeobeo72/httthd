@@ -7,21 +7,27 @@ import { LoginForm } from './LoginForm';
 import type { AuthGateway, Session } from './authGateway';
 import type { UserGateway } from '../users/userGateway';
 import type { RoleGateway } from '../roles/roleGateway';
+import type { CustomerGateway } from '../customers/customerGateway';
 
 const DemoUsers = import.meta.env.DEV
   ? lazy(async () => ({ default: (await import('../users-preview/UserManagementPreview')).UserManagementPreview }))
   : null;
 const RealUsers = lazy(async () => ({ default: (await import('../users/UserManagement')).UserManagement }));
 const RealRoles = lazy(async () => ({ default: (await import('../roles/RoleManagement')).RoleManagement }));
+const RealCustomers = lazy(async () => ({ default: (await import('../customers/CustomerManagement')).CustomerManagement }));
+
+type AppTab = 'users' | 'roles' | 'customers';
 
 export function AuthApp({
   gateway,
   userGateway,
   roleGateway,
+  customerGateway,
 }: {
   gateway: AuthGateway;
   userGateway?: UserGateway;
   roleGateway?: RoleGateway;
+  customerGateway?: CustomerGateway;
 }) {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [notice, setNotice] = useState('');
@@ -29,7 +35,7 @@ export function AuthApp({
   const [logoutError, setLogoutError] = useState('');
   const [confirmingLogout, setConfirmingLogout] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
-  const [currentTab, setCurrentTab] = useState<'users' | 'roles'>('users');
+  const [currentTab, setCurrentTab] = useState<AppTab>('users');
 
   useEffect(() => {
     let active = true;
@@ -81,36 +87,80 @@ export function AuthApp({
     finally { setLoggingOut(false); setConfirmingLogout(false); }
   }
 
-  if (session === undefined) return <div className="app-loading" role="status">Đang kiểm tra phiên làm việc...</div>;
-  const modalOpen = !!session && (session.kind === 'restricted' || changing || confirmingLogout);
-  const UsersComponent = userGateway ? RealUsers : (DemoUsers ?? RealUsers);
   const permissions = session?.permissions ?? [];
   const canViewUsers = permissions.includes('USER_VIEW');
   const canViewRoles = permissions.includes('ROLE_VIEW');
-  const visibleItems = [canViewUsers && 'users', canViewRoles && 'roles'].filter((item): item is string => Boolean(item));
-  const activeTab = currentTab === 'roles' && canViewRoles || !canViewUsers && canViewRoles ? 'roles' : 'users';
+  const canViewCustomers = permissions.includes('CUSTOMER_VIEW');
+  const visibleItems = [
+    canViewCustomers && 'customers',
+    canViewUsers && 'users',
+    canViewRoles && 'roles',
+  ].filter((item): item is AppTab => Boolean(item));
+
+  const isTabAllowed = (tab: AppTab) =>
+    (tab === 'users' && canViewUsers) ||
+    (tab === 'roles' && canViewRoles) ||
+    (tab === 'customers' && canViewCustomers);
+
+  const fallbackTab: AppTab = canViewUsers ? 'users' : canViewRoles ? 'roles' : 'customers';
+  const activeTab: AppTab = isTabAllowed(currentTab) ? currentTab : fallbackTab;
+
+  useEffect(() => {
+    if (!session || session.kind !== 'normal') {
+      document.title = 'Đăng nhập | ABC Logistics';
+      return;
+    }
+    const titles: Record<AppTab, string> = {
+      customers: 'Quản lý khách hàng | ABC Logistics',
+      users: 'Quản lý người dùng | ABC Logistics',
+      roles: 'Vai trò & phân quyền | ABC Logistics',
+    };
+    document.title = titles[activeTab];
+  }, [session, activeTab]);
+
+  if (session === undefined) return <div className="app-loading" role="status">Đang kiểm tra phiên làm việc...</div>;
+  const modalOpen = !!session && (session.kind === 'restricted' || changing || confirmingLogout);
+  const UsersComponent = userGateway ? RealUsers : (DemoUsers ?? RealUsers);
+
+  const handleNavigateTab = (tab: string) => {
+    if (tab === 'users' && canViewUsers) setCurrentTab('users');
+    else if (tab === 'roles' && canViewRoles) setCurrentTab('roles');
+    else if (tab === 'customers' && canViewCustomers) setCurrentTab('customers');
+  };
+
+  const sessionControls = session
+    ? {
+        displayName: session.displayName,
+        onChangePassword: () => { setLogoutError(''); setChanging(true); },
+        onLogout: () => setConfirmingLogout(true),
+        logoutError,
+      }
+    : undefined;
 
   return <div className={session?.kind === 'normal' ? 'demo-app' : 'auth-shell'}>
     {session?.kind === 'normal' ? <div inert={modalOpen} aria-hidden={modalOpen}>
-      {!canViewUsers && !canViewRoles ? <main className="app-loading">
+      {visibleItems.length === 0 ? <main className="app-loading">
         <p>Bạn chưa có quyền sử dụng chức năng quản trị hệ thống.</p>
         <button type="button" onClick={() => setChanging(true)}>Đổi mật khẩu</button>
         <button type="button" onClick={() => setConfirmingLogout(true)}>Đăng xuất</button>
-      </main> : activeTab === 'roles' ? (
+      </main> : activeTab === 'customers' ? (
+        <Suspense fallback={<div className="app-loading" role="status">Đang mở màn quản lý khách hàng...</div>}>
+          <RealCustomers
+            gateway={customerGateway}
+            permissions={permissions}
+            visibleNavItems={visibleItems}
+            sessionControls={sessionControls}
+            onNavigateTab={handleNavigateTab}
+          />
+        </Suspense>
+      ) : activeTab === 'roles' ? (
         <Suspense fallback={<div className="app-loading" role="status">Đang mở màn quản lý vai trò...</div>}>
           <RealRoles
             gateway={roleGateway}
             grantedPermissions={permissions}
             visibleNavItems={visibleItems}
-            sessionControls={{
-              displayName: session.displayName,
-              onChangePassword: () => { setLogoutError(''); setChanging(true); },
-              onLogout: () => setConfirmingLogout(true),
-              logoutError,
-            }}
-            onNavigateTab={(tab) => {
-              if (tab === 'users') setCurrentTab('users');
-            }}
+            sessionControls={sessionControls}
+            onNavigateTab={handleNavigateTab}
           />
         </Suspense>
       ) : (
@@ -120,15 +170,8 @@ export function AuthApp({
             roleGateway={roleGateway}
             permissions={permissions}
             visibleNavItems={visibleItems}
-            sessionControls={{
-              displayName: session.displayName,
-              onChangePassword: () => { setLogoutError(''); setChanging(true); },
-              onLogout: () => setConfirmingLogout(true),
-              logoutError,
-            }}
-            onNavigateTab={(tab) => {
-              if (tab === 'roles') setCurrentTab('roles');
-            }}
+            sessionControls={sessionControls}
+            onNavigateTab={handleNavigateTab}
           />
         </Suspense>
       )}

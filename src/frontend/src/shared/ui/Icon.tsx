@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
 
-export type IconName = 'box' | 'login' | 'user' | 'users' | 'lock' | 'unlock' | 'key' | 'search' | 'plus' | 'chevronLeft' | 'chevronRight' | 'chevronDown' | 'chevronUp' | 'close' | 'menu' | 'settings' | 'eye' | 'eyeOff' | 'arrow' | 'shield' | 'file' | 'chart' | 'calculator' | 'headphones' | 'info' | 'check' | 'pencil' | 'triangleAlert' | 'save';
+export type IconName = 'box' | 'building' | 'login' | 'user' | 'users' | 'lock' | 'unlock' | 'key' | 'search' | 'plus' | 'chevronLeft' | 'chevronRight' | 'chevronDown' | 'chevronUp' | 'close' | 'menu' | 'settings' | 'eye' | 'eyeOff' | 'arrow' | 'shield' | 'file' | 'chart' | 'calculator' | 'headphones' | 'info' | 'check' | 'pencil' | 'triangleAlert' | 'save' | 'refresh';
 
 export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
   const paths: Record<IconName, ReactNode> = {
     box: <><path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="M3 7v10l9 5 9-5V7M12 12v10"/></>,
+    building: <><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4M10 10h4M10 14h4M10 18h4"/></>,
     login: <><path d="M10 4h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-7"/><path d="m12 8 4 4-4 4M16 12H4"/></>,
     user: <><circle cx="12" cy="8" r="3"/><path d="M5 20a7 7 0 0 1 14 0"/></>,
     users: <><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M16 5a3 3 0 0 1 0 6m2 3a6 6 0 0 1 3 6"/></>,
@@ -33,6 +34,7 @@ export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
     pencil: <><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></>,
     triangleAlert: <><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4m0 4h.01"/></>,
     save: <><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></>,
+    refresh: <><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></>,
   };
   return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">{paths[name]}</svg>;
 }

@@ -17,6 +17,7 @@ export const APP_NAV_SECTIONS: NavSection[] = [
     title: 'KHÔNG GIAN LÀM VIỆC',
     items: [
       { id: 'overview', label: 'Tổng quan', icon: 'chart' },
+      { id: 'customers', label: 'Khách hàng', icon: 'building' },
       { id: 'contracts', label: 'Hợp đồng', icon: 'file' },
       { id: 'prices', label: 'Bảng giá', icon: 'calculator' },
       { id: 'volume', label: 'Sản lượng', icon: 'box' },
