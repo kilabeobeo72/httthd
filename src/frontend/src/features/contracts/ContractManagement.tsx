@@ -226,6 +226,7 @@ export function ContractManagement({
 
         <div className="ctr-workspace">
           <header className="ctr-topbar">
+            <span className="ctr-topbar__brand">ABC <small>LOGISTICS</small></span>
             <button
               type="button"
               className="ctr-topbar__menu"
@@ -377,6 +378,7 @@ export function ContractManagement({
                 <div className="ctr-heading">
                   <div>
                     <h1>Quản lý Hợp đồng</h1>
+                    <span className="ctr-heading__mobile-total">{total} hợp đồng</span>
                     <p>Theo dõi, tra cứu và quản lý toàn bộ hợp đồng khách hàng.</p>
                   </div>
                   {canCreate && (
@@ -436,7 +438,7 @@ export function ContractManagement({
                     </label>
 
                     <select
-                      className="ctr-filter-select"
+                      className="ctr-filter-select ctr-filter-select--status"
                       aria-label="Lọc theo trạng thái hợp đồng"
                       value={statusFilter}
                       onChange={(e) => {
@@ -457,7 +459,7 @@ export function ContractManagement({
 
                     <input
                       type="search"
-                      className="ctr-filter-select"
+                      className="ctr-filter-select ctr-filter-select--lookup"
                       aria-label="Tìm khách hàng để lọc"
                       placeholder="Tìm mã, tên hoặc MST khách hàng"
                       value={customerSearch}
@@ -468,7 +470,7 @@ export function ContractManagement({
                       }}
                     />
                     <select
-                      className="ctr-filter-select"
+                      className="ctr-filter-select ctr-filter-select--customer"
                       aria-label="Lọc theo khách hàng"
                       value={customerFilter}
                       onChange={(e) => {
@@ -530,7 +532,7 @@ export function ContractManagement({
                   ) : (
                     <>
                       <div className="ctr-table-wrap">
-                        <table className="ctr-table">
+                        <table className="ctr-table ctr-table--contracts">
                           <thead>
                             <tr>
                               <th>Mã HĐ</th>

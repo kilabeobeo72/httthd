@@ -27,6 +27,7 @@ export function CustomerStatusModal({
   const [reasonError, setReasonError] = useState('');
   const [serverError, setServerError] = useState('');
   const [isConflict, setIsConflict] = useState(false);
+  const [canRetry, setCanRetry] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const isSuspend = mode === 'suspend';
@@ -36,6 +37,7 @@ export function CustomerStatusModal({
     setReasonError('');
     setServerError('');
     setIsConflict(false);
+    setCanRetry(false);
 
     const trimmed = reason.trim();
     if (!isSuspend && !trimmed) {
@@ -59,6 +61,9 @@ export function CustomerStatusModal({
           setServerError(err.message);
         } else if (err.fields?.reason) {
           setReasonError(translateCustomerFieldError('reason', err.fields.reason));
+        } else if (err.status === undefined || err.status >= 500) {
+          setServerError('Không thể lưu trạng thái. Vui lòng thử lại. Dữ liệu bạn nhập được giữ nguyên.');
+          setCanRetry(true);
         } else {
           setServerError(err.message);
         }
@@ -163,15 +168,9 @@ export function CustomerStatusModal({
               </div>
             ) : null}
 
-            <div className="cust-field">
+            {!isSuspend && <div className="cust-field">
               <label htmlFor="cust-status-reason">
-                {isSuspend ? (
-                  'Lý do tạm ngưng (tùy chọn)'
-                ) : (
-                  <>
-                    Lý do kích hoạt lại <span className="cust-required">*</span>
-                  </>
-                )}
+                Lý do kích hoạt lại <span className="cust-required">*</span>
               </label>
               <textarea
                 ref={reasonRef}
@@ -180,18 +179,17 @@ export function CustomerStatusModal({
                 rows={4}
                 maxLength={500}
                 disabled={busy}
-                placeholder={
-                  isSuspend
-                    ? 'Nhập lý do tạm ngưng khách hàng (không bắt buộc)...'
-                    : 'Nhập lý do kích hoạt lại khách hàng...'
-                }
+                placeholder="Nhập lý do kích hoạt lại khách hàng..."
                 value={reason}
                 aria-invalid={Boolean(reasonError)}
                 aria-describedby={reasonError ? 'cust-reason-error' : undefined}
                 onChange={(e) => {
                   setReason(e.target.value);
                   if (reasonError) setReasonError('');
-                  if (serverError) setServerError('');
+                  if (serverError) {
+                    setServerError('');
+                    setCanRetry(false);
+                  }
                 }}
               />
               {reasonError && (
@@ -199,7 +197,7 @@ export function CustomerStatusModal({
                   {reasonError}
                 </p>
               )}
-            </div>
+            </div>}
 
             {!isSuspend && (
               <div className="cust-alert cust-alert--info">
@@ -239,6 +237,8 @@ export function CustomerStatusModal({
               >
                 {busy
                   ? 'Đang xử lý...'
+                  : canRetry
+                    ? 'Thử lại'
                   : isSuspend
                     ? 'Xác nhận tạm ngưng'
                     : 'Xác nhận kích hoạt lại'}

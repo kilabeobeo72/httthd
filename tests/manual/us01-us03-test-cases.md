@@ -10,7 +10,7 @@
 | Môi trường dự kiến | .NET 10 API, PostgreSQL test riêng, TestServer/API; kho tệp test riêng. Không dùng dữ liệu production. |
 | Tiền điều kiện chung | DB test đã áp migration; có tài khoản `ADMIN`, hai tài khoản `SALES` độc lập (`sales1`, `sales2`) và tài khoản không có quyền; mỗi ca tạo dữ liệu riêng hoặc làm sạch DB sau ca. |
 | Tệp PDF hợp lệ mẫu | Nội dung bắt đầu `%PDF-1.4`; dùng tệp test nhỏ, không chứa dữ liệu thật. |
-| Trạng thái tài liệu | Bộ test backend tự động US-01/US-03 đã chạy: 84 đạt, 0 lỗi, 0 bỏ qua. UI/Figma và các bước kiểm thử thủ công chưa thực hiện. |
+| Trạng thái tài liệu | Bảng ca bên dưới là mốc 03/12/2026: 84 test backend đạt, UI/thủ công chưa chạy ở thời điểm đó. Cập nhật 04/12/2026: 87/87 test backend US-01/US-03 đạt; bằng chứng UI, API QA, DB, audit và PDF nằm trong [báo cáo E2E](../../docs/qa/us01-us03-e2e-results.md). |
 
 ### Phạm vi kiểm thử
 
