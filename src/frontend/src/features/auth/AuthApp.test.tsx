@@ -21,6 +21,40 @@ function gateway(overrides: Partial<AuthGateway> = {}): AuthGateway {
 }
 
 describe('AuthApp', () => {
+  it('opens customer management and switches to contracts for a sales account', async () => {
+    const user = userEvent.setup();
+    const customerGateway = {
+      list: vi.fn().mockResolvedValue({ items: [], page: 1, pageSize: 10, totalCount: 0 }),
+      get: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(),
+      suspend: vi.fn(),
+      reactivate: vi.fn(),
+    };
+    const contractGateway = {
+      listCurrencies: vi.fn().mockResolvedValue([{ code: 'VND', name: 'VND' }]),
+      list: vi.fn().mockResolvedValue({ items: [], page: 1, pageSize: 10, totalCount: 0 }),
+      get: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(),
+      listAttachments: vi.fn().mockResolvedValue([]),
+      uploadAttachment: vi.fn(),
+      replaceAttachment: vi.fn(),
+      deleteAttachment: vi.fn(),
+      downloadAttachmentUrl: vi.fn(),
+    };
+    const api = gateway({ currentSession: vi.fn().mockResolvedValue({
+      kind: 'normal', displayName: 'Minh Anh', permissions: ['CUSTOMER_VIEW', 'CUSTOMER_MANAGE', 'CONTRACT_VIEW', 'CONTRACT_CREATE'],
+    }) });
+    render(<AuthApp gateway={api} customerGateway={customerGateway} contractGateway={contractGateway} />);
+    expect(await screen.findByRole('heading', { name: 'Quản lý thông tin khách hàng' }, { timeout: 5_000 })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Quản lý người dùng' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Vai trò & phân quyền' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Hợp đồng' }));
+    expect(await screen.findByRole('heading', { name: 'Quản lý Hợp đồng' }, { timeout: 5_000 })).toBeInTheDocument();
+  }, 15_000);
+
   it('opens only role management for an account with ROLE_VIEW', async () => {
     const api = gateway({ currentSession: vi.fn().mockResolvedValue({
       kind: 'normal', displayName: 'An', permissions: ['ROLE_VIEW'],

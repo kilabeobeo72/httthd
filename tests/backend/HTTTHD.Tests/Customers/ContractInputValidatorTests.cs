@@ -53,12 +53,22 @@ public sealed class ContractInputValidatorTests
     [InlineData("0", "MUST_BE_POSITIVE")]
     [InlineData("-5", "MUST_BE_POSITIVE")]
     [InlineData("10.5", "NOT_INTEGER")]
+    [InlineData("9007199254740992", "TOO_LARGE")]
     [InlineData("99999999999999999999", "TOO_LARGE")]
     public void ValueMustBeAPositiveWholeNumber(string raw, string code)
     {
         Assert.False(ContractInputValidator.TryNormalize(
             Valid(value: decimal.Parse(raw, CultureInfo.InvariantCulture)), true, out _, out var errors));
         Assert.Equal(code, errors["value"]);
+    }
+
+    [Fact]
+    public void LargestJavascriptSafeValueIsAccepted()
+    {
+        Assert.True(ContractInputValidator.TryNormalize(Valid(value: 9007199254740991m), true,
+            out var value, out var errors));
+        Assert.Empty(errors);
+        Assert.Equal(9007199254740991L, value.Value);
     }
 
     [Theory]

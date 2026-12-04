@@ -46,7 +46,7 @@ Trạng thái: **bản thực hiện đầu tiên, chưa build/chạy thử.** C
 | --- | --- | --- |
 | `customerId` | bắt buộc khi tạo; khách hàng phải tồn tại, thuộc người tạo và `Active` | `REQUIRED`, `NOT_FOUND` (không tồn tại/ngoài phạm vi), `CUSTOMER_SUSPENDED`, `IMMUTABLE` (PUT đổi khách hàng) |
 | `startDate`, `endDate` | bắt buộc; ngày bắt đầu không sau ngày kết thúc | `REQUIRED`, `BEFORE_START` (trên `endDate`) |
-| `value` | số nguyên dương, không thập phân | `REQUIRED`, `NOT_INTEGER`, `MUST_BE_POSITIVE`, `TOO_LARGE` |
+| `value` | số nguyên dương, không thập phân, tối đa 9.007.199.254.740.991 để JSON/JavaScript giữ chính xác | `REQUIRED`, `NOT_INTEGER`, `MUST_BE_POSITIVE`, `TOO_LARGE` |
 | `currencyCode` | mã đang bật trong danh mục, không phân biệt hoa/thường | `REQUIRED`, `UNSUPPORTED` |
 | `paymentTerms`, `serviceTerms` | bắt buộc, ≤ 4000 | `REQUIRED`, `TOO_LONG` |
 | `paymentPeriods` | số nguyên dương | `REQUIRED`, `NOT_INTEGER`, `MUST_BE_POSITIVE`, `TOO_LARGE` |

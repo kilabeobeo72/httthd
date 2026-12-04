@@ -180,7 +180,7 @@ describe('RoleManagement Component', () => {
     // Matrix view rendered
     expect(screen.getByText('Cấu hình Phân quyền Vai trò SALES')).toBeInTheDocument();
     expect(screen.getByText('Quản trị hệ thống (US)')).toBeInTheDocument();
-    expect(screen.getByText('Khách hàng')).toBeInTheDocument();
+    expect(screen.getAllByText('Khách hàng').length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText('Hợp đồng & Phụ lục')).toBeInTheDocument();
 
     // Click "Lưu phân quyền"
