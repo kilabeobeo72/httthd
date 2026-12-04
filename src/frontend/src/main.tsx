@@ -5,6 +5,7 @@ import { httpGateway } from './features/auth/httpGateway';
 import { httpUserGateway } from './features/users/httpUserGateway';
 import { httpRoleGateway } from './features/roles/httpRoleGateway';
 import { httpCustomerGateway } from './features/customers/httpCustomerGateway';
+import { httpContractGateway } from './features/contracts/httpContractGateway';
 import './shared/styles/fonts.css';
 import './shared/styles/tokens.css';
 import './shared/styles/global.css';
@@ -21,6 +22,7 @@ if (import.meta.env.DEV && new URLSearchParams(window.location.search).get('prev
         userGateway={httpUserGateway}
         roleGateway={httpRoleGateway}
         customerGateway={httpCustomerGateway}
+        contractGateway={httpContractGateway}
       />
     </React.StrictMode>,
   );

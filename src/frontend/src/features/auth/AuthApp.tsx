@@ -8,6 +8,7 @@ import type { AuthGateway, Session } from './authGateway';
 import type { UserGateway } from '../users/userGateway';
 import type { RoleGateway } from '../roles/roleGateway';
 import type { CustomerGateway } from '../customers/customerGateway';
+import type { ContractGateway } from '../contracts/contractGateway';
 
 const DemoUsers = import.meta.env.DEV
   ? lazy(async () => ({ default: (await import('../users-preview/UserManagementPreview')).UserManagementPreview }))
@@ -15,19 +16,22 @@ const DemoUsers = import.meta.env.DEV
 const RealUsers = lazy(async () => ({ default: (await import('../users/UserManagement')).UserManagement }));
 const RealRoles = lazy(async () => ({ default: (await import('../roles/RoleManagement')).RoleManagement }));
 const RealCustomers = lazy(async () => ({ default: (await import('../customers/CustomerManagement')).CustomerManagement }));
+const RealContracts = lazy(async () => ({ default: (await import('../contracts/ContractManagement')).ContractManagement }));
 
-type AppTab = 'users' | 'roles' | 'customers';
+type AppTab = 'users' | 'roles' | 'customers' | 'contracts';
 
 export function AuthApp({
   gateway,
   userGateway,
   roleGateway,
   customerGateway,
+  contractGateway,
 }: {
   gateway: AuthGateway;
   userGateway?: UserGateway;
   roleGateway?: RoleGateway;
   customerGateway?: CustomerGateway;
+  contractGateway?: ContractGateway;
 }) {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [notice, setNotice] = useState('');
@@ -91,8 +95,10 @@ export function AuthApp({
   const canViewUsers = permissions.includes('USER_VIEW');
   const canViewRoles = permissions.includes('ROLE_VIEW');
   const canViewCustomers = permissions.includes('CUSTOMER_VIEW');
+  const canViewContracts = permissions.includes('CONTRACT_VIEW');
   const visibleItems = [
     canViewCustomers && 'customers',
+    canViewContracts && 'contracts',
     canViewUsers && 'users',
     canViewRoles && 'roles',
   ].filter((item): item is AppTab => Boolean(item));
@@ -100,9 +106,16 @@ export function AuthApp({
   const isTabAllowed = (tab: AppTab) =>
     (tab === 'users' && canViewUsers) ||
     (tab === 'roles' && canViewRoles) ||
-    (tab === 'customers' && canViewCustomers);
+    (tab === 'customers' && canViewCustomers) ||
+    (tab === 'contracts' && canViewContracts);
 
-  const fallbackTab: AppTab = canViewUsers ? 'users' : canViewRoles ? 'roles' : 'customers';
+  const fallbackTab: AppTab = canViewUsers
+    ? 'users'
+    : canViewRoles
+      ? 'roles'
+      : canViewCustomers
+        ? 'customers'
+        : 'contracts';
   const activeTab: AppTab = isTabAllowed(currentTab) ? currentTab : fallbackTab;
 
   useEffect(() => {
@@ -112,6 +125,7 @@ export function AuthApp({
     }
     const titles: Record<AppTab, string> = {
       customers: 'Quản lý khách hàng | ABC Logistics',
+      contracts: 'Quản lý hợp đồng | ABC Logistics',
       users: 'Quản lý người dùng | ABC Logistics',
       roles: 'Vai trò & phân quyền | ABC Logistics',
     };
@@ -126,6 +140,7 @@ export function AuthApp({
     if (tab === 'users' && canViewUsers) setCurrentTab('users');
     else if (tab === 'roles' && canViewRoles) setCurrentTab('roles');
     else if (tab === 'customers' && canViewCustomers) setCurrentTab('customers');
+    else if (tab === 'contracts' && canViewContracts) setCurrentTab('contracts');
   };
 
   const sessionControls = session
@@ -143,7 +158,18 @@ export function AuthApp({
         <p>Bạn chưa có quyền sử dụng chức năng quản trị hệ thống.</p>
         <button type="button" onClick={() => setChanging(true)}>Đổi mật khẩu</button>
         <button type="button" onClick={() => setConfirmingLogout(true)}>Đăng xuất</button>
-      </main> : activeTab === 'customers' ? (
+      </main> : activeTab === 'contracts' ? (
+        <Suspense fallback={<div className="app-loading" role="status">Đang mở màn quản lý hợp đồng...</div>}>
+          <RealContracts
+            gateway={contractGateway}
+            customerGateway={customerGateway}
+            permissions={permissions}
+            visibleNavItems={visibleItems}
+            sessionControls={sessionControls}
+            onNavigateTab={handleNavigateTab}
+          />
+        </Suspense>
+      ) : activeTab === 'customers' ? (
         <Suspense fallback={<div className="app-loading" role="status">Đang mở màn quản lý khách hàng...</div>}>
           <RealCustomers
             gateway={customerGateway}
