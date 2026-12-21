@@ -53,6 +53,7 @@ export function ContractManagement({
   onNavigateTab,
   permissions,
   visibleNavItems,
+  accountId,
 }: {
   gateway?: ContractGateway;
   customerGateway?: CustomerGateway;
@@ -60,6 +61,7 @@ export function ContractManagement({
   onNavigateTab?: (tab: string) => void;
   permissions?: readonly string[];
   visibleNavItems?: readonly string[];
+  accountId?: string;
 }) {
   const allowed = (code: string) => permissions === undefined || permissions.includes(code);
   const canCreate = allowed('CONTRACT_CREATE');
@@ -365,6 +367,8 @@ export function ContractManagement({
               <ContractDetailView
                 contract={view.contract}
                 canUpdate={canUpdate}
+                accountId={accountId}
+                permissions={permissions}
                 gateway={gateway}
                 onBack={() => {
                   setView({ kind: 'list' });

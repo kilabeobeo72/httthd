@@ -2,7 +2,7 @@
 
 Ngày lập 21/12/2026. Chủ gói Nguyễn Tuấn Cường. Theo dõi tại Issue #27.
 
-Trạng thái bản thiết kế đang chờ chủ gói duyệt. Kết quả rà soát thiết kế được ghi ở cuối tài liệu. Các bảng dữ liệu và API dưới đây là hợp đồng đề xuất cho bước triển khai tiếp theo.
+Chủ gói đã duyệt thiết kế ngày 21/12/2026 và yêu cầu triển khai, push trực tiếp lên main. Kết quả rà soát thiết kế được ghi ở cuối tài liệu.
 
 ## 1. Căn cứ và mục tiêu
 
@@ -205,7 +205,7 @@ Kiểm chứng bằng test service/API trên PostgreSQL thực cho khóa/transac
 5. UI đầy đủ cùng kiểm thử hồi quy và bàn giao hợp đồng sự kiện cho gói C/D.
 6. Sau F1/F11, tiếp tục thiết kế F6 theo dữ liệu gói A/B. F12 đi sau dữ liệu nghiệp vụ và phạm vi AI được chốt.
 
-Mỗi phần code có Issue, nhánh từ main mới nhất và MR theo `docs/gitlab-workflow.md`. Chỉ đóng task khi có kết quả thực tế. Chủ gói xác nhận mốc mới cho F1, vì bảng US20 gốc dùng lịch tháng 10–11/2026.
+Theo chỉ đạo trực tiếp ngày 21/12/2026, lần triển khai này push thẳng lên main sau kiểm thử, bỏ qua các bước Issue/MR tiếp theo. Chủ gói xác nhận mốc mới cho F1, vì bảng US20 gốc dùng lịch tháng 10–11/2026.
 
 ## 13. Rà soát thiết kế
 
@@ -214,7 +214,7 @@ Mỗi phần code có Issue, nhánh từ main mới nhất và MR theo `docs/git
 - Phiên bản hợp đồng bao gồm thay đổi tập tệp, frontend tải lại sau upload, tệp lịch sử tái dùng cơ chế giữ mềm hiện có.
 - Bàn giao F1 bao gồm worker và hợp đồng consumer nội bộ, kiểm chứng bằng test consumer. Consumer nghiệp vụ do gói C/D triển khai ở mốc tích hợp, outbox giữ dữ liệu chờ.
 
-Sau khi cập nhật, người rà soát xác nhận đã đủ thông tin quan trọng để lập kế hoạch. Thiết kế tiếp tục chờ chủ gói duyệt các đề xuất ở mục 4 và phạm vi bàn giao trên.
+Sau khi cập nhật, người rà soát xác nhận đã đủ thông tin quan trọng để lập kế hoạch. Chủ gói đã duyệt các đề xuất và phạm vi bàn giao.
 
 ## 14. Kiểm chứng nền hiện tại
 

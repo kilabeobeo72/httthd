@@ -19,6 +19,7 @@ export const APP_NAV_SECTIONS: NavSection[] = [
       { id: 'overview', label: 'Tổng quan', icon: 'chart' },
       { id: 'customers', label: 'Khách hàng', icon: 'building' },
       { id: 'contracts', label: 'Hợp đồng', icon: 'file' },
+      { id: 'approvals', label: 'Việc cần duyệt', icon: 'check' },
       { id: 'prices', label: 'Bảng giá', icon: 'calculator' },
       { id: 'volume', label: 'Sản lượng', icon: 'box' },
     ],
@@ -28,6 +29,7 @@ export const APP_NAV_SECTIONS: NavSection[] = [
     items: [
       { id: 'users', label: 'Quản lý người dùng', icon: 'users' },
       { id: 'roles', label: 'Vai trò & phân quyền', icon: 'shield' },
+      { id: 'workflow', label: 'Cấu hình phê duyệt', icon: 'settings' },
       { id: 'audit', label: 'Nhật ký hoạt động', icon: 'settings' },
     ],
   },

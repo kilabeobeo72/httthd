@@ -10,6 +10,7 @@ using HTTTHD.Api.Identity.Data;
 using HTTTHD.Api.Identity.Authentication;
 using HTTTHD.Api.Identity.Authorization;
 using HTTTHD.Api.Identity.Roles;
+using HTTTHD.Api.Workflow;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -38,6 +39,8 @@ builder.Services.AddSingleton<IContractFileStore>(new LocalContractFileStore(
     builder.Configuration["Contracts:FileRoot"]
     ?? Path.Combine(builder.Environment.ContentRootPath, "App_Data", "contract-files")));
 builder.Services.AddScoped<ContractAttachmentService>();
+builder.Services.AddWorkflowServices();
+builder.Services.AddHostedService<WorkflowOutboxWorker>();
 builder.Services.AddAuthCors(builder.Configuration);
 builder.Services.AddScoped<IConversationRepository, EfConversationRepository>();
 builder.Services.AddScoped<ConversationService>();
@@ -75,6 +78,7 @@ app.MapRoleEndpoints();
 app.MapAuditEndpoints();
 app.MapCustomerEndpoints();
 app.MapContractEndpoints();
+app.MapWorkflowEndpoints();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 

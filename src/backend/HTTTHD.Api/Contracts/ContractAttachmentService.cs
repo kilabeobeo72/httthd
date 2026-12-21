@@ -64,6 +64,7 @@ public sealed class ContractAttachmentService(AppDbContext db, RecordScopeServic
         old.RemovedAtUtc = now;
         old.RemovedByAccountId = actorId;
         db.AuditRecords.Add(NewAudit(actorId, contractId, "CONTRACT_ATTACHMENT_REMOVE", now, Snapshot(old), null));
+        await TouchContractAsync(contractId, now, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return new(AttachmentOutcome.Success);
@@ -110,6 +111,7 @@ public sealed class ContractAttachmentService(AppDbContext db, RecordScopeServic
             db.AuditRecords.Add(NewAudit(actorId, contractId,
                 old is null ? "CONTRACT_ATTACHMENT_ADD" : "CONTRACT_ATTACHMENT_REPLACE", now,
                 old is null ? null : Snapshot(old), Snapshot(file)));
+            await TouchContractAsync(contractId, now, cancellationToken);
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
@@ -142,6 +144,11 @@ public sealed class ContractAttachmentService(AppDbContext db, RecordScopeServic
         if (!ContractStatus.IsEditable(contract.Status)) return AttachmentOutcome.NotEditable;
         return null;
     }
+
+    private Task<int> TouchContractAsync(Guid id, DateTimeOffset now, CancellationToken cancellationToken) =>
+        db.Contracts.Where(contract => contract.Id == id).ExecuteUpdateAsync(set => set
+            .SetProperty(contract => contract.Version, contract => contract.Version + 1)
+            .SetProperty(contract => contract.UpdatedAtUtc, now), cancellationToken);
 
     private Task<ContractAttachment?> FindActiveAsync(Guid contractId, Guid fileId, CancellationToken cancellationToken) =>
         db.ContractAttachments.SingleOrDefaultAsync(file =>

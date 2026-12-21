@@ -2,6 +2,7 @@ using HTTTHD.Api.Contracts;
 using HTTTHD.Api.Conversations;
 using HTTTHD.Api.Customers;
 using HTTTHD.Api.Identity.Data;
+using HTTTHD.Api.Workflow;
 using Microsoft.EntityFrameworkCore;
 
 namespace HTTTHD.Api.Data;
@@ -22,10 +23,20 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<Currency> Currencies => Set<Currency>();
     public DbSet<Contract> Contracts => Set<Contract>();
     public DbSet<ContractAttachment> ContractAttachments => Set<ContractAttachment>();
+    public DbSet<WorkflowDocumentType> WorkflowDocumentTypes => Set<WorkflowDocumentType>();
+    public DbSet<WorkflowDefinition> WorkflowDefinitions => Set<WorkflowDefinition>();
+    public DbSet<WorkflowDefinitionStep> WorkflowDefinitionSteps => Set<WorkflowDefinitionStep>();
+    public DbSet<ApprovalInstance> ApprovalInstances => Set<ApprovalInstance>();
+    public DbSet<ApprovalStep> ApprovalSteps => Set<ApprovalStep>();
+    public DbSet<ApprovalDecision> ApprovalDecisions => Set<ApprovalDecision>();
+    public DbSet<ApprovalAssignment> ApprovalAssignments => Set<ApprovalAssignment>();
+    public DbSet<WorkflowCommand> WorkflowCommands => Set<WorkflowCommand>();
+    public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasPostgresExtension("citext");
+        modelBuilder.ConfigureWorkflow();
 
         modelBuilder.Entity<Conversation>(entity =>
         {

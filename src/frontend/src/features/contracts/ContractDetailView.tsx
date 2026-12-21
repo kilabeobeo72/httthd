@@ -5,6 +5,7 @@ import type { AttachmentItem, ContractGateway, ContractItem } from './contractGa
 import { ContractApiError } from './contractGateway';
 import { contractStatusLabel } from './contractStatusLabel';
 import { MAX_PDF_FILES, validatePdfFileClient } from './httpContractGateway';
+import { ContractApproval } from '../workflow/ContractApproval';
 
 type Props = {
   contract: ContractItem;
@@ -14,6 +15,8 @@ type Props = {
   onEdit: () => void;
   onRefreshContract: () => Promise<void>;
   onBanner: (banner: { type: 'success' | 'error'; message: string }) => void;
+  accountId?: string;
+  permissions?: readonly string[];
 };
 
 function formatDate(isoDate: string): string {
@@ -53,6 +56,8 @@ export function ContractDetailView({
   onEdit,
   onRefreshContract,
   onBanner,
+  accountId,
+  permissions,
 }: Props) {
   const uploadInputRef = useRef<HTMLInputElement>(null);
 
@@ -104,6 +109,7 @@ export function ContractDetailView({
     try {
       const added = await gateway.uploadAttachment(contract.id, file);
       setAttachments((prev) => [...prev, added]);
+      await onRefreshContract();
       onBanner({ type: 'success', message: `Đã tải lên tệp ${added.fileName}.` });
     } catch (err) {
       if (err instanceof ContractApiError) {
@@ -123,6 +129,7 @@ export function ContractDetailView({
     if (!replaceTarget) return;
     const updated = await gateway.replaceAttachment(contract.id, replaceTarget.id, file);
     setAttachments((prev) => prev.map((a) => (a.id === replaceTarget.id ? updated : a)));
+    await onRefreshContract();
     onBanner({ type: 'success', message: `Đã thay bằng tệp ${updated.fileName}.` });
   }
 
@@ -131,6 +138,7 @@ export function ContractDetailView({
     const removedName = deleteTarget.fileName;
     await gateway.deleteAttachment(contract.id, deleteTarget.id);
     setAttachments((prev) => prev.filter((a) => a.id !== deleteTarget.id));
+    await onRefreshContract();
     onBanner({ type: 'success', message: `Đã gỡ tệp ${removedName} khỏi danh sách hiện hành.` });
   }
 
@@ -191,6 +199,9 @@ export function ContractDetailView({
           </span>
         </div>
       )}
+
+      {permissions?.includes('CONTRACT_VIEW') && <ContractApproval contract={contract} accountId={accountId}
+        permissions={permissions} onRefresh={onRefreshContract} />}
 
       {/* Contract Information Card */}
       <section className="ctr-card ctr-card--contract-info" aria-labelledby="ctr-detail-info">
