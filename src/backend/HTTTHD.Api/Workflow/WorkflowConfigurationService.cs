@@ -7,14 +7,15 @@ using Microsoft.EntityFrameworkCore;
 namespace HTTTHD.Api.Workflow;
 
 public sealed class WorkflowConfigurationService(AppDbContext db, IPermissionService permissions,
-    AuditWriter audit, TimeProvider clock)
+    AuditWriter audit, TimeProvider clock, WorkflowDocumentRegistry documents)
 {
-    public const string ContractType = "Contract";
-
-    public async Task<IReadOnlyList<DocumentTypeItem>> TypesAsync(CancellationToken ct) =>
-        await db.WorkflowDocumentTypes.AsNoTracking().OrderBy(row => row.Code)
-            .Select(row => new DocumentTypeItem(row.Code, row.Name, row.IsEnabled, row.Code == ContractType, row.Version))
+    public async Task<IReadOnlyList<DocumentTypeItem>> TypesAsync(CancellationToken ct)
+    {
+        var supported = documents.Codes.ToArray();
+        return await db.WorkflowDocumentTypes.AsNoTracking().OrderBy(row => row.Code)
+            .Select(row => new DocumentTypeItem(row.Code, row.Name, row.IsEnabled, supported.Contains(row.Code), row.Version))
             .ToListAsync(ct);
+    }
 
     public async Task<DocumentTypeItem> SaveTypeAsync(Guid actor, string? code, DocumentTypeInput input, CancellationToken ct)
     {
@@ -42,7 +43,7 @@ public sealed class WorkflowConfigurationService(AppDbContext db, IPermissionSer
             null, new { row.Code, row.Name, row.IsEnabled, row.Version }, null, ct);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
-        return new(row.Code, row.Name, row.IsEnabled, row.Code == ContractType, row.Version);
+        return new(row.Code, row.Name, row.IsEnabled, documents.Supports(row.Code), row.Version);
     }
 
     public async Task<IReadOnlyList<DefinitionItem>> DefinitionsAsync(string? documentType, CancellationToken ct)
@@ -106,7 +107,7 @@ public sealed class WorkflowConfigurationService(AppDbContext db, IPermissionSer
             ?? throw new WorkflowException(404, "WORKFLOW_NOT_FOUND");
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         var type = await LockTypeAsync(known.DocumentType, ct);
-        if (!type.IsEnabled || type.Code != ContractType) throw WorkflowException.Conflict("DOCUMENT_TYPE_UNSUPPORTED");
+        if (!type.IsEnabled || !documents.Supports(type.Code)) throw WorkflowException.Conflict("DOCUMENT_TYPE_UNSUPPORTED");
         var definition = await db.WorkflowDefinitions.Include(row => row.Steps).SingleAsync(row => row.Id == id, ct);
         if (definition.Status != "Draft") throw WorkflowException.Conflict("WORKFLOW_IMMUTABLE");
         if (definition.RowVersion != version) throw WorkflowException.Conflict("CONCURRENT_UPDATE");
@@ -131,7 +132,8 @@ public sealed class WorkflowConfigurationService(AppDbContext db, IPermissionSer
 
     public async Task<IReadOnlyList<AssigneeItem>> AssigneesAsync(string documentType, Guid roleId, CancellationToken ct)
     {
-        if (documentType != ContractType) return [];
+        if (!documents.Supports(documentType)) return [];
+        var handler = documents.Get(documentType);
         var candidates = await db.UserAccounts.AsNoTracking().Where(account => !account.IsLocked && !account.RequiresPasswordChange &&
             db.UserRoles.Any(role => role.UserAccountId == account.Id && role.RoleId == roleId))
             .OrderBy(account => account.FullName).Select(account => new AssigneeItem(account.Id, account.FullName)).ToListAsync(ct);
@@ -139,7 +141,7 @@ public sealed class WorkflowConfigurationService(AppDbContext db, IPermissionSer
         foreach (var account in candidates)
         {
             var effective = await permissions.GetEffectivePermissionsAsync(account.Id, ct);
-            if (effective.Contains("APPROVAL_ACTION") && effective.Contains("CONTRACT_VIEW")) result.Add(account);
+            if (effective.Contains("APPROVAL_ACTION") && effective.Contains(handler.ViewPermission)) result.Add(account);
         }
         return result;
     }

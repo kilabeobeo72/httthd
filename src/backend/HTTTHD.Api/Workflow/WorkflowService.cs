@@ -7,42 +7,48 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HTTTHD.Api.Workflow;
 
-public sealed class WorkflowService(AppDbContext db, ContractWorkflowDocument documents,
+public sealed class WorkflowService(AppDbContext db, WorkflowDocumentRegistry documents,
     WorkflowConfigurationService configuration, IPermissionService permissions, AuditWriter audit, TimeProvider clock)
 {
     public Task<ApprovalItem> SubmitAsync(Guid actor, Guid documentId, Guid key, SubmitInput input, CancellationToken ct) =>
-        CommandAsync(actor, key, new { operation = "submit", documentId, input },
+        SubmitAsync(actor, "Contract", documentId, key, input, ct);
+
+    public Task<ApprovalItem> SubmitAsync(Guid actor, string documentType, Guid documentId, Guid key, SubmitInput input, CancellationToken ct)
+    {
+        var handler = documents.Get(documentType);
+        return CommandAsync(actor, key, new { operation = handler.SubmissionOperation, documentId, input },
             async () =>
             {
-                await RequirePermissionAsync(actor, "CONTRACT_SUBMIT", ct);
-                var document = await documents.VisibleAsync(actor, documentId, ct);
+                await RequirePermissionAsync(actor, handler.SubmitPermission, ct);
+                var document = await handler.VisibleAsync(actor, documentId, ct);
                 if (document.OwnerAccountId != actor) throw new WorkflowException(403, "FORBIDDEN");
             },
             async () =>
             {
-                var document = await documents.LockAsync(documentId, ct);
+                var document = await handler.LockAsync(documentId, ct);
                 if (document.Version != input.DocumentVersion) throw WorkflowException.Conflict("CONCURRENT_UPDATE");
-                if (!ContractStatus.IsEditable(document.Status)) throw WorkflowException.Conflict("CONTRACT_NOT_EDITABLE");
-                var snapshot = await documents.SnapshotAsync(document, ct);
-                var type = await configuration.LockTypeAsync("Contract", ct);
+                if (document.Status is not ("Draft" or "RevisionRequested"))
+                    throw WorkflowException.Conflict($"{handler.ErrorPrefix}_NOT_EDITABLE");
+                var snapshot = await handler.SnapshotAsync(document, ct);
+                var type = await configuration.LockTypeAsync(documentType, ct);
                 if (!type.IsEnabled) throw WorkflowException.Conflict("DOCUMENT_TYPE_DISABLED");
                 var definition = await db.WorkflowDefinitions.Include(row => row.Steps)
-                    .SingleOrDefaultAsync(row => row.DocumentType == "Contract" && row.Status == "Published", ct)
+                    .SingleOrDefaultAsync(row => row.DocumentType == documentType && row.Status == "Published", ct)
                     ?? throw WorkflowException.Conflict("WORKFLOW_NOT_CONFIGURED");
                 var now = clock.GetUtcNow();
                 var actorName = await ActorNameAsync(actor, ct);
-                var last = await db.ApprovalInstances.Where(row => row.DocumentType == "Contract" && row.DocumentId == documentId)
+                var last = await db.ApprovalInstances.Where(row => row.DocumentType == documentType && row.DocumentId == documentId)
                     .Select(row => (int?)row.Round).MaxAsync(ct) ?? 0;
                 var instance = new ApprovalInstance
                 {
-                    Id = Guid.NewGuid(), DocumentType = "Contract", DocumentId = documentId, DocumentCode = document.Code,
+                    Id = Guid.NewGuid(), DocumentType = documentType, DocumentId = documentId, DocumentCode = document.Code,
                     OwnerAccountId = document.OwnerAccountId, SubmittedBy = actor, SubmittedByName = actorName,
                     DefinitionId = definition.Id, DefinitionRevision = definition.Revision, DefinitionName = definition.Name,
                     Round = last + 1, SubmittedAtUtc = now, DocumentSnapshotJson = snapshot
                 };
                 foreach (var source in definition.Steps.OrderBy(row => row.Order))
                 {
-                    var assignee = await configuration.RequireAssigneeAsync("Contract", source.RoleId, source.AssigneeId, ct);
+                    var assignee = await configuration.RequireAssigneeAsync(documentType, source.RoleId, source.AssigneeId, ct);
                     var role = await db.Roles.AsNoTracking().SingleAsync(row => row.Id == source.RoleId, ct);
                     var step = new ApprovalStep
                     {
@@ -55,9 +61,7 @@ public sealed class WorkflowService(AppDbContext db, ContractWorkflowDocument do
                 }
                 if (instance.Steps.Count == 0) throw WorkflowException.Conflict("WORKFLOW_NOT_CONFIGURED");
                 var before = new { document.Status, document.Version };
-                document.Status = ContractStatus.Submitted;
-                document.Version++;
-                document.UpdatedAtUtc = now;
+                document = await handler.TransitionAsync(documentId, "Submitted", now, ct);
                 instance.DocumentVersion = document.Version;
                 db.ApprovalInstances.Add(instance);
                 await AuditAsync(actor, "DOCUMENT_SUBMIT", instance, before, null, key, ct);
@@ -65,6 +69,7 @@ public sealed class WorkflowService(AppDbContext db, ContractWorkflowDocument do
                 Emit("ApprovalStepAssigned", instance, actor, now);
                 return ToItem(instance);
             }, ct);
+    }
 
     public async Task<ApprovalItem> DecideAsync(Guid actor, Guid id, Guid key, DecisionInput input, CancellationToken ct)
     {
@@ -73,11 +78,12 @@ public sealed class WorkflowService(AppDbContext db, ContractWorkflowDocument do
         var reason = NormalizeReason(input.Reason, action != "Approve");
         var request = input with { Action = action, Reason = reason };
         var known = await FindInstanceAsync(id, ct);
+        var handler = documents.Get(known.DocumentType);
         return await CommandAsync(actor, key, new { operation = "decision", id, input = request },
-            () => AuthorizeReadAsync(actor, known.DocumentId, "APPROVAL_ACTION", ct),
+            () => AuthorizeReadAsync(actor, known.DocumentType, known.DocumentId, "APPROVAL_ACTION", ct),
             async () =>
             {
-                var document = await documents.LockAsync(known.DocumentId, ct);
+                var document = await handler.LockAsync(known.DocumentId, ct);
                 var instance = await LockInstanceAsync(id, ct);
                 var step = instance.Steps.SingleOrDefault(row => row.Id == input.StepId)
                     ?? throw new WorkflowException(404, "APPROVAL_STEP_NOT_FOUND");
@@ -85,7 +91,7 @@ public sealed class WorkflowService(AppDbContext db, ContractWorkflowDocument do
                 await configuration.RequireAssigneeAsync(instance.DocumentType, step.RoleId, actor, ct);
                 CheckRunning(instance, input.InstanceVersion);
                 if (document.Version != input.DocumentVersion) throw WorkflowException.Conflict("CONCURRENT_UPDATE");
-                if (document.Status != ContractStatus.Submitted) throw WorkflowException.Conflict("CONTRACT_NOT_SUBMITTED");
+                if (document.Status != "Submitted") throw WorkflowException.Conflict($"{handler.ErrorPrefix}_NOT_SUBMITTED");
                 if (step.Order != instance.CurrentOrder || step.Status != "Current")
                     throw WorkflowException.Conflict("STEP_ALREADY_COMPLETED");
                 var before = ToItem(instance);
@@ -107,12 +113,11 @@ public sealed class WorkflowService(AppDbContext db, ContractWorkflowDocument do
                 {
                     instance.Status = step.Status;
                     instance.CompletedAtUtc = now;
-                    document.Status = step.Status;
                     foreach (var remaining in instance.Steps.Where(row => row.Status == "Pending")) remaining.Status = "Skipped";
                 }
                 instance.Version++;
-                document.Version++;
-                document.UpdatedAtUtc = now;
+                document = await handler.TransitionAsync(known.DocumentId,
+                    instance.Status == "Running" ? "Submitted" : instance.Status, now, ct);
                 instance.DocumentVersion = document.Version;
                 var auditAction = action switch
                 {
@@ -134,11 +139,12 @@ public sealed class WorkflowService(AppDbContext db, ContractWorkflowDocument do
     {
         var reason = NormalizeReason(input.Reason, true);
         var known = await FindInstanceAsync(id, ct);
+        var handler = documents.Get(known.DocumentType);
         return await CommandAsync(actor, key, new { operation = "reassign", id, input = input with { Reason = reason } },
-            () => AuthorizeReadAsync(actor, known.DocumentId, "WORKFLOW_CONFIG", ct),
+            () => AuthorizeReadAsync(actor, known.DocumentType, known.DocumentId, "WORKFLOW_CONFIG", ct),
             async () =>
             {
-                await documents.LockAsync(known.DocumentId, ct);
+                await handler.LockAsync(known.DocumentId, ct);
                 var instance = await LockInstanceAsync(id, ct);
                 CheckRunning(instance, input.InstanceVersion);
                 var step = instance.Steps.SingleOrDefault(row => row.Id == input.StepId)
@@ -160,21 +166,28 @@ public sealed class WorkflowService(AppDbContext db, ContractWorkflowDocument do
             }, ct);
     }
 
-    public async Task<IReadOnlyList<ApprovalItem>> HistoryAsync(Guid actor, Guid documentId, CancellationToken ct)
+    public Task<IReadOnlyList<ApprovalItem>> HistoryAsync(Guid actor, Guid documentId, CancellationToken ct) =>
+        HistoryAsync(actor, "Contract", documentId, ct);
+
+    public async Task<IReadOnlyList<ApprovalItem>> HistoryAsync(Guid actor, string documentType, Guid documentId, CancellationToken ct)
     {
-        await AuthorizeReadAsync(actor, documentId, "CONTRACT_VIEW", ct);
-        return (await FullQuery().AsNoTracking().Where(row => row.DocumentType == "Contract" && row.DocumentId == documentId)
+        var handler = documents.Get(documentType);
+        await AuthorizeReadAsync(actor, documentType, documentId, handler.ViewPermission, ct);
+        return (await FullQuery().AsNoTracking().Where(row => row.DocumentType == documentType && row.DocumentId == documentId)
             .OrderByDescending(row => row.Round).ToListAsync(ct)).Select(ToItem).ToList();
     }
 
     public async Task<ApprovalPage> InboxAsync(Guid actor, int page, int pageSize, CancellationToken ct)
     {
         await RequirePermissionAsync(actor, "APPROVAL_ACTION", ct);
-        await RequirePermissionAsync(actor, "CONTRACT_VIEW", ct);
+        var effective = await permissions.GetEffectivePermissionsAsync(actor, ct);
+        var visibleTypes = documents.Handlers.Where(handler => effective.Contains(handler.ViewPermission))
+            .Select(handler => handler.DocumentType).ToArray();
+        if (visibleTypes.Length == 0) throw new WorkflowException(403, "FORBIDDEN");
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 100);
         var roleIds = db.UserRoles.Where(row => row.UserAccountId == actor).Select(row => row.RoleId);
-        var query = FullQuery().AsNoTracking().Where(row => row.Status == "Running" && row.DocumentType == "Contract" &&
+        var query = FullQuery().AsNoTracking().Where(row => row.Status == "Running" && visibleTypes.Contains(row.DocumentType) &&
             row.Steps.Any(step => step.Status == "Current" && step.AssigneeId == actor && roleIds.Contains(step.RoleId)));
         var total = await query.CountAsync(ct);
         var offset = ((long)page - 1) * pageSize;
@@ -187,7 +200,7 @@ public sealed class WorkflowService(AppDbContext db, ContractWorkflowDocument do
     public async Task<AttachmentDownload> HistoricalFileAsync(Guid actor, Guid documentId, Guid instanceId,
         Guid fileId, IContractFileStore store, CancellationToken ct)
     {
-        await AuthorizeReadAsync(actor, documentId, "CONTRACT_VIEW", ct);
+        await AuthorizeReadAsync(actor, "Contract", documentId, "CONTRACT_VIEW", ct);
         var instance = await db.ApprovalInstances.AsNoTracking().SingleOrDefaultAsync(row => row.Id == instanceId &&
             row.DocumentType == "Contract" && row.DocumentId == documentId, ct)
             ?? throw new WorkflowException(404, "WORKFLOW_NOT_FOUND");
@@ -227,11 +240,12 @@ public sealed class WorkflowService(AppDbContext db, ContractWorkflowDocument do
         return result;
     }
 
-    private async Task AuthorizeReadAsync(Guid actor, Guid documentId, string permission, CancellationToken ct)
+    private async Task AuthorizeReadAsync(Guid actor, string documentType, Guid documentId, string permission, CancellationToken ct)
     {
+        var handler = documents.Get(documentType);
         await RequirePermissionAsync(actor, permission, ct);
-        await RequirePermissionAsync(actor, "CONTRACT_VIEW", ct);
-        await documents.VisibleAsync(actor, documentId, ct);
+        await RequirePermissionAsync(actor, handler.ViewPermission, ct);
+        await handler.VisibleAsync(actor, documentId, ct);
     }
 
     private async Task RequirePermissionAsync(Guid actor, string permission, CancellationToken ct)
@@ -282,7 +296,7 @@ public sealed class WorkflowService(AppDbContext db, ContractWorkflowDocument do
     };
 
     private Task AuditAsync(Guid actor, string action, ApprovalInstance instance, object? before,
-        string? reason, Guid key, CancellationToken ct) => audit.WriteAsync(actor, action, "Contract", instance.DocumentId,
+        string? reason, Guid key, CancellationToken ct) => audit.WriteAsync(actor, action, instance.DocumentType, instance.DocumentId,
             before, ToItem(instance), reason, ct, instance.DocumentType, instance.DocumentId, instance.Id, key);
 
     private void Emit(string eventType, ApprovalInstance instance, Guid actor, DateTimeOffset now,

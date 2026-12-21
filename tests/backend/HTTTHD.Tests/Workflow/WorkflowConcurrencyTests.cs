@@ -63,7 +63,8 @@ public sealed class WorkflowConcurrencyTests
     {
         var permissions = new PermissionService(db);
         var audit = new AuditWriter(db, TimeProvider.System);
-        return new WorkflowService(db, new ContractWorkflowDocument(db, new RecordScopeService(db)),
-            new WorkflowConfigurationService(db, permissions, audit, TimeProvider.System), permissions, audit, TimeProvider.System);
+        var documents = new WorkflowDocumentRegistry([new ContractWorkflowDocument(db, new RecordScopeService(db))]);
+        return new WorkflowService(db, documents,
+            new WorkflowConfigurationService(db, permissions, audit, TimeProvider.System, documents), permissions, audit, TimeProvider.System);
     }
 }

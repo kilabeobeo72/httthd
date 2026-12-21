@@ -13,6 +13,8 @@ public static class WorkflowEndpoints
         services.AddScoped<AuditWriter>();
         services.AddScoped<WorkflowConfigurationService>();
         services.AddScoped<ContractWorkflowDocument>();
+        services.AddScoped<IWorkflowDocumentHandler>(provider => provider.GetRequiredService<ContractWorkflowDocument>());
+        services.AddScoped<WorkflowDocumentRegistry>();
         services.AddScoped<WorkflowService>();
         services.AddScoped<WorkflowOutboxDispatcher>();
         return services;
