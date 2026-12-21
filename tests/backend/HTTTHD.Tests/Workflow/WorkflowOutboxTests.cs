@@ -3,11 +3,44 @@ using HTTTHD.Api.Workflow;
 using HTTTHD.Tests.Customers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
+using Npgsql;
 
 namespace HTTTHD.Tests.Workflow;
 
 public sealed class WorkflowOutboxTests
 {
+    [PostgresFact]
+    public Task Expired_lease_after_consumer_commit_replays_without_duplicate_durable_effects() => ApiHarness.WithApiAsync(async api =>
+    {
+        await api.Db.Database.ExecuteSqlRawAsync("""
+            CREATE TABLE "TestConsumerReceipts" ("ConsumerCode" text, "EventId" uuid, PRIMARY KEY ("ConsumerCode", "EventId"));
+            CREATE TABLE "TestConsumerEffects" ("Id" bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, "EventId" uuid);
+            """);
+        var clock = new TestClock();
+        var message = NewMessage(clock.GetUtcNow());
+        message.LeaseId = Guid.NewGuid();
+        message.LeaseUntilUtc = clock.GetUtcNow().AddMinutes(5);
+        message.Attempts = 1;
+        api.Db.OutboxMessages.Add(message);
+        await api.Db.SaveChangesAsync();
+        var connectionString = api.Db.Database.GetConnectionString()!;
+        var originalConsumer = new DurableConsumer(connectionString);
+        await originalConsumer.ConsumeAsync(new WorkflowEvent(message.Id, message.EventType, 1, message.OccurredAtUtc,
+            message.DocumentType, message.DocumentId, message.DocumentVersion, WorkflowJson.Element("{}")), default);
+        // The first process died after committing its effect and before acknowledging the outbox lease.
+        await using (var db = Context(api.Db))
+            Assert.False(await Dispatcher(db, [new DurableConsumer(connectionString)], clock).DispatchOneAsync(default));
+        clock.Advance(TimeSpan.FromMinutes(6));
+        await using (var db = Context(api.Db))
+            Assert.True(await Dispatcher(db, [new DurableConsumer(connectionString)], clock).DispatchOneAsync(default));
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync();
+        await using var count = new NpgsqlCommand("SELECT count(*) FROM \"TestConsumerEffects\"", connection);
+        Assert.Equal(1L, await count.ExecuteScalarAsync());
+        var delivered = await api.Db.OutboxMessages.AsNoTracking().SingleAsync();
+        Assert.Equal(2, delivered.Attempts);
+        Assert.NotNull(delivered.ProcessedAtUtc);
+    });
     [PostgresFact]
     public Task Missing_consumer_keeps_events_pending_and_failure_retries_after_restart() => ApiHarness.WithApiAsync(async api =>
     {
@@ -83,6 +116,30 @@ public sealed class WorkflowOutboxTests
             }
             lock (Effects) Effects.Add(envelope.EventId);
             return Task.CompletedTask;
+        }
+    }
+
+    private sealed class DurableConsumer(string connectionString) : IWorkflowEventConsumer
+    {
+        public string Code => "durable-test";
+        public IReadOnlySet<string> EventTypes { get; } = new HashSet<string> { "DocumentApproved" };
+        public async Task ConsumeAsync(WorkflowEvent envelope, CancellationToken ct)
+        {
+            await using var connection = new NpgsqlConnection(connectionString);
+            await connection.OpenAsync(ct);
+            await using var transaction = await connection.BeginTransactionAsync(ct);
+            await using var receipt = new NpgsqlCommand("""
+                INSERT INTO "TestConsumerReceipts" ("ConsumerCode", "EventId") VALUES (@code, @id) ON CONFLICT DO NOTHING
+                """, connection, transaction);
+            receipt.Parameters.AddWithValue("code", Code);
+            receipt.Parameters.AddWithValue("id", envelope.EventId);
+            if (await receipt.ExecuteNonQueryAsync(ct) == 1)
+            {
+                await using var effect = new NpgsqlCommand("INSERT INTO \"TestConsumerEffects\" (\"EventId\") VALUES (@id)", connection, transaction);
+                effect.Parameters.AddWithValue("id", envelope.EventId);
+                await effect.ExecuteNonQueryAsync(ct);
+            }
+            await transaction.CommitAsync(ct);
         }
     }
 }

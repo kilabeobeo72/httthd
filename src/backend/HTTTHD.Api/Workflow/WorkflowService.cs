@@ -119,12 +119,13 @@ public sealed class WorkflowService(AppDbContext db, ContractWorkflowDocument do
                     "Approve" => "APPROVAL_APPROVE", "Reject" => "APPROVAL_REJECT", _ => "APPROVAL_REQUEST_REVISION"
                 };
                 await AuditAsync(actor, auditAction, instance, before, reason, key, ct);
-                Emit("ApprovalStepCompleted", instance, actor, now);
-                Emit(instance.Status switch
+                Emit("ApprovalStepCompleted", instance, actor, now, step);
+                var nextEvent = instance.Status switch
                 {
                     "Approved" => "DocumentApproved", "Rejected" => "DocumentRejected",
                     "RevisionRequested" => "DocumentRevisionRequested", _ => "ApprovalStepAssigned"
-                }, instance, actor, now);
+                };
+                Emit(nextEvent, instance, actor, now, instance.Status == "Running" ? next : step);
                 return ToItem(instance);
             }, ct);
     }
@@ -154,7 +155,7 @@ public sealed class WorkflowService(AppDbContext db, ContractWorkflowDocument do
                 db.ApprovalAssignments.Add(assignment);
                 instance.Version++;
                 await AuditAsync(actor, "APPROVAL_REASSIGN", instance, before, reason, key, ct);
-                Emit("ApprovalReassigned", instance, actor, now);
+                Emit("ApprovalReassigned", instance, actor, now, step, previous);
                 return ToItem(instance);
             }, ct);
     }
@@ -284,9 +285,11 @@ public sealed class WorkflowService(AppDbContext db, ContractWorkflowDocument do
         string? reason, Guid key, CancellationToken ct) => audit.WriteAsync(actor, action, "Contract", instance.DocumentId,
             before, ToItem(instance), reason, ct, instance.DocumentType, instance.DocumentId, instance.Id, key);
 
-    private void Emit(string eventType, ApprovalInstance instance, Guid actor, DateTimeOffset now)
+    private void Emit(string eventType, ApprovalInstance instance, Guid actor, DateTimeOffset now,
+        ApprovalStep? affectedStep = null, Guid? previousAssigneeId = null)
     {
         var current = instance.Steps.SingleOrDefault(step => step.Status == "Current");
+        var affected = affectedStep ?? current;
         var eventId = Guid.NewGuid();
         db.OutboxMessages.Add(new OutboxMessage
         {
@@ -297,7 +300,9 @@ public sealed class WorkflowService(AppDbContext db, ContractWorkflowDocument do
             {
                 eventId, schemaVersion = 1, eventType, occurredAtUtc = now, instance.DocumentType,
                 instance.DocumentId, instance.DocumentCode, instanceId = instance.Id, instance.DocumentVersion,
-                actorId = actor, instance.OwnerAccountId, stepId = current?.Id, assigneeId = current?.AssigneeId,
+                actorId = actor, instance.OwnerAccountId, stepId = affected?.Id, assigneeId = affected?.AssigneeId,
+                stepStatus = affected?.Status, previousAssigneeId, currentStepId = current?.Id,
+                currentAssigneeId = current?.AssigneeId,
                 instance.Status
             })
         });

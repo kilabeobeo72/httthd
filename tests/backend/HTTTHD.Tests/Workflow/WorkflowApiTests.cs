@@ -106,13 +106,13 @@ public sealed class WorkflowApiTests
             $"/api/contracts/{id}/submit", owner, new { documentVersion = 3 }, idempotencyKey: Guid.NewGuid().ToString())).Status);
     });
 
-    internal static async Task<JsonElement> PublishAsync(ApiHarness.ApiContext api, string admin)
+    internal static async Task<JsonElement> PublishAsync(ApiHarness.ApiContext api, string admin, int stepCount = 1)
     {
         var role = await api.Db.Roles.SingleAsync(r => r.Code == "SALES");
         var reviewer = await api.Db.UserAccounts.SingleAsync(a => a.UserName == "sales2");
         var created = await api.CallAsync(HttpMethod.Post, "/api/workflow/definitions", admin,
-            new { documentType = "Contract", name = "Duyệt hợp đồng", steps = new[] {
-                new { order = 1, name = "Kiểm tra", roleId = role.Id, assigneeId = reviewer.Id } } });
+            new { documentType = "Contract", name = "Duyệt hợp đồng", steps = Enumerable.Range(1, stepCount).Select(order =>
+                new { order, name = $"Kiểm tra {order}", roleId = role.Id, assigneeId = reviewer.Id }).ToArray() });
         Assert.Equal(HttpStatusCode.Created, created.Status);
         var id = created.Body.GetProperty("id").GetGuid();
         var published = await api.CallAsync(HttpMethod.Post, $"/api/workflow/definitions/{id}/publish", admin,
@@ -182,6 +182,10 @@ public sealed class WorkflowApiTests
             new { stepId = instance.GetProperty("steps")[0].GetProperty("id").GetGuid(), action = "Approve", documentVersion = 2, instanceVersion = 1 },
             idempotencyKey: Guid.NewGuid().ToString());
         Assert.Equal("Running", first.Str("status"));
+        var completed = await api.Db.OutboxMessages.AsNoTracking().SingleAsync(row => row.EventType == "ApprovalStepCompleted");
+        var completedPayload = JsonDocument.Parse(completed.PayloadJson).RootElement;
+        Assert.Equal(instance.GetProperty("steps")[0].GetProperty("id").GetGuid(), completedPayload.GetProperty("stepId").GetGuid());
+        Assert.Equal(reviewerId, completedPayload.GetProperty("assigneeId").GetGuid());
         var rejected = await api.CallAsync(HttpMethod.Post, $"/api/approvals/{instanceId}/decisions", reviewer,
             new { stepId = wrongStep, action = "Reject", reason = "Không đạt", documentVersion = 3, instanceVersion = 2 },
             idempotencyKey: Guid.NewGuid().ToString());
@@ -191,6 +195,8 @@ public sealed class WorkflowApiTests
         var history = await api.CallAsync(HttpMethod.Get, $"/api/contracts/{id}/approval-history", owner);
         Assert.Equal(1, history.Body[0].GetProperty("definitionRevision").GetInt32());
         Assert.Equal(2, history.Body[0].GetProperty("steps").GetArrayLength());
+        var terminalEvent = await api.Db.OutboxMessages.AsNoTracking().SingleAsync(row => row.EventType == "DocumentRejected");
+        Assert.Equal(wrongStep, JsonDocument.Parse(terminalEvent.PayloadJson).RootElement.GetProperty("stepId").GetGuid());
     });
 
     internal static async Task<string> ContractAsync(ApiHarness.ApiContext api, string owner)
@@ -203,4 +209,25 @@ public sealed class WorkflowApiTests
         Assert.Equal(HttpStatusCode.Created, created.Status);
         return created.Str("id")!;
     }
+
+    [PostgresFact]
+    public Task Reassigning_a_pending_step_emits_the_affected_step_and_new_assignee() => ApiHarness.WithApiAsync(async api =>
+    {
+        var owner = await api.LoginAsync("sales1");
+        var admin = await api.LoginAsync("admin");
+        await PublishAsync(api, admin, 2);
+        var documentId = await ContractAsync(api, owner);
+        var submitted = await api.CallAsync(HttpMethod.Post, $"/api/contracts/{documentId}/submit", owner,
+            new { documentVersion = 1 }, idempotencyKey: Guid.NewGuid().ToString());
+        var instanceId = submitted.Body.GetProperty("id").GetGuid();
+        var stepId = submitted.Body.GetProperty("steps")[1].GetProperty("id").GetGuid();
+        var assigneeId = await api.Db.UserAccounts.Where(row => row.UserName == "sales1").Select(row => row.Id).SingleAsync();
+        var reassigned = await api.CallAsync(HttpMethod.Post, $"/api/approvals/{instanceId}/assignments", admin,
+            new { stepId, assigneeId, reason = "Đổi bước sau", instanceVersion = 1 }, idempotencyKey: Guid.NewGuid().ToString());
+        Assert.Equal(HttpStatusCode.OK, reassigned.Status);
+        var message = await api.Db.OutboxMessages.AsNoTracking().SingleAsync(row => row.EventType == "ApprovalReassigned");
+        var payload = JsonDocument.Parse(message.PayloadJson).RootElement;
+        Assert.Equal(stepId, payload.GetProperty("stepId").GetGuid());
+        Assert.Equal(assigneeId, payload.GetProperty("assigneeId").GetGuid());
+    });
 }

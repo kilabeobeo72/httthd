@@ -101,7 +101,14 @@ function ApprovalInbox({
     workflowGateway
       .inbox(page)
       .then((result) => {
-        if (active) setData(result);
+        if (!active) return;
+        const lastPage = Math.max(1, Math.ceil(result.totalCount / result.pageSize));
+        if (page > lastPage) {
+          setData(null);
+          setPage(lastPage);
+        } else {
+          setData(result);
+        }
       })
       .catch((cause) => {
         if (active)

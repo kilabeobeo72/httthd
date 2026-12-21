@@ -58,7 +58,7 @@
   gap: 8px;
   align-items: center;
 }
-.wf-page button,
+.wf-workspace button,
 .wf-panel button {
   padding: 9px 14px;
   border: 1px solid #d7dee9;
@@ -69,26 +69,26 @@
   font: inherit;
   font-size: 13px;
 }
-.wf-page button:hover,
+.wf-workspace button:hover,
 .wf-panel button:hover {
   background: #f0f5fd;
 }
-.wf-page button:disabled,
+.wf-workspace button:disabled,
 .wf-panel button:disabled {
   opacity: 0.5;
   cursor: default;
 }
-.wf-page .wf-primary,
+.wf-workspace .wf-primary,
 .wf-panel .wf-primary {
   background: #2463d4;
   border-color: #2463d4;
   color: white;
 }
-.wf-page .wf-primary:hover,
+.wf-workspace .wf-primary:hover,
 .wf-panel .wf-primary:hover {
   background: #1d51b3;
 }
-.wf-page button:focus-visible,
+.wf-workspace button:focus-visible,
 .wf-panel button:focus-visible,
 .wf-panel summary:focus-visible {
   outline: 3px solid #93b9ff;

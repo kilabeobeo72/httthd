@@ -176,6 +176,8 @@ Gói D tiêu thụ thông báo, gói C tiêu thụ trạng thái đủ điều k
 
 Phần bàn giao F1 gồm persistence outbox, worker và hợp đồng nội bộ `IWorkflowEventConsumer` đăng ký qua DI, có mã consumer ổn định, tập event type hỗ trợ và `ConsumeAsync` nhận envelope cùng CancellationToken. Khi một consumer lỗi, worker thử lại lượt giao, mọi consumer phải khử trùng theo cặp consumerCode/eventId. Kiểm thử dùng consumer thử nghiệm để chứng minh giao, retry, worker khởi động lại và xử lý trùng. Consumer nghiệp vụ thông báo và ký điện tử do gói D/C cung cấp khi tích hợp. Trước thời điểm đó các event tương ứng tiếp tục nằm trong outbox. Kết quả nghiệm thu F1 chứng minh giao tới test consumer và độ bền dữ liệu chờ tích hợp. Kiểm thử với dịch vụ thông báo/ký thực tế thuộc mốc tích hợp liên gói.
 
+Worker cho phép giao lại sau khi lease hết hạn và giao song song. Consumer kiểm tra eventId cùng documentVersion để xử lý sự kiện đến trễ hoặc sai thứ tự. Việc thu hồi quyền áp dụng ở request tiếp theo theo US20, trong khi người từng được giao vẫn có quyền đọc lịch sử theo mục 4. Sự kiện hoàn tất/đổi người mang stepId và assigneeId của bước bị tác động, kèm currentStepId/currentAssigneeId để consumer phân biệt tiến độ hiện tại.
+
 ## 11. Tiêu chí nghiệm thu
 
 | Mã | Kịch bản và kết quả cần chứng minh |
@@ -224,3 +226,15 @@ Ngày 21/12/2026 chạy `dotnet test HTTTHD.slnx --no-restore --verbosity quiet`
 - Môi trường chưa có `HTTTHD_TEST_POSTGRES`, nên các test cần PostgreSQL còn chờ chạy.
 - NuGet phát cảnh báo NU1900 khi lấy dữ liệu lỗ hổng từ nuget.org. Lệnh test kết thúc thành công với exit code 0.
 - Các kết quả trên là kiểm chứng nền trước triển khai F1. Tài liệu này là phần thay đổi repository của Issue #27.
+
+## 15. Kết quả triển khai F1/F11
+
+Ngày 21/12/2026 đã triển khai migration, module cấu hình và duyệt hợp đồng, lịch sử/snapshot, tải tệp lịch sử, ghi audit trong transaction, idempotency, outbox/worker và các màn hình React tương ứng. Trình duyệt hiển thị thêm `Cấu hình phê duyệt` cho Admin và `Việc cần duyệt` cho người có quyền.
+
+- Backend chạy với PostgreSQL thực, 216/216 test đạt và 0 skipped. Có kiểm chứng nâng cấp từ schema trước workflow giữ hợp đồng/audit, tranh chấp trình/duyệt, retry và phục hồi lease sau khi consumer đã commit.
+- Frontend có 103/103 test đạt trên 19 file test. Production build thành công.
+- Đã kiểm tra trực tiếp trên trình duyệt với DB thử riêng `httthd_f1_smoke`. Admin xuất bản quy trình, Sales tạo khách hàng/hợp đồng và trình duyệt, Pháp chế mở inbox và duyệt, hợp đồng sang Approved và inbox trở về 0.
+- Rà soát độc lập tìm thấy lỗi metadata sự kiện nhận nhầm bước/người và lỗi phân trang khi trang cuối hết hồ sơ. Đã tái hiện bằng test đỏ, sửa và kiểm chứng bộ test đạt.
+- Consumer thông báo/ký nghiệp vụ do gói D/C tích hợp. Các sự kiện được giữ bền trong outbox trong thời gian chờ. F6 và F12 tiếp tục theo thứ tự bàn giao ở mục 12.
+
+Hệ thống tự áp dụng migration khi khởi động theo cơ chế đã có trong `Program.cs`. GitLab hosted runner còn phụ thuộc xác minh tài khoản, nên kết quả kiểm thử trên là từ máy phát triển.
