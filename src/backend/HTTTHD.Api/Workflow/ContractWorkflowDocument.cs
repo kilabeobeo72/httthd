@@ -60,7 +60,7 @@ public sealed class ContractWorkflowDocument(AppDbContext db, RecordScopeService
         });
     }
 
-    public async Task<WorkflowDocument> TransitionAsync(Guid id, string status, DateTimeOffset now, CancellationToken ct)
+    public async Task<WorkflowDocument> TransitionAsync(Guid id, string status, Guid actor, DateTimeOffset now, CancellationToken ct)
     {
         var contract = await db.Contracts.SingleAsync(row => row.Id == id, ct);
         contract.Status = status;

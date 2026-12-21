@@ -55,38 +55,38 @@ public sealed class WorkflowDocumentHandlerTests
             var registry = new WorkflowDocumentRegistry([contract, new PaymentTestDocumentHandler(contract)]);
             var configuration = new WorkflowConfigurationService(db, permissions, audit, TimeProvider.System, registry);
             var type = await configuration.SaveTypeAsync(admin.Id, null,
-                new DocumentTypeInput("PaymentStatement", "Bảng thanh toán", true, null), default);
+                new DocumentTypeInput("TestPayment", "Hồ sơ thử nghiệm", true, null), default);
             Assert.True(type.IsSupported);
             var definition = await configuration.SaveAsync(admin.Id, null,
-                new DefinitionInput("PaymentStatement", "Duyệt thanh toán", [new(1, "Kiểm tra", sales.Id, actor.Id)], null), default);
+                new DefinitionInput("TestPayment", "Duyệt thanh toán", [new(1, "Kiểm tra", sales.Id, actor.Id)], null), default);
             await configuration.PublishAsync(admin.Id, definition.Id, definition.RowVersion, default);
 
             var service = new WorkflowService(db, registry, configuration, permissions, audit, TimeProvider.System);
-            var submitted = await service.SubmitAsync(actor.Id, "PaymentStatement", documentId, Guid.NewGuid(), new(1), default);
-            Assert.Equal("PaymentStatement", submitted.DocumentType);
+            var submitted = await service.SubmitAsync(actor.Id, "TestPayment", documentId, Guid.NewGuid(), new(1), default);
+            Assert.Equal("TestPayment", submitted.DocumentType);
             Assert.Single((await service.InboxAsync(actor.Id, 1, 20, default)).Items);
             var approved = await service.DecideAsync(actor.Id, submitted.Id, Guid.NewGuid(),
                 new(submitted.Steps[0].Id, "Approve", null, submitted.DocumentVersion, submitted.Version), default);
             Assert.Equal("Approved", approved.Status);
             Assert.Equal("Approved", await api.Db.Contracts.AsNoTracking().Where(row => row.Id == documentId)
                 .Select(row => row.Status).SingleAsync());
-            var history = await service.HistoryAsync(actor.Id, "PaymentStatement", documentId, default);
+            var history = await service.HistoryAsync(actor.Id, "TestPayment", documentId, default);
             Assert.Single(history);
-            Assert.Equal("PaymentStatement", (await api.Db.AuditRecords.AsNoTracking()
+            Assert.Equal("TestPayment", (await api.Db.AuditRecords.AsNoTracking()
                 .SingleAsync(row => row.Action == "APPROVAL_APPROVE")).TargetType);
         });
 
     // A test adapter persists to the existing fixture contract table. Production F6 supplies its own store.
     private sealed class PaymentTestDocumentHandler(ContractWorkflowDocument contract) : IWorkflowDocumentHandler
     {
-        public string DocumentType => "PaymentStatement";
+        public string DocumentType => "TestPayment";
         public string ViewPermission => "PAYMENT_VIEW";
         public string SubmitPermission => "PAYMENT_SUBMIT";
         public string ErrorPrefix => "PAYMENT";
         public Task<WorkflowDocument> VisibleAsync(Guid actor, Guid id, CancellationToken ct) => contract.VisibleAsync(actor, id, ct);
         public Task<WorkflowDocument> LockAsync(Guid id, CancellationToken ct) => contract.LockAsync(id, ct);
         public Task<string> SnapshotAsync(WorkflowDocument document, CancellationToken ct) => contract.SnapshotAsync(document, ct);
-        public Task<WorkflowDocument> TransitionAsync(Guid id, string status, DateTimeOffset now, CancellationToken ct) =>
-            contract.TransitionAsync(id, status, now, ct);
+        public Task<WorkflowDocument> TransitionAsync(Guid id, string status, Guid actor, DateTimeOffset now, CancellationToken ct) =>
+            contract.TransitionAsync(id, status, actor, now, ct);
     }
 }

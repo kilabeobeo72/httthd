@@ -56,7 +56,19 @@ export type ApprovalStep = {
     occurredAtUtc: string;
   }[];
 };
-export type Approval = {
+export type ContractSnapshot = {
+  code: string;
+  customer: { name: string };
+  startDate: string;
+  endDate: string;
+  value: number;
+  currencyCode: string;
+  paymentTerms: string;
+  serviceTerms: string;
+  paymentPeriods: number;
+  attachments: { id: string; fileName: string }[];
+};
+export type Approval<TSnapshot = ContractSnapshot> = {
   id: string;
   documentType: string;
   documentId: string;
@@ -73,22 +85,11 @@ export type Approval = {
   version: number;
   submittedAtUtc: string;
   completedAtUtc: string | null;
-  documentSnapshot: {
-    code: string;
-    customer: { name: string };
-    startDate: string;
-    endDate: string;
-    value: number;
-    currencyCode: string;
-    paymentTerms: string;
-    serviceTerms: string;
-    paymentPeriods: number;
-    attachments: { id: string; fileName: string }[];
-  };
+  documentSnapshot: TSnapshot;
   steps: ApprovalStep[];
 };
 export type ApprovalPage = {
-  items: Approval[];
+  items: Approval<unknown>[];
   page: number;
   pageSize: number;
   totalCount: number;
@@ -102,8 +103,21 @@ export type DecisionInput = {
 };
 
 const messages: Record<string, string> = {
+  BILLING_SOURCE_UNAVAILABLE: 'Nguồn hợp đồng, giá và sản lượng đang chờ tích hợp từ gói A/B.',
+  BILLING_SOURCE_STALE: 'Nguồn tính phí vừa thay đổi. Hãy lấy lại nguồn.',
+  BILLING_SOURCE_INVALID: 'Nguồn tính phí chưa đủ điều kiện hoặc chưa xác nhận sản lượng.',
+  PAYMENT_SOURCE_ALREADY_USED: 'Nguồn tính phí này đã được lập bảng thanh toán.',
+  CONTRACT_NOT_ACTIVE: 'Hợp đồng cần có hiệu lực để lập bảng thanh toán.',
+  PAYMENT_NOT_RECONCILED: 'Cần xác nhận đối soát phiên bản hiện tại trước khi trình.',
+  PAYMENT_REQUIRED_SERVICE_MISSING: 'Cần đủ các dịch vụ bắt buộc và có ít nhất một dòng tính phí.',
+  PAYMENT_NOT_EDITABLE: 'Bảng thanh toán đã kết thúc giai đoạn chỉnh sửa trực tiếp.',
+  PAYMENT_SUPERSEDED: 'Bảng này đã có bảng thay thế được duyệt.',
+  PAYMENT_CHANGE_IN_PROGRESS: 'Đang có hồ sơ điều chỉnh hoặc yêu cầu hủy chờ xử lý.',
+  PAYMENT_CHANGE_STALE: 'Hồ sơ điều chỉnh hoặc hủy đã thay đổi. Hãy tải lại.',
+  ASSISTANT_UNAVAILABLE:
+    'Dịch vụ AI chưa được cấu hình hoặc chưa trả được kết quả hợp lệ. Hãy thử lại sau.',
   CONCURRENT_UPDATE: 'Dữ liệu vừa thay đổi. Hãy tải lại tiến độ và thực hiện lại.',
-  WORKFLOW_NOT_CONFIGURED: 'Admin cần xuất bản quy trình cho hợp đồng trước khi trình duyệt.',
+  WORKFLOW_NOT_CONFIGURED: 'Admin cần xuất bản quy trình cho loại hồ sơ này trước khi trình duyệt.',
   ASSIGNEE_UNAVAILABLE:
     'Người xử lý đang bị khóa, cần đổi mật khẩu hoặc thiếu vai trò/quyền. Admin cần kiểm tra phân công.',
   DOCUMENT_TYPE_UNSUPPORTED: 'Loại hồ sơ này đang chờ tích hợp nghiệp vụ.',
@@ -117,7 +131,7 @@ const messages: Record<string, string> = {
   CONTRACT_NOT_EDITABLE: 'Chỉ trình duyệt hồ sơ Draft hoặc hồ sơ đang được yêu cầu chỉnh sửa.',
   FORBIDDEN: 'Bạn chưa đủ quyền hoặc hồ sơ đang được giao cho người khác.',
   IDEMPOTENCY_KEY_REUSED: 'Yêu cầu đã được dùng cho một thao tác khác. Hãy tải lại tiến độ.',
-  INVALID_INPUT: 'Kiểm tra thông tin bắt buộc, tên bước, thứ tự bước và lý do quyết định.',
+  INVALID_INPUT: 'Kiểm tra thông tin bắt buộc, định dạng số và lý do thao tác.',
 };
 
 export class WorkflowApiError extends Error {
@@ -133,7 +147,12 @@ export class WorkflowApiError extends Error {
 
 const base = import.meta.env.VITE_API_BASE_URL ?? '';
 
-async function request<T>(path: string, method = 'GET', body?: object, key?: string): Promise<T> {
+export async function workflowRequest<T>(
+  path: string,
+  method = 'GET',
+  body?: object,
+  key?: string
+): Promise<T> {
   let response: Response;
   try {
     const headers = new Headers();
@@ -170,42 +189,45 @@ async function request<T>(path: string, method = 'GET', body?: object, key?: str
 }
 
 export const workflowGateway = {
-  types: () => request<DocumentType[]>('/api/workflow/document-types'),
+  types: () => workflowRequest<DocumentType[]>('/api/workflow/document-types'),
   saveType: (
     input: { code: string; name: string; isEnabled: boolean; version?: number },
     existing = false
   ) =>
-    request<DocumentType>(
+    workflowRequest<DocumentType>(
       `/api/workflow/document-types${existing ? `/${encodeURIComponent(input.code)}` : ''}`,
       existing ? 'PUT' : 'POST',
       input
     ),
-  roles: () => request<WorkflowRole[]>('/api/workflow/roles'),
+  roles: () => workflowRequest<WorkflowRole[]>('/api/workflow/roles'),
   assignees: (documentType: string, roleId: string) =>
-    request<Assignee[]>(
+    workflowRequest<Assignee[]>(
       `/api/workflow/assignee-options?${new URLSearchParams({ documentType, roleId })}`
     ),
   definitions: (documentType: string) =>
-    request<Definition[]>(`/api/workflow/definitions?${new URLSearchParams({ documentType })}`),
+    workflowRequest<Definition[]>(
+      `/api/workflow/definitions?${new URLSearchParams({ documentType })}`
+    ),
   saveDefinition: (input: DefinitionInput, id?: string) =>
-    request<Definition>(
+    workflowRequest<Definition>(
       `/api/workflow/definitions${id ? `/${id}` : ''}`,
       id ? 'PUT' : 'POST',
       input
     ),
   publish: (id: string, version: number) =>
-    request<Definition>(`/api/workflow/definitions/${id}/publish`, 'POST', { version }),
-  history: (id: string) => request<Approval[]>(`/api/contracts/${id}/approval-history`),
+    workflowRequest<Definition>(`/api/workflow/definitions/${id}/publish`, 'POST', { version }),
+  history: (id: string) => workflowRequest<Approval[]>(`/api/contracts/${id}/approval-history`),
   submit: (id: string, documentVersion: number, key: string) =>
-    request<Approval>(`/api/contracts/${id}/submit`, 'POST', { documentVersion }, key),
-  inbox: (page = 1) => request<ApprovalPage>(`/api/approvals/inbox?page=${page}&pageSize=20`),
+    workflowRequest<Approval>(`/api/contracts/${id}/submit`, 'POST', { documentVersion }, key),
+  inbox: (page = 1) =>
+    workflowRequest<ApprovalPage>(`/api/approvals/inbox?page=${page}&pageSize=20`),
   decide: (id: string, input: DecisionInput, key: string) =>
-    request<Approval>(`/api/approvals/${id}/decisions`, 'POST', input, key),
+    workflowRequest<Approval>(`/api/approvals/${id}/decisions`, 'POST', input, key),
   reassign: (
     id: string,
     input: { stepId: string; assigneeId: string; reason: string; instanceVersion: number },
     key: string
-  ) => request<Approval>(`/api/approvals/${id}/assignments`, 'POST', input, key),
+  ) => workflowRequest<Approval>(`/api/approvals/${id}/assignments`, 'POST', input, key),
   historicalFileUrl: (documentId: string, instanceId: string, fileId: string) =>
     `${base}/api/contracts/${documentId}/approval-history/${instanceId}/attachments/${fileId}`,
 };

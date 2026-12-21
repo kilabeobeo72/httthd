@@ -3,6 +3,7 @@ using HTTTHD.Api.Conversations;
 using HTTTHD.Api.Customers;
 using HTTTHD.Api.Identity.Data;
 using HTTTHD.Api.Workflow;
+using HTTTHD.Api.Payments;
 using Microsoft.EntityFrameworkCore;
 
 namespace HTTTHD.Api.Data;
@@ -32,11 +33,15 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<ApprovalAssignment> ApprovalAssignments => Set<ApprovalAssignment>();
     public DbSet<WorkflowCommand> WorkflowCommands => Set<WorkflowCommand>();
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
+    public DbSet<PaymentStatement> PaymentStatements => Set<PaymentStatement>();
+    public DbSet<PaymentStatementLine> PaymentStatementLines => Set<PaymentStatementLine>();
+    public DbSet<PaymentCancellationRequest> PaymentCancellationRequests => Set<PaymentCancellationRequest>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasPostgresExtension("citext");
         modelBuilder.ConfigureWorkflow();
+        modelBuilder.ConfigurePayments();
 
         modelBuilder.Entity<Conversation>(entity =>
         {

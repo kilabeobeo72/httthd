@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { WorkflowManagement } from './WorkflowManagement';
 import { workflowGateway, type Approval } from './workflowGateway';
+import { paymentGateway } from '../payments/paymentGateway';
 
 function item(code: string): Approval {
   return {
@@ -40,6 +41,35 @@ function item(code: string): Approval {
 
 describe('WorkflowManagement inbox', () => {
   afterEach(() => vi.restoreAllMocks());
+  it('opens a payment from the approval inbox through the payment reader', async () => {
+    const payment = {
+      ...item('BTT-2026-000001'),
+      documentType: 'PaymentStatement',
+      documentId: 'payment-id',
+    };
+    vi.spyOn(workflowGateway, 'inbox').mockResolvedValue({
+      page: 1,
+      pageSize: 20,
+      totalCount: 1,
+      items: [payment],
+    });
+    const get = vi
+      .spyOn(paymentGateway, 'get')
+      .mockRejectedValue(new Error('Nguồn hồ sơ thanh toán'));
+    const user = userEvent.setup();
+    render(
+      <WorkflowManagement
+        mode="approvals"
+        accountId="reviewer"
+        permissions={['PAYMENT_VIEW', 'APPROVAL_ACTION']}
+        visibleNavItems={['approvals']}
+        onNavigateTab={() => {}}
+      />
+    );
+    await user.click(await screen.findByRole('button', { name: 'Mở BTT-2026-000001' }));
+    expect(await screen.findByText('Nguồn hồ sơ thanh toán')).toBeInTheDocument();
+    expect(get).toHaveBeenCalledWith('payment-id');
+  });
   it('returns to an available page when approvals on the last page disappear', async () => {
     let reduced = false;
     vi.spyOn(workflowGateway, 'inbox').mockImplementation(async (page = 1) => ({

@@ -8,6 +8,30 @@ namespace HTTTHD.Tests.Workflow;
 public sealed class WorkflowMigrationTests
 {
     [PostgresFact]
+    public Task Payment_upgrade_and_downgrade_preserve_preconfigured_document_types() => ApiHarness.WithApiAsync(async api =>
+    {
+        var migrator = api.Db.GetService<IMigrator>();
+        await migrator.MigrateAsync("20261221104954_ApprovalWorkflow");
+        await api.Db.WorkflowDocumentTypes.Where(row => row.Code.StartsWith("Payment")).ExecuteDeleteAsync();
+        api.Db.WorkflowDocumentTypes.AddRange(
+            new() { Code = "PaymentStatement", Name = "BTT nội bộ", IsEnabled = false, Version = 7 },
+            new() { Code = "PaymentCancellation", Name = "Quy trình hủy nội bộ", IsEnabled = true, Version = 3 });
+        await api.Db.SaveChangesAsync();
+        await migrator.MigrateAsync();
+        var restored = await api.Db.WorkflowDocumentTypes.AsNoTracking().SingleAsync(row => row.Code == "PaymentStatement");
+        Assert.Equal("BTT nội bộ", restored.Name);
+        Assert.False(restored.IsEnabled);
+        Assert.Equal(7, restored.Version);
+        Assert.Equal("Quy trình hủy nội bộ", (await api.Db.WorkflowDocumentTypes.AsNoTracking().SingleAsync(row => row.Code == "PaymentCancellation")).Name);
+        Assert.True(await api.Db.WorkflowDocumentTypes.AnyAsync(row => row.Code == "PaymentAdjustment"));
+        await migrator.MigrateAsync("20261221104954_ApprovalWorkflow");
+        restored = await api.Db.WorkflowDocumentTypes.AsNoTracking().SingleAsync(row => row.Code == "PaymentStatement");
+        Assert.Equal("BTT nội bộ", restored.Name);
+        Assert.False(restored.IsEnabled);
+        Assert.Equal(7, restored.Version);
+    });
+
+    [PostgresFact]
     public Task Upgrading_a_pre_workflow_database_preserves_contract_and_audit_data() => ApiHarness.WithApiAsync(async api =>
     {
         var owner = await api.LoginAsync("sales1");
@@ -27,6 +51,6 @@ public sealed class WorkflowMigrationTests
         Assert.Equal(audit.AfterJson, restoredAudit.AfterJson);
         Assert.Null(restoredAudit.ActorDisplayName);
         Assert.Null(restoredAudit.WorkflowInstanceId);
-        Assert.Equal("Contract", (await api.Db.WorkflowDocumentTypes.SingleAsync()).Code);
+        Assert.True(await api.Db.WorkflowDocumentTypes.AnyAsync(row => row.Code == "Contract"));
     });
 }

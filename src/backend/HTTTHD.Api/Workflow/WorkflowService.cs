@@ -1,4 +1,4 @@
-using System.Text.Json;
+using HTTTHD.Api.Common;
 using HTTTHD.Api.Contracts;
 using HTTTHD.Api.Data;
 using HTTTHD.Api.Identity.Audit;
@@ -61,7 +61,7 @@ public sealed class WorkflowService(AppDbContext db, WorkflowDocumentRegistry do
                 }
                 if (instance.Steps.Count == 0) throw WorkflowException.Conflict("WORKFLOW_NOT_CONFIGURED");
                 var before = new { document.Status, document.Version };
-                document = await handler.TransitionAsync(documentId, "Submitted", now, ct);
+                document = await handler.TransitionAsync(documentId, "Submitted", actor, now, ct);
                 instance.DocumentVersion = document.Version;
                 db.ApprovalInstances.Add(instance);
                 await AuditAsync(actor, "DOCUMENT_SUBMIT", instance, before, null, key, ct);
@@ -117,7 +117,7 @@ public sealed class WorkflowService(AppDbContext db, WorkflowDocumentRegistry do
                 }
                 instance.Version++;
                 document = await handler.TransitionAsync(known.DocumentId,
-                    instance.Status == "Running" ? "Submitted" : instance.Status, now, ct);
+                    instance.Status == "Running" ? "Submitted" : instance.Status, actor, now, ct);
                 instance.DocumentVersion = document.Version;
                 var auditAction = action switch
                 {
@@ -214,31 +214,9 @@ public sealed class WorkflowService(AppDbContext db, WorkflowDocumentRegistry do
         return new(stream, file.FileName, file.ContentType);
     }
 
-    private async Task<ApprovalItem> CommandAsync(Guid actor, Guid key, object request, Func<Task> authorize,
-        Func<Task<ApprovalItem>> execute, CancellationToken ct)
-    {
-        if (key == Guid.Empty) throw WorkflowException.Invalid("idempotencyKey", "REQUIRED_UUID");
-        await using var transaction = await db.Database.BeginTransactionAsync(ct);
-        var lockName = $"workflow-command:{actor}:{key}";
-        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({lockName}, 0))", ct);
-        await authorize();
-        var json = WorkflowJson.Serialize(request);
-        var previous = await db.WorkflowCommands.AsNoTracking().SingleOrDefaultAsync(row => row.ActorId == actor && row.Key == key, ct);
-        if (previous is not null)
-        {
-            if (previous.RequestJson != json) throw WorkflowException.Conflict("IDEMPOTENCY_KEY_REUSED");
-            return JsonSerializer.Deserialize<ApprovalItem>(previous.ResponseJson, WorkflowJson.Options)!;
-        }
-        var result = await execute();
-        db.WorkflowCommands.Add(new WorkflowCommand
-        {
-            Id = Guid.NewGuid(), ActorId = actor, Key = key, RequestJson = json,
-            ResponseJson = WorkflowJson.Serialize(result), OccurredAtUtc = clock.GetUtcNow()
-        });
-        await db.SaveChangesAsync(ct);
-        await transaction.CommitAsync(ct);
-        return result;
-    }
+    private Task<ApprovalItem> CommandAsync(Guid actor, Guid key, object request, Func<Task> authorize,
+        Func<Task<ApprovalItem>> execute, CancellationToken ct) =>
+        new IdempotentCommandExecutor(db, clock).ExecuteAsync(actor, key, request, authorize, execute, ct);
 
     private async Task AuthorizeReadAsync(Guid actor, string documentType, Guid documentId, string permission, CancellationToken ct)
     {

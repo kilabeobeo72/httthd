@@ -8,6 +8,9 @@ import { httpContractGateway } from '../contracts/httpContractGateway';
 import { WorkflowConfig } from './WorkflowConfig';
 import { workflowGateway, type ApprovalPage } from './workflowGateway';
 import './workflow.css';
+import { PaymentManagement } from '../payments/PaymentManagement';
+import { PaymentDetail, CancellationDetail } from '../payments/PaymentDetail';
+import { BusinessAssistant } from '../business-assistant/BusinessAssistant';
 
 export function WorkflowManagement({
   mode,
@@ -17,7 +20,7 @@ export function WorkflowManagement({
   visibleNavItems,
   onNavigateTab,
 }: {
-  mode: 'workflow' | 'approvals';
+  mode: 'workflow' | 'approvals' | 'payments' | 'assistant';
   accountId?: string;
   permissions: readonly string[];
   sessionControls?: SessionControls;
@@ -25,7 +28,12 @@ export function WorkflowManagement({
   onNavigateTab: (tab: string) => void;
 }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const title = mode === 'workflow' ? 'Cấu hình phê duyệt' : 'Việc cần duyệt';
+  const title = {
+    workflow: 'Cấu hình phê duyệt',
+    approvals: 'Việc cần duyệt',
+    payments: 'Thanh toán',
+    assistant: 'Trợ lý tiến độ',
+  }[mode];
   return (
     <div className="wf-page">
       <AppSidebar
@@ -69,7 +77,11 @@ export function WorkflowManagement({
               {sessionControls.logoutError}
             </p>
           )}
-          {mode === 'workflow' ? (
+          {mode === 'payments' ? (
+            <PaymentManagement accountId={accountId} permissions={permissions} />
+          ) : mode === 'assistant' ? (
+            <BusinessAssistant accountId={accountId} permissions={permissions} />
+          ) : mode === 'workflow' ? (
             <WorkflowConfig />
           ) : (
             <ApprovalInbox accountId={accountId} permissions={permissions} />
@@ -89,6 +101,7 @@ function ApprovalInbox({
 }) {
   const [page, setPage] = useState(1);
   const [data, setData] = useState<ApprovalPage | null>(null);
+  const [otherDocument, setOtherDocument] = useState<{ id: string; type: string } | null>(null);
   const [contract, setContract] = useState<ContractItem | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -122,7 +135,11 @@ function ApprovalInbox({
     };
   }, [page, reload]);
 
-  async function open(id: string) {
+  async function open(id: string, type: string) {
+    if (type !== 'Contract') {
+      setOtherDocument({ id, type });
+      return;
+    }
     setLoading(true);
     setError('');
     try {
@@ -142,7 +159,32 @@ function ApprovalInbox({
       )}
       {notice && <p role="status">{notice}</p>}
       {loading && <p role="status">Đang tải hồ sơ…</p>}
-      {contract ? (
+      {otherDocument ? (
+        otherDocument.type === 'PaymentCancellation' ? (
+          <CancellationDetail
+            key={otherDocument.id}
+            id={otherDocument.id}
+            accountId={accountId}
+            permissions={permissions}
+            onBack={() => {
+              setOtherDocument(null);
+              setReload((value) => value + 1);
+            }}
+          />
+        ) : (
+          <PaymentDetail
+            key={otherDocument.id}
+            id={otherDocument.id}
+            accountId={accountId}
+            permissions={permissions}
+            onOpen={(id) => setOtherDocument({ id, type: 'PaymentStatement' })}
+            onBack={() => {
+              setOtherDocument(null);
+              setReload((value) => value + 1);
+            }}
+          />
+        )
+      ) : contract ? (
         <ContractDetailView
           contract={contract}
           canUpdate={false}
@@ -188,7 +230,7 @@ function ApprovalInbox({
                   type="button"
                   className="wf-primary"
                   disabled={loading}
-                  onClick={() => void open(item.documentId)}
+                  onClick={() => void open(item.documentId, item.documentType)}
                 >
                   Mở {item.documentCode}
                 </button>

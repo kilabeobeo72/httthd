@@ -16,7 +16,7 @@ public interface IWorkflowDocumentHandler
     Task<WorkflowDocument> VisibleAsync(Guid actor, Guid id, CancellationToken ct);
     Task<WorkflowDocument> LockAsync(Guid id, CancellationToken ct);
     Task<string> SnapshotAsync(WorkflowDocument document, CancellationToken ct);
-    Task<WorkflowDocument> TransitionAsync(Guid id, string status, DateTimeOffset now, CancellationToken ct);
+    Task<WorkflowDocument> TransitionAsync(Guid id, string status, Guid actor, DateTimeOffset now, CancellationToken ct);
 }
 
 public sealed class WorkflowDocumentRegistry(IEnumerable<IWorkflowDocumentHandler> registered)
