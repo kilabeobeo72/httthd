@@ -1,0 +1,81 @@
+@startuml
+title F1 / F6 / F11 / F12 - Biểu đồ Use Case gói công việc lõi
+left to right direction
+skinparam shadowing false
+
+actor "Quản trị hệ thống\n(Admin)" as Admin
+actor "Người lập / Chủ hồ sơ\n(Kinh doanh / Kế toán)" as Owner
+actor "Người duyệt hiện tại\n(Assignee)" as Reviewer
+actor "Người dùng có quyền xem" as Viewer
+actor "Gói A/B\n(Nguồn giá & sản lượng)" as SourceAB
+actor "Gói C/D\n(Ký điện tử & Thông báo)" as ConsumerCD
+
+rectangle "F1 · Workflow phê duyệt & F11 · Nền ghi Audit/Outbox" {
+  usecase "UC-F1-01\nCấu hình loại hồ sơ\nvà xuất bản quy trình" as F1Config
+  usecase "UC-F1-02\nTrình duyệt hồ sơ\n(snapshot luồng & dữ liệu)" as F1Submit
+  usecase "UC-F1-03\nXem tiến độ & lịch sử duyệt\n(tải tệp snapshot)" as F1History
+  usecase "UC-F1-04\nXem danh sách việc cần duyệt\n(Inbox)" as F1Inbox
+  usecase "UC-F1-05 / 06\nPhê duyệt / Từ chối /\nYêu cầu chỉnh sửa" as F1Decide
+  usecase "UC-F1-07\nĐổi người xử lý bước duyệt\n(có lý do)" as F1Reassign
+  usecase "F11 · Ghi Audit & Outbox\ntrong cùng giao dịch" as F11Write
+  usecase "Kiểm quyền chức năng &\nphạm vi hồ sơ" as AuthScope
+}
+
+rectangle "F6 · Bảng thanh toán & xử lý sai sót" {
+  usecase "UC-F6-01\nXem danh sách, chi tiết\nvà nguồn tính phí" as F6View
+  usecase "UC-F6-02\nLập & tính bảng thanh toán\ntừ IBillingSource" as F6Create
+  usecase "UC-F6-03 / 04\nĐối soát, chỉnh dòng có lý do\nvà xác nhận đối soát" as F6Reconcile
+  usecase "UC-F6-05\nTrình duyệt bảng thanh toán" as F6Submit
+  usecase "UC-F6-07\nTạo hồ sơ điều chỉnh\nhoặc yêu cầu hủy sau duyệt" as F6Change
+}
+
+rectangle "F12 · Trợ lý tra cứu tiến độ (AI Agent)" {
+  usecase "UC-F12-01\nĐọc ngữ cảnh hồ sơ\ntrong phạm vi quyền" as F12Context
+  usecase "UC-F12-02\nHỏi đáp tiến độ, người giữ\nvà lý do kèm nguồn dẫn" as F12Ask
+}
+
+Admin --> F1Config
+Admin --> F1Reassign
+Admin --> F1History
+Admin --> F6View
+
+Owner --> F1Submit
+Owner --> F1History
+Owner --> F6View
+Owner --> F6Create
+Owner --> F6Reconcile
+Owner --> F6Submit
+Owner --> F6Change
+
+Reviewer --> F1Inbox
+Reviewer --> F1Decide
+Reviewer --> F1History
+Reviewer --> F6View
+
+Viewer --> F12Context
+Viewer --> F12Ask
+
+F6Create --> SourceAB : đọc snapshot & giữ chỗ
+F11Write --> ConsumerCD : phát Outbox event\n(IWorkflowEventConsumer)
+
+F1Config ..> F11Write : <<include>>
+F1Submit ..> F11Write : <<include>>
+F1Decide ..> F11Write : <<include>>
+F1Reassign ..> F11Write : <<include>>
+F6Create ..> F11Write : <<include>>
+F6Reconcile ..> F11Write : <<include>>
+F6Change ..> F11Write : <<include>>
+F6Submit ..> F1Submit : <<include>>
+
+F1Submit ..> AuthScope : <<include>>
+F1Decide ..> AuthScope : <<include>>
+F1Inbox ..> AuthScope : <<include>>
+F6Create ..> AuthScope : <<include>>
+F12Ask ..> AuthScope : <<include>>
+F12Ask ..> F12Context : <<include>>
+
+note bottom of F11Write
+  Gói lõi chịu trách nhiệm ghi Audit (AuditWriter) và Outbox.
+  Màn hình tra cứu tổng hợp F11 & hộp thông báo F9 thuộc gói D.
+end note
+@enduml

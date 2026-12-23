@@ -100,6 +100,29 @@ public sealed class PaymentApiTests
         }, state);
     }
 
+    [PostgresFact]
+    public Task Development_sample_billing_source_supports_preview_create_and_duplicate_period_rejection() =>
+        ApiHarness.WithApiAsync(async api =>
+        {
+            var owner = await api.LoginAsync("sales1");
+            await GrantAccountingAsync(api);
+            var contractId = await EligibleContractAsync(api, owner);
+            var preview = await api.CallAsync(HttpMethod.Get,
+                $"/api/payments/source?contractId={contractId}&periodStart=2026-01-01&periodEnd=2026-01-10", owner);
+            Assert.Equal(HttpStatusCode.OK, preview.Status);
+            Assert.Equal(2, preview.Body.GetProperty("lines").GetArrayLength());
+            Assert.Equal("CONT_HANDLING", preview.Body.GetProperty("lines")[0].GetProperty("serviceCode").GetString());
+            Assert.Equal("WAREHOUSE_STORAGE", preview.Body.GetProperty("lines")[1].GetProperty("serviceCode").GetString());
+            var input = new { contractId, periodStart = "2026-01-01", periodEnd = "2026-01-10" };
+            var created = await api.CallAsync(HttpMethod.Post, "/api/payments", owner, input, idempotencyKey: Guid.NewGuid().ToString());
+            Assert.Equal(HttpStatusCode.Created, created.Status);
+            var duplicate = await api.CallAsync(HttpMethod.Post, "/api/payments", owner, input, idempotencyKey: Guid.NewGuid().ToString());
+            Assert.Equal("PAYMENT_SOURCE_ALREADY_USED", duplicate.Str("code"));
+            var outOfRange = await api.CallAsync(HttpMethod.Get,
+                $"/api/payments/source?contractId={contractId}&periodStart=2025-12-01&periodEnd=2025-12-31", owner);
+            Assert.Equal("BILLING_SOURCE_INVALID", outOfRange.Str("code"));
+        }, services => services.AddScoped<IBillingSource, DevelopmentSampleBillingSource>());
+
     internal static Task RunAsync(Func<ApiHarness.ApiContext, Task> run, SampleBillingState? state = null) => ApiHarness.WithApiAsync(run, services =>
     {
         services.AddSingleton(state ?? new SampleBillingState());

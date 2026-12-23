@@ -42,7 +42,8 @@ builder.Services.AddSingleton<IContractFileStore>(new LocalContractFileStore(
     ?? Path.Combine(builder.Environment.ContentRootPath, "App_Data", "contract-files")));
 builder.Services.AddScoped<ContractAttachmentService>();
 builder.Services.AddWorkflowServices();
-builder.Services.AddPaymentServices();
+builder.Services.AddPaymentServices(
+    builder.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("Payments:SampleBillingSource:Enabled"));
 builder.Services.AddBusinessAssistantServices();
 builder.Services.AddHostedService<WorkflowOutboxWorker>();
 builder.Services.AddAuthCors(builder.Configuration);

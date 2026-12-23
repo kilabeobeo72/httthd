@@ -8,8 +8,9 @@ namespace HTTTHD.Api.Payments;
 
 public static class PaymentEndpoints
 {
-    public static IServiceCollection AddPaymentServices(this IServiceCollection services)
+    public static IServiceCollection AddPaymentServices(this IServiceCollection services, bool enableDevelopmentSampleSource = false)
     {
+        if (enableDevelopmentSampleSource) services.TryAddScoped<IBillingSource, DevelopmentSampleBillingSource>();
         services.TryAddScoped<IBillingSource, UnavailableBillingSource>();
         services.AddScoped<PaymentDocumentStore>();
         services.AddScoped<PaymentService>();

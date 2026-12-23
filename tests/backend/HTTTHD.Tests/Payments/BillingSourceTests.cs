@@ -1,10 +1,34 @@
 using HTTTHD.Api.Payments;
 using HTTTHD.Api.Workflow;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace HTTTHD.Tests.Payments;
 
 public sealed class BillingSourceTests
 {
+    [Fact]
+    public void Payment_services_default_to_unavailable_billing_source_unless_explicitly_enabled()
+    {
+        var defaultServices = new ServiceCollection();
+        defaultServices.AddPaymentServices();
+        Assert.Equal(typeof(UnavailableBillingSource),
+            defaultServices.Single(descriptor => descriptor.ServiceType == typeof(IBillingSource)).ImplementationType);
+
+        var enabledServices = new ServiceCollection();
+        enabledServices.AddPaymentServices(enableDevelopmentSampleSource: true);
+        Assert.Equal(typeof(DevelopmentSampleBillingSource),
+            enabledServices.Single(descriptor => descriptor.ServiceType == typeof(IBillingSource)).ImplementationType);
+    }
+
+    [Fact]
+    public void Development_sample_deterministic_ids_are_stable_and_distinct()
+    {
+        var a1 = DevelopmentSampleBillingSource.DeterministicId("sample:snapshot:1");
+        var a2 = DevelopmentSampleBillingSource.DeterministicId("sample:snapshot:1");
+        var b = DevelopmentSampleBillingSource.DeterministicId("sample:snapshot:2");
+        Assert.Equal(a1, a2);
+        Assert.NotEqual(a1, b);
+    }
     [Theory]
     [InlineData("contract-period")]
     [InlineData("price-period")]

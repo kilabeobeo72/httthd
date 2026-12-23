@@ -1,0 +1,45 @@
+@startuml
+title F12 - Trợ lý tra cứu tiến độ hồ sơ (chỉ đọc, kiểm soát quyền)
+skinparam shadowing false
+
+actor "Người dùng\n(CONTRACT_VIEW hoặc PAYMENT_VIEW)" as User
+participant "React UI\n(BusinessAssistant)" as UI
+participant "API / Endpoints" as API
+participant "BusinessAssistantService" as Asst
+participant "BusinessContextReader" as Reader
+participant "RecordScopeService &\nPermissionService" as Scope
+database "PostgreSQL" as DB
+participant "IAgentClient\n(OpenAI-compatible)" as AI
+
+User -> UI : Nhập câu hỏi (tùy chọn lọc:\nđược xem / phụ trách / inbox / mã hồ sơ)
+UI -> API : POST /api/business-assistant/ask\n{ question, documentType?, documentId?, filter, search }
+API -> API : Xác thực phiên, tài khoản không khóa,\nkiểm tra quyền hiện hành từ DB
+API -> Asst : AskAsync(actor, request)
+Asst -> Asst : Kiểm tra độ dài câu hỏi (1..4.000 ký tự)
+Asst -> Reader : ReadAsync(actor, query)
+Reader -> Scope : Đọc quyền hiệu lực & phạm vi hồ sơ hiện hành
+Reader -> DB : Chỉ truy vấn Contract / Payment trong phạm vi actor\n(chủ hồ sơ, assignee lịch sử, hoặc Admin)\nƯu tiên khớp chính xác mã hồ sơ trong câu hỏi
+Reader -> Reader : Áp ngân sách ngữ cảnh tối đa 20 hồ sơ,\n10 lượt gần nhất/hồ sơ và <= 12.000 ký tự JSON\nGán mã nguồn tạm (S1, S2...) tách khỏi ID nội bộ
+Reader --> Asst : ContextPayload + SourceMap + TruncatedFlag + LoadedAtUtc
+
+alt Ngữ cảnh rỗng (không có hồ sơ trong phạm vi)
+  Asst --> API : Trả lời rõ không có dữ liệu phù hợp (không gọi model)
+else Có ngữ cảnh trong phạm vi
+  Asst -> AI : Gửi prompt + JSON ngữ cảnh đã lọc trường\nYêu cầu trả JSON { intent, sourceIds }
+  alt Provider chưa cấu hình / lỗi / timeout
+    AI --> Asst : Lỗi provider
+    Asst --> API : 503 Service Unavailable (UI cho thử lại)
+  else Model trả kết quả
+    AI --> Asst : JSON { intent, sourceIds }
+    Asst -> Asst : Kiểm tra schema, intent hợp lệ\nvà mọi sourceId phải tồn tại trong SourceMap\n(chặn nguồn bịa -> lỗi provider 503)
+    Asst -> Asst : Tự dựng câu trả lời tiếng Việt từ dữ kiện server\n(trạng thái, người giữ bước hiện tại, lý do)
+    Asst --> API : 200 OK { answer, sources, loadedAtUtc, truncated }
+  end
+end
+
+API --> UI : Hiển thị câu trả lời + thời điểm nạp + nút mở nguồn
+opt Người dùng bấm mở nguồn tham chiếu
+  UI -> API : GET /api/contracts/{id} hoặc GET /api/payments/{id}
+  note over API : Kiểm tra lại quyền hiện hành khi mở hồ sơ
+end
+@enduml

@@ -1,4 +1,8 @@
+using System.Security.Cryptography;
+using System.Text;
+using HTTTHD.Api.Data;
 using HTTTHD.Api.Workflow;
+using Microsoft.EntityFrameworkCore;
 
 namespace HTTTHD.Api.Payments;
 
@@ -56,6 +60,85 @@ public sealed class UnavailableBillingSource : IBillingSource
         throw WorkflowException.Conflict("BILLING_SOURCE_UNAVAILABLE");
     public Task ReserveAsync(BillingSourceSnapshot snapshot, Guid paymentId, CancellationToken ct) =>
         throw WorkflowException.Conflict("BILLING_SOURCE_UNAVAILABLE");
+}
+
+/// <summary>
+/// Opt-in Development-only sample adapter for demonstrating F6 before packages A/B deliver live
+/// contract terms, pricing and volume confirmation adapters. Never registered outside Development.
+/// </summary>
+public sealed class DevelopmentSampleBillingSource(AppDbContext db) : IBillingSource
+{
+    public async Task<BillingSourceSnapshot> ReadAsync(Guid contractId, DateOnly periodStart, DateOnly periodEnd, CancellationToken ct)
+    {
+        var contract = await db.Contracts.AsNoTracking().SingleOrDefaultAsync(row => row.Id == contractId, ct)
+            ?? throw new WorkflowException(404, "CONTRACT_NOT_FOUND");
+        var isVnd = string.Equals(contract.CurrencyCode, "VND", StringComparison.OrdinalIgnoreCase);
+        var storageDays = Math.Max(1, periodEnd.DayNumber - periodStart.DayNumber + 1);
+        return new BillingSourceSnapshot
+        {
+            Id = DeterministicId($"sample:snapshot:{contractId:N}:{periodStart:yyyyMMdd}:{periodEnd:yyyyMMdd}"),
+            ContractId = contractId,
+            ContractVersion = contract.Version,
+            ContractEffectiveFrom = contract.StartDate,
+            ContractEffectiveTo = contract.EndDate,
+            PeriodStart = periodStart,
+            PeriodEnd = periodEnd,
+            CurrencyCode = contract.CurrencyCode,
+            Lines =
+            [
+                new BillingSourceLine
+                {
+                    Id = DeterministicId($"sample:line:cont:{contractId:N}:{periodStart:yyyyMMdd}:{periodEnd:yyyyMMdd}"),
+                    ServiceId = Guid.Parse("10000000-0000-0000-0000-000000000101"),
+                    ServiceCode = "CONT_HANDLING",
+                    ServiceName = "Bốc xếp container",
+                    Unit = "container",
+                    IsRequired = true,
+                    PriceVersionId = Guid.Parse("20000000-0000-0000-0000-000000000101"),
+                    PriceVersion = "SAMPLE-v1",
+                    ChargeFrom = periodStart,
+                    ChargeTo = periodEnd,
+                    PriceFrom = contract.StartDate,
+                    PriceTo = contract.EndDate,
+                    VolumeConfirmationId = DeterministicId($"sample:vol:cont:{contractId:N}:{periodStart:yyyyMMdd}:{periodEnd:yyyyMMdd}"),
+                    VolumeRevision = "SAMPLE-v1",
+                    VolumeConfirmed = true,
+                    VolumeFrom = periodStart,
+                    VolumeTo = periodEnd,
+                    Quantity = 12m,
+                    UnitPrice = isVnd ? 450000m : 18.50m,
+                    TaxRate = 8m
+                },
+                new BillingSourceLine
+                {
+                    Id = DeterministicId($"sample:line:stor:{contractId:N}:{periodStart:yyyyMMdd}:{periodEnd:yyyyMMdd}"),
+                    ServiceId = Guid.Parse("10000000-0000-0000-0000-000000000102"),
+                    ServiceCode = "WAREHOUSE_STORAGE",
+                    ServiceName = "Lưu kho bãi",
+                    Unit = "ngày",
+                    IsRequired = false,
+                    PriceVersionId = Guid.Parse("20000000-0000-0000-0000-000000000102"),
+                    PriceVersion = "SAMPLE-v1",
+                    ChargeFrom = periodStart,
+                    ChargeTo = periodEnd,
+                    PriceFrom = contract.StartDate,
+                    PriceTo = contract.EndDate,
+                    VolumeConfirmationId = DeterministicId($"sample:vol:stor:{contractId:N}:{periodStart:yyyyMMdd}:{periodEnd:yyyyMMdd}"),
+                    VolumeRevision = "SAMPLE-v1",
+                    VolumeConfirmed = true,
+                    VolumeFrom = periodStart,
+                    VolumeTo = periodEnd,
+                    Quantity = storageDays,
+                    UnitPrice = isVnd ? 120000m : 5.00m,
+                    TaxRate = 10m
+                }
+            ]
+        };
+    }
+
+    public Task ReserveAsync(BillingSourceSnapshot snapshot, Guid paymentId, CancellationToken ct) => Task.CompletedTask;
+
+    public static Guid DeterministicId(string key) => new(SHA256.HashData(Encoding.UTF8.GetBytes(key))[..16]);
 }
 
 public static class BillingSourceValidator
