@@ -1,3 +1,4 @@
+using HTTTHD.Api.BusinessAssistant;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -14,6 +15,8 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
+using HTTTHD.Api.Workflow;
+using HTTTHD.Api.Payments;
 
 namespace HTTTHD.Tests.Customers;
 
@@ -46,11 +49,12 @@ internal static class ApiHarness
         public AppDbContext Db { get; } = db;
 
         public async Task<ApiResult> CallAsync(HttpMethod method, string path, string? cookie, object? body = null,
-            string origin = AppOrigin)
+            string origin = AppOrigin, string? idempotencyKey = null)
         {
             using var request = new HttpRequestMessage(method, path);
             if (method != HttpMethod.Get) request.Headers.Add("Origin", origin);
             if (cookie is not null) request.Headers.Add("Cookie", cookie);
+            if (idempotencyKey is not null) request.Headers.Add("Idempotency-Key", idempotencyKey);
             if (body is not null) request.Content = JsonContent.Create(body);
             using var response = await client.SendAsync(request);
             var raw = await response.Content.ReadAsStringAsync();
@@ -104,7 +108,7 @@ internal static class ApiHarness
         }
     }
 
-    public static async Task WithApiAsync(Func<ApiContext, Task> run)
+    public static async Task WithApiAsync(Func<ApiContext, Task> run, Action<IServiceCollection>? configureServices = null)
     {
         var connection = new NpgsqlConnectionStringBuilder(
             Environment.GetEnvironmentVariable("HTTTHD_TEST_POSTGRES")) { Database = "postgres" };
@@ -141,11 +145,24 @@ internal static class ApiHarness
             builder.Services.AddSingleton<IPermissionService>(new PermissionService(db));
             builder.Services.AddSingleton(new CustomerService(db, scopes, sequences, clock));
             builder.Services.AddSingleton(new ContractService(db, scopes, sequences, clock));
-            builder.Services.AddSingleton(new ContractAttachmentService(db, scopes, new InMemoryFileStore(), clock));
+            var fileStore = new InMemoryFileStore();
+            builder.Services.AddSingleton(new ContractAttachmentService(db, scopes, fileStore, clock));
+            builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connection.ConnectionString));
+            builder.Services.AddScoped<IPermissionService, PermissionService>();
+            builder.Services.AddScoped<RecordScopeService>();
+            builder.Services.AddScoped<CodeSequenceService>();
+            builder.Services.AddSingleton<IContractFileStore>(fileStore);
+            builder.Services.AddWorkflowServices();
+            builder.Services.AddPaymentServices();
+            builder.Services.AddBusinessAssistantServices();
+            configureServices?.Invoke(builder.Services);
             await using var app = builder.Build();
             app.MapAuthEndpoints();
             app.MapCustomerEndpoints();
             app.MapContractEndpoints();
+            app.MapWorkflowEndpoints();
+            app.MapPaymentEndpoints();
+            app.MapBusinessAssistantEndpoints();
             await app.StartAsync();
             using var client = app.GetTestClient();
             client.BaseAddress = new Uri(AppOrigin);

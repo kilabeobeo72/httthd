@@ -1,0 +1,250 @@
+@startuml
+title F1 / F6 / F11 / F12 - Biểu đồ lớp thiết kế (Class Diagram)
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+
+package "Workflow (F1)" {
+  interface IWorkflowDocumentHandler {
+    +DocumentType : string
+    +ViewPermission : string
+    +SubmitPermission : string
+    +ErrorPrefix : string
+    +VisibleAsync(actor, id, ct) : WorkflowDocument
+    +LockAsync(id, ct) : WorkflowDocument
+    +SnapshotAsync(document, ct) : string
+    +TransitionAsync(id, status, actor, now, ct) : WorkflowDocument
+  }
+
+  class WorkflowDocumentRegistry {
+    +Codes : IReadOnlyCollection<string>
+    +Supports(documentType) : bool
+    +Get(documentType) : IWorkflowDocumentHandler
+  }
+
+  class WorkflowDocumentType {
+    +Code : string <<PK>>
+    +Name : string
+    +IsEnabled : bool
+    +Version : int
+  }
+
+  class WorkflowDefinition {
+    +Id : Guid <<PK>>
+    +DocumentType : string <<FK>>
+    +Revision : int
+    +Name : string
+    +Status : Draft | Published | Retired
+    +Version : int
+  }
+
+  class WorkflowDefinitionStep {
+    +Id : Guid <<PK>>
+    +DefinitionId : Guid <<FK>>
+    +Order : int
+    +Name : string
+    +RoleId : Guid <<FK>>
+    +AssigneeId : Guid <<FK>>
+  }
+
+  class ApprovalInstance {
+    +Id : Guid <<PK>>
+    +DocumentType : string
+    +DocumentId : Guid
+    +DocumentCode : string
+    +OwnerAccountId : Guid
+    +Round : int
+    +DefinitionId : Guid
+    +DefinitionRevision : int
+    +DocumentVersion : int
+    +Status : Running | Approved | Rejected | RevisionRequested
+    +CurrentOrder : int
+    +Version : int
+    +DocumentSnapshotJson : jsonb
+  }
+
+  class ApprovalStep {
+    +Id : Guid <<PK>>
+    +InstanceId : Guid <<FK>>
+    +Order : int
+    +Name : string
+    +RoleId : Guid
+    +RoleName : string
+    +AssigneeId : Guid
+    +AssigneeName : string
+    +Status : Pending | Current | Approved | Rejected | RevisionRequested | Skipped
+  }
+
+  class ApprovalDecision {
+    +Id : Guid <<PK>>
+    +StepId : Guid <<FK, UQ>>
+    +ActorId : Guid
+    +ActorName : string
+    +Action : Approve | Reject | RequestRevision
+    +Reason : string?
+    +OccurredAtUtc : DateTimeOffset
+  }
+
+  class ApprovalAssignment {
+    +Id : Guid <<PK>>
+    +StepId : Guid <<FK>>
+    +PreviousAssigneeId : Guid?
+    +AssigneeId : Guid
+    +AssigneeName : string
+    +ActorId : Guid
+    +Reason : string?
+    +OccurredAtUtc : DateTimeOffset
+  }
+
+  class WorkflowCommand {
+    +Id : Guid <<PK>>
+    +ActorId : Guid
+    +IdempotencyKey : Guid
+    +RequestHash : string
+    +ResponseJson : jsonb
+  }
+}
+
+package "Audit & Outbox (F11)" {
+  class AuditRecord {
+    +Id : Guid <<PK>>
+    +ActorAccountId : Guid
+    +ActorDisplayName : string?
+    +Action : string
+    +TargetType : string
+    +TargetId : Guid
+    +DocumentType : string?
+    +DocumentId : Guid?
+    +WorkflowInstanceId : Guid?
+    +CorrelationId : Guid?
+    +SigningSessionId : Guid?
+    +BeforeJson : jsonb?
+    +AfterJson : jsonb?
+    +Reason : string?
+    +OccurredAtUtc : DateTimeOffset
+  }
+
+  class AuditWriter {
+    +WriteAsync(actorId, action, targetType, targetId, before, after, reason, ...)
+  }
+
+  class OutboxMessage {
+    +Id : Guid <<PK>>
+    +EventType : string
+    +SchemaVersion : int
+    +DocumentType : string
+    +DocumentId : Guid
+    +DocumentVersion : int
+    +PayloadJson : jsonb
+    +Attempts : int
+    +NextAttemptAtUtc : DateTimeOffset
+    +LeaseId : Guid?
+    +LeaseUntilUtc : DateTimeOffset?
+    +ProcessedAtUtc : DateTimeOffset?
+    +LastError : string?
+  }
+
+  interface IWorkflowEventConsumer {
+    +Code : string
+    +EventTypes : IReadOnlySet<string>
+    +ConsumeAsync(envelope : WorkflowEvent, ct)
+  }
+
+  class WorkflowOutboxDispatcher {
+    +DispatchOneAsync(ct) : bool
+  }
+}
+
+package "Payments (F6)" {
+  interface IBillingSource {
+    +ReadAsync(contractId, periodStart, periodEnd, ct) : BillingSourceSnapshot
+    +ReserveAsync(snapshot, paymentId, ct)
+  }
+
+  class PaymentStatement {
+    +Id : Guid <<PK>>
+    +Code : string <<UQ>>
+    +ContractId : Guid <<FK>>
+    +OwnerAccountId : Guid <<FK>>
+    +Kind : Original | Adjustment
+    +OriginalId : Guid? <<FK>>
+    +ReplacedById : Guid? <<FK>>
+    +OpenChangeId : Guid?
+    +SourceSnapshotId : Guid
+    +PeriodStart : DateOnly
+    +PeriodEnd : DateOnly
+    +CurrencyCode : string
+    +Net : decimal(20,2)
+    +Tax : decimal(20,2)
+    +Total : decimal(20,2)
+    +Status : Draft | Submitted | RevisionRequested | Approved | Rejected | Cancelled
+    +SigningStatus : string?
+    +ReconciledVersion : int?
+    +Version : int
+  }
+
+  class PaymentStatementLine {
+    +Id : Guid <<PK>>
+    +PaymentId : Guid <<FK>>
+    +Order : int
+    +ServiceCode : string
+    +PriceVersion : string
+    +VolumeRevision : string
+    +IsRequired : bool
+    +IsIncluded : bool
+    +OriginalQuantity : decimal(20,6)
+    +OriginalUnitPrice : decimal(20,6)
+    +Quantity : decimal(20,6)
+    +UnitPrice : decimal(20,6)
+    +TaxRate : decimal(7,4)
+    +Net : decimal(20,2)
+    +Tax : decimal(20,2)
+    +Total : decimal(20,2)
+  }
+
+  class PaymentCancellationRequest {
+    +Id : Guid <<PK>>
+    +Code : string <<UQ>>
+    +OriginalPaymentId : Guid <<FK>>
+    +OwnerAccountId : Guid <<FK>>
+    +Reason : string
+    +Status : Draft | Submitted | RevisionRequested | Approved | Rejected
+    +Version : int
+  }
+
+  class ContractWorkflowDocument
+  class PaymentWorkflowDocument
+  class PaymentCancellationWorkflowDocument
+}
+
+package "Business Assistant (F12)" {
+  class BusinessContextReader {
+    +ReadAsync(actor, query, ct) : BusinessContextResult
+  }
+
+  class BusinessAssistantService {
+    +AskAsync(actor, request, ct) : AssistantAnswer
+  }
+
+  interface IAgentClient {
+    +CompleteAsync(messages, ct) : string
+  }
+}
+
+WorkflowDocumentType "1" -- "0..*" WorkflowDefinition
+WorkflowDefinition "1" *-- "1..*" WorkflowDefinitionStep
+ApprovalInstance "1" *-- "1..*" ApprovalStep
+ApprovalStep "1" *-- "0..1" ApprovalDecision
+ApprovalStep "1" *-- "1..*" ApprovalAssignment
+WorkflowDocumentRegistry o-- "1..*" IWorkflowDocumentHandler
+ContractWorkflowDocument ..|> IWorkflowDocumentHandler
+PaymentWorkflowDocument ..|> IWorkflowDocumentHandler
+PaymentCancellationWorkflowDocument ..|> IWorkflowDocumentHandler
+PaymentStatement "1" *-- "1..*" PaymentStatementLine
+PaymentStatement "1" -- "0..*" PaymentCancellationRequest : yêu cầu hủy
+PaymentStatement "0..1" -- "0..*" PaymentStatement : điều chỉnh / thay thế
+AuditWriter ..> AuditRecord : ghi append-only
+WorkflowOutboxDispatcher ..> OutboxMessage : claim FOR UPDATE SKIP LOCKED
+WorkflowOutboxDispatcher o-- "0..*" IWorkflowEventConsumer
+BusinessAssistantService --> BusinessContextReader
+BusinessAssistantService --> IAgentClient
+@enduml

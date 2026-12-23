@@ -35,6 +35,7 @@ services:
       Identity__BootstrapAdmin__Password: ${IDENTITY_ADMIN_PASSWORD:-}
       Identity__DemoAccounts__Enabled: ${IDENTITY_DEMO_ENABLED:-true}
       Identity__DemoAccounts__Password: ${IDENTITY_DEMO_PASSWORD:-Demo1234}
+      Payments__SampleBillingSource__Enabled: ${PAYMENTS_SAMPLE_BILLING_ENABLED:-false}
     ports:
       - "5080:8080"
 

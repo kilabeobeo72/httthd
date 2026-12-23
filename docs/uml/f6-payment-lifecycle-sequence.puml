@@ -1,0 +1,67 @@
+@startuml
+title F6 - Vòng đời Bảng thanh toán, đối soát và xử lý sai sót sau duyệt
+skinparam shadowing false
+
+actor "Người lập\n(Owner + PAYMENT_*)" as Owner
+participant "API / PaymentEndpoints" as API
+participant "PaymentService" as Pay
+participant "IBillingSource\n(Gói A/B hoặc Sample Dev)" as Source
+participant "PaymentCalculator" as Calc
+participant "WorkflowService (F1)" as WF
+participant "AuditWriter (F11)" as Audit
+database "PostgreSQL" as DB
+
+== 1. Xem trước & lập bảng thanh toán từ nguồn xác nhận ==
+Owner -> API : GET /api/payments/source?contractId&periodStart&periodEnd
+API -> Pay : PreviewAsync(actor, input)
+Pay -> DB : Kiểm tra quyền PAYMENT_CREATE, chủ hợp đồng & Contract.Status = Active
+Pay -> Source : ReadAsync(contractId, periodStart, periodEnd)
+Pay -> Pay : BillingSourceValidator.Validate (kỳ, giá, sản lượng xác nhận, version hợp đồng)
+Pay -> Calc : Tính decimal từng dòng (làm tròn AwayFromZero 2 chữ số) & tổng
+Pay --> API : 200 OK (BillingPreview)
+
+Owner -> API : POST /api/payments (Idempotency-Key)
+API -> Pay : CreateAsync(actor, key, input)
+Pay -> DB : BEGIN TRANSACTION -> Khóa Customer SHARE, Contract UPDATE
+Pay -> Source : ReadAsync(...) + kiểm tra SourceSnapshotId chưa dùng
+Pay -> Calc : Recalculate(payment) & lưu nguyên bản giá/sản lượng nguồn
+Pay -> Source : ReserveAsync(snapshot, payment.Id) (cùng transaction DB)
+Pay -> DB : INSERT PaymentStatements + PaymentStatementLines
+Pay -> Audit : WriteAsync("PAYMENT_CREATE")
+Pay -> DB : INSERT WorkflowCommands + COMMIT
+Pay --> Owner : 201 Created (Draft)
+
+== 2. Đối soát có kiểm soát trước trình duyệt ==
+Owner -> API : PUT /api/payments/{id}/lines (Idempotency-Key, version, reason)
+API -> Pay : UpdateAsync(...)
+Pay -> DB : Khóa Payment, kiểm tra Draft/RevisionRequested & Version
+Pay -> Calc : Tính lại thành tiền/thuế/tổng, giữ nguyên OriginalQuantity/OriginalUnitPrice
+Pay -> DB : Version++, xóa ReconciledVersion cũ, ghi Audit("PAYMENT_UPDATE", reason)
+
+Owner -> API : POST /api/payments/{id}/reconcile (Idempotency-Key, version)
+API -> Pay : ReconcileAsync(...)
+Pay -> Pay : Kiểm tra đủ dòng bắt buộc & tổng >= 0
+Pay -> DB : Version++, ReconciledVersion = Version, ghi Audit("PAYMENT_RECONCILE")
+
+== 3. Trình duyệt qua F1 ==
+Owner -> API : POST /api/payments/{id}/submit (Idempotency-Key, documentVersion)
+API -> WF : SubmitAsync(actor, "PaymentStatement", id, key, input)
+WF -> DB : Kiểm tra ReconciledVersion == Version -> Snapshot -> Tạo ApprovalInstance
+note over WF, DB : Người duyệt xử lý qua /api/approvals/{instanceId}/decisions\nKhi duyệt cuối -> PaymentStatement.Status = Approved
+
+== 4. Xử lý sai sót sau Approved / Signed (không sửa trực tiếp) ==
+alt Tạo bảng điều chỉnh thay thế
+  Owner -> API : POST /api/payments/{id}/adjustments (version, reason)
+  API -> Pay : AdjustAsync(...)
+  Pay -> DB : Kiểm tra Original=Approved, chưa bị thay thế, OpenChangeId=null
+  Pay -> DB : Tạo bản Adjustment (Kind=Adjustment, OriginalId=id),\nđặt Original.OpenChangeId = adjustment.Id, ghi Audit
+  Owner -> API : Đối soát & POST /api/payments/{adjustmentId}/submit
+  note over WF, DB : Khi Adjustment được Approved:\nOriginal.ReplacedById = adjustment.Id, giữ nguyên số tiền/trạng thái ký gốc,\nghi Audit("PAYMENT_REPLACED") & phát Outbox "PaymentReplaced"
+else Tạo yêu cầu hủy
+  Owner -> API : POST /api/payments/{id}/cancellations (version, reason)
+  API -> Pay : CancelAsync(...)
+  Pay -> DB : Tạo PaymentCancellationRequest, đặt Original.OpenChangeId = request.Id
+  Owner -> API : POST /api/payment-cancellations/{requestId}/submit
+  note over WF, DB : Khi Cancellation được Approved:\nOriginal.Status = Cancelled, giữ nguyên số tiền gốc,\nghi Audit("PAYMENT_CANCELLED") & phát Outbox "PaymentCancelled"
+end
+@enduml

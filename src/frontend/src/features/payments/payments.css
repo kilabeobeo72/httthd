@@ -1,0 +1,45 @@
+.payment-table {
+  overflow-x: auto;
+  margin: 20px 0;
+}
+.payment-table table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.9rem;
+}
+.payment-table th,
+.payment-table td {
+  padding: 12px;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.payment-table th:first-child,
+.payment-table td:first-child {
+  text-align: left;
+}
+.payment-table small {
+  display: block;
+  color: #64748b;
+  margin-top: 5px;
+}
+.payment-total {
+  text-align: right;
+  font-weight: 600;
+}
+.payment-change {
+  border-top: 1px solid #e2e8f0;
+  margin-top: 20px;
+  padding-top: 20px;
+}
+.payment-create {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+@media (max-width: 700px) {
+  .payment-create {
+    grid-template-columns: 1fr;
+  }
+}

@@ -40,7 +40,8 @@ public sealed class AuditService(AppDbContext db)
 
         var items = rows.Select(row => new AuditItem(row.Id, row.OccurredAtUtc, row.Action, row.ActorAccountId,
             NameOf(row.ActorAccountId), row.TargetType, row.TargetId, row.TargetAccountId,
-            NameOf(row.TargetAccountId), row.BeforeJson, row.AfterJson, row.Reason)).ToList();
+            NameOf(row.TargetAccountId), row.BeforeJson, row.AfterJson, row.Reason, row.ActorDisplayName,
+            row.DocumentType, row.DocumentId, row.WorkflowInstanceId, row.CorrelationId, row.SigningSessionId)).ToList();
         return new AuditPage(items, query.Page, query.PageSize, total);
     }
 }

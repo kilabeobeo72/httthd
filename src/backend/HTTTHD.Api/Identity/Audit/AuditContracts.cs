@@ -17,7 +17,13 @@ public sealed record AuditItem(
     string? TargetUserName,
     string? Before,
     string? After,
-    string? Reason);
+    string? Reason,
+    string? ActorDisplayName = null,
+    string? DocumentType = null,
+    Guid? DocumentId = null,
+    Guid? WorkflowInstanceId = null,
+    Guid? CorrelationId = null,
+    Guid? SigningSessionId = null);
 
 public sealed record AuditPage(IReadOnlyList<AuditItem> Items, int Page, int PageSize, int TotalCount);
 

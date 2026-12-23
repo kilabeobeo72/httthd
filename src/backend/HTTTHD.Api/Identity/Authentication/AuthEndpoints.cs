@@ -89,6 +89,7 @@ public static class AuthEndpoints
         return new
         {
             kind = session.Kind == AuthSessionKind.Normal ? "normal" : "restricted",
+            accountId = session.AccountId,
             displayName = session.DisplayName,
             permissions = codes
         };

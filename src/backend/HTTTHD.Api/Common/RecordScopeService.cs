@@ -6,20 +6,24 @@ using Microsoft.EntityFrameworkCore;
 namespace HTTTHD.Api.Common;
 
 /// <summary>Which records an actor may see. Admin sees everything; others only what they own.</summary>
-public sealed record RecordScope(Guid ActorId, bool ViewAll)
+public sealed record RecordScope(Guid ActorId, bool ViewAll, IQueryable<Guid>? AssignedContractIds = null)
 {
     public bool CanSee(Guid ownerAccountId) => ViewAll || ownerAccountId == ActorId;
 
     public IQueryable<Customer> Apply(IQueryable<Customer> customers) =>
         ViewAll ? customers : customers.Where(customer => customer.OwnerAccountId == ActorId);
 
-    public IQueryable<Contract> Apply(IQueryable<Contract> contracts) =>
-        ViewAll ? contracts : contracts.Where(contract => contract.OwnerAccountId == ActorId);
+    public IQueryable<Contract> Apply(IQueryable<Contract> contracts)
+    {
+        if (ViewAll) return contracts;
+        if (AssignedContractIds is null) return contracts.Where(contract => contract.OwnerAccountId == ActorId);
+        return contracts.Where(contract => contract.OwnerAccountId == ActorId || AssignedContractIds.Contains(contract.Id));
+    }
 }
 
 /// <summary>
-/// Object-level scope for US-01/US-03 (CUS-BR-03). There is no assignment data yet, so "assigned" has no
-/// effect; add it here when it exists. Scope is applied before search, count and paging.
+/// Object-level scope, applied before search, count and paging. Workflow assignment history grants
+/// contract read access. Existing writes additionally require the document owner.
 /// </summary>
 public sealed class RecordScopeService(AppDbContext db)
 {
@@ -32,6 +36,9 @@ public sealed class RecordScopeService(AppDbContext db)
                 userRole.UserAccountId == account.Id &&
                 db.Roles.Any(role => role.Id == userRole.RoleId && role.Code == AdminRoleCode))),
             cancellationToken);
-        return new RecordScope(actorId, viewAll);
+        var assigned = db.ApprovalInstances.Where(instance => instance.DocumentType == "Contract" &&
+            instance.Steps.Any(step => step.Assignments.Any(assignment => assignment.AssigneeId == actorId)))
+            .Select(instance => instance.DocumentId);
+        return new RecordScope(actorId, viewAll, assigned);
     }
 }

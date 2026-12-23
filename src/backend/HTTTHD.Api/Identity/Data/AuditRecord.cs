@@ -12,4 +12,10 @@ public sealed class AuditRecord
     public string? BeforeJson { get; set; }
     public string? AfterJson { get; set; }
     public string? Reason { get; set; }
+    public string? ActorDisplayName { get; set; }
+    public string? DocumentType { get; set; }
+    public Guid? DocumentId { get; set; }
+    public Guid? WorkflowInstanceId { get; set; }
+    public Guid? CorrelationId { get; set; }
+    public Guid? SigningSessionId { get; set; }
 }

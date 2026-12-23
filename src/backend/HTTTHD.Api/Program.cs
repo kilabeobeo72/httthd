@@ -1,3 +1,4 @@
+using HTTTHD.Api.BusinessAssistant;
 using HTTTHD.Api.Agent;
 using HTTTHD.Api.Common;
 using HTTTHD.Api.Contracts;
@@ -10,6 +11,8 @@ using HTTTHD.Api.Identity.Data;
 using HTTTHD.Api.Identity.Authentication;
 using HTTTHD.Api.Identity.Authorization;
 using HTTTHD.Api.Identity.Roles;
+using HTTTHD.Api.Workflow;
+using HTTTHD.Api.Payments;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -38,6 +41,11 @@ builder.Services.AddSingleton<IContractFileStore>(new LocalContractFileStore(
     builder.Configuration["Contracts:FileRoot"]
     ?? Path.Combine(builder.Environment.ContentRootPath, "App_Data", "contract-files")));
 builder.Services.AddScoped<ContractAttachmentService>();
+builder.Services.AddWorkflowServices();
+builder.Services.AddPaymentServices(
+    builder.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("Payments:SampleBillingSource:Enabled"));
+builder.Services.AddBusinessAssistantServices();
+builder.Services.AddHostedService<WorkflowOutboxWorker>();
 builder.Services.AddAuthCors(builder.Configuration);
 builder.Services.AddScoped<IConversationRepository, EfConversationRepository>();
 builder.Services.AddScoped<ConversationService>();
@@ -75,6 +83,9 @@ app.MapRoleEndpoints();
 app.MapAuditEndpoints();
 app.MapCustomerEndpoints();
 app.MapContractEndpoints();
+app.MapWorkflowEndpoints();
+app.MapPaymentEndpoints();
+app.MapBusinessAssistantEndpoints();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 

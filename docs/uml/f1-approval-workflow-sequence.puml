@@ -1,0 +1,71 @@
+@startuml
+title F1 / F11 - Trình duyệt, phê duyệt, đổi người và phát sự kiện Outbox
+skinparam shadowing false
+
+actor "Người lập\n(Owner)" as Owner
+actor "Người duyệt\n(Assignee)" as Reviewer
+participant "API / PermissionFilter" as API
+participant "WorkflowService" as WF
+participant "IdempotentCommandExecutor" as Idem
+participant "IWorkflowDocumentHandler" as Handler
+participant "AuditWriter" as Audit
+database "PostgreSQL" as DB
+participant "WorkflowOutboxWorker" as Worker
+participant "IWorkflowEventConsumer\n(Gói C/D)" as Consumer
+
+== 1. Trình duyệt hồ sơ (Submit) ==
+Owner -> API : POST /api/.../{id}/submit\nHeader: Idempotency-Key\nBody: { documentVersion }
+API -> WF : SubmitAsync(actor, docType, id, key, input)
+WF -> Idem : ExecuteAsync(actor, key, requestHash)
+Idem -> DB : BEGIN TRANSACTION\nKiểm tra/khóa Idempotency-Key
+alt Key đã commit cùng request
+  Idem --> WF : Trả ResponseJson đã lưu (không ghi thêm audit/event)
+else Thực thi mới
+  WF -> Handler : LockAsync(id) (khóa Customer SHARE -> Document UPDATE)
+  WF -> WF : Kiểm tra Version & trạng thái Draft / RevisionRequested
+  WF -> Handler : SnapshotAsync(document)
+  WF -> DB : Khóa WorkflowDocumentType & đọc Definition Published
+  WF -> WF : Kiểm tra mọi assignee còn hoạt động, đúng vai trò & quyền
+  WF -> Handler : TransitionAsync(id, "Submitted")
+  WF -> DB : INSERT ApprovalInstance + ApprovalSteps + ApprovalAssignments
+  WF -> Audit : WriteAsync("DOCUMENT_SUBMIT", before, after)
+  WF -> DB : INSERT OutboxMessages (DocumentSubmitted, ApprovalStepAssigned)
+  Idem -> DB : INSERT WorkflowCommands + COMMIT
+  WF --> API : 200 OK (ApprovalItem)
+end
+API --> Owner : Tiến độ lượt duyệt mới
+
+== 2. Quyết định duyệt (Approve / Reject / RequestRevision) ==
+Reviewer -> API : POST /api/approvals/{instanceId}/decisions\nHeader: Idempotency-Key\nBody: { stepId, action, reason, documentVersion, instanceVersion }
+API -> WF : DecideAsync(actor, instanceId, key, input)
+WF -> Idem : ExecuteAsync(...)
+Idem -> DB : BEGIN TRANSACTION
+WF -> Handler : LockAsync(documentId)
+WF -> DB : SELECT ApprovalInstance FOR UPDATE
+WF -> WF : Kiểm tra đúng Assignee, Role, Permission,\nRunning, InstanceVersion, DocumentVersion, Step=Current
+alt Approve bước trung gian
+  WF -> DB : Step=Approved, NextStep=Current, Instance.Version++
+  WF -> Handler : TransitionAsync(docId, "Submitted")
+  WF -> Audit : WriteAsync("APPROVAL_APPROVE")
+  WF -> DB : INSERT Outbox (ApprovalStepCompleted, ApprovalStepAssigned)
+else Approve bước cuối / Reject / RequestRevision
+  WF -> DB : Step=Result, các bước Pending -> Skipped,\nInstance.Status=Approved|Rejected|RevisionRequested
+  WF -> Handler : TransitionAsync(docId, resultStatus)
+  WF -> Audit : WriteAsync("APPROVAL_APPROVE|REJECT|REQUEST_REVISION")
+  WF -> DB : INSERT Outbox (ApprovalStepCompleted,\nDocumentApproved|Rejected|RevisionRequested)
+end
+Idem -> DB : INSERT WorkflowCommands + COMMIT
+WF --> API : 200 OK (ApprovalItem)
+API --> Reviewer : Cập nhật tiến độ
+
+== 3. Giao sự kiện bất đồng bộ (Outbox Worker) ==
+loop Định kỳ nền
+  Worker -> DB : SELECT OutboxMessages\nWHERE ProcessedAtUtc IS NULL AND Lease hết hạn\nFOR UPDATE SKIP LOCKED (gán LeaseId 5 phút)
+  Worker -> Consumer : ConsumeAsync(WorkflowEvent)
+  alt Consumer xử lý thành công (idempotent theo Code + EventId)
+    Worker -> DB : UPDATE ProcessedAtUtc = now, xóa Lease
+  else Consumer lỗi
+    Worker -> DB : UPDATE NextAttemptAtUtc (backoff), LastError, xóa Lease\n(Không làm hỏng dữ liệu hồ sơ đã Approved)
+  end
+end
+@enduml

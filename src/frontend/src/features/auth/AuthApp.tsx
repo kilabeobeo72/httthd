@@ -17,8 +17,9 @@ const RealUsers = lazy(async () => ({ default: (await import('../users/UserManag
 const RealRoles = lazy(async () => ({ default: (await import('../roles/RoleManagement')).RoleManagement }));
 const RealCustomers = lazy(async () => ({ default: (await import('../customers/CustomerManagement')).CustomerManagement }));
 const RealContracts = lazy(async () => ({ default: (await import('../contracts/ContractManagement')).ContractManagement }));
+const RealWorkflow = lazy(async () => ({ default: (await import('../workflow/WorkflowManagement')).WorkflowManagement }));
 
-type AppTab = 'users' | 'roles' | 'customers' | 'contracts';
+type AppTab = 'users' | 'roles' | 'customers' | 'contracts' | 'workflow' | 'approvals' | 'payments' | 'assistant';
 
 export function AuthApp({
   gateway,
@@ -96,18 +97,30 @@ export function AuthApp({
   const canViewRoles = permissions.includes('ROLE_VIEW');
   const canViewCustomers = permissions.includes('CUSTOMER_VIEW');
   const canViewContracts = permissions.includes('CONTRACT_VIEW');
+  const canConfigureWorkflow = permissions.includes('WORKFLOW_CONFIG');
+  const canViewPayments = permissions.includes('PAYMENT_VIEW');
+  const canUseAssistant = canViewContracts || canViewPayments;
+  const canViewApprovals = permissions.includes('APPROVAL_ACTION') && canUseAssistant;
   const visibleItems = [
     canViewCustomers && 'customers',
     canViewContracts && 'contracts',
+    canViewPayments && 'payments',
+    canUseAssistant && 'assistant',
     canViewUsers && 'users',
     canViewRoles && 'roles',
+    canConfigureWorkflow && 'workflow',
+    canViewApprovals && 'approvals',
   ].filter((item): item is AppTab => Boolean(item));
 
   const isTabAllowed = (tab: AppTab) =>
     (tab === 'users' && canViewUsers) ||
     (tab === 'roles' && canViewRoles) ||
     (tab === 'customers' && canViewCustomers) ||
-    (tab === 'contracts' && canViewContracts);
+    (tab === 'contracts' && canViewContracts) ||
+    (tab === 'payments' && canViewPayments) ||
+    (tab === 'assistant' && canUseAssistant) ||
+    (tab === 'workflow' && canConfigureWorkflow) ||
+    (tab === 'approvals' && canViewApprovals);
 
   const fallbackTab: AppTab = canViewUsers
     ? 'users'
@@ -115,7 +128,7 @@ export function AuthApp({
       ? 'roles'
       : canViewCustomers
         ? 'customers'
-        : 'contracts';
+        : canViewContracts ? 'contracts' : canViewPayments ? 'payments' : canConfigureWorkflow ? 'workflow' : 'approvals';
   const activeTab: AppTab = isTabAllowed(currentTab) ? currentTab : fallbackTab;
 
   useEffect(() => {
@@ -128,6 +141,10 @@ export function AuthApp({
       contracts: 'Quản lý hợp đồng | ABC Logistics',
       users: 'Quản lý người dùng | ABC Logistics',
       roles: 'Vai trò & phân quyền | ABC Logistics',
+      workflow: 'Cấu hình phê duyệt | ABC Logistics',
+      approvals: 'Việc cần duyệt | ABC Logistics',
+      payments: 'Thanh toán | ABC Logistics',
+      assistant: 'Trợ lý tiến độ | ABC Logistics',
     };
     document.title = titles[activeTab];
   }, [session, activeTab]);
@@ -141,6 +158,10 @@ export function AuthApp({
     else if (tab === 'roles' && canViewRoles) setCurrentTab('roles');
     else if (tab === 'customers' && canViewCustomers) setCurrentTab('customers');
     else if (tab === 'contracts' && canViewContracts) setCurrentTab('contracts');
+    else if (tab === 'workflow' && canConfigureWorkflow) setCurrentTab('workflow');
+    else if (tab === 'payments' && canViewPayments) setCurrentTab('payments');
+    else if (tab === 'assistant' && canUseAssistant) setCurrentTab('assistant');
+    else if (tab === 'approvals' && canViewApprovals) setCurrentTab('approvals');
   };
 
   const sessionControls = session
@@ -158,12 +179,18 @@ export function AuthApp({
         <p>Bạn chưa có quyền sử dụng chức năng quản trị hệ thống.</p>
         <button type="button" onClick={() => setChanging(true)}>Đổi mật khẩu</button>
         <button type="button" onClick={() => setConfirmingLogout(true)}>Đăng xuất</button>
-      </main> : activeTab === 'contracts' ? (
+      </main> : activeTab === 'workflow' || activeTab === 'approvals' || activeTab === 'payments' || activeTab === 'assistant' ? (
+        <Suspense fallback={<div className="app-loading" role="status">Đang mở quy trình phê duyệt...</div>}>
+          <RealWorkflow mode={activeTab} accountId={session.accountId} permissions={permissions}
+            visibleNavItems={visibleItems} sessionControls={sessionControls} onNavigateTab={handleNavigateTab} />
+        </Suspense>
+      ) : activeTab === 'contracts' ? (
         <Suspense fallback={<div className="app-loading" role="status">Đang mở màn quản lý hợp đồng...</div>}>
           <RealContracts
             gateway={contractGateway}
             customerGateway={customerGateway}
             permissions={permissions}
+            accountId={session.accountId}
             visibleNavItems={visibleItems}
             sessionControls={sessionControls}
             onNavigateTab={handleNavigateTab}
