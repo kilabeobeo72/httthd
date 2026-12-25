@@ -82,7 +82,7 @@ export function WorkflowManagement({
             </p>
           )}
           {mode === 'prices' || mode === 'volume' ? (
-            <BPackageManagement mode={mode} permissions={permissions} />
+            <BPackageManagement key={mode} accountId={accountId} mode={mode} permissions={permissions} />
           ) : mode === 'payments' ? (
             <PaymentManagement accountId={accountId} permissions={permissions} />
           ) : mode === 'assistant' ? (
@@ -171,7 +171,7 @@ function ApprovalInbox({
       {loading && <p role="status">Đang tải hồ sơ…</p>}
       {otherDocument ? (
         otherDocument.type === 'PriceList' ? (
-          <PriceListReview id={otherDocument.id} onBack={closeOtherDocument} />
+          <PriceListReview accountId={accountId} permissions={permissions} id={otherDocument.id} onBack={closeOtherDocument} />
         ) :
         otherDocument.type === 'ContractAddendum' || otherDocument.type === 'ContractCancellation' ? (
           <ContractChangeDetail key={otherDocument.id} id={otherDocument.id} type={otherDocument.type}

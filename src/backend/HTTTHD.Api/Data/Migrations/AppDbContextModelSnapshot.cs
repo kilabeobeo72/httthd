@@ -1078,6 +1078,21 @@ namespace HTTTHD.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("HTTTHD.Api.Pricing.VolumeAssignment", b =>
+                {
+                    b.Property<Guid>("ContractId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("ContractId", "AccountId");
+
+                    b.HasIndex("AccountId");
+
+                    b.ToTable("VolumeAssignments");
+                });
+
             modelBuilder.Entity("HTTTHD.Api.Pricing.VolumeEntry", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1848,6 +1863,21 @@ namespace HTTTHD.Api.Data.Migrations
                         .WithMany()
                         .HasForeignKey("SupersedesId")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("HTTTHD.Api.Pricing.VolumeAssignment", b =>
+                {
+                    b.HasOne("HTTTHD.Api.Identity.Data.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HTTTHD.Api.Contracts.Contract", null)
+                        .WithMany()
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("HTTTHD.Api.Pricing.VolumeEntry", b =>

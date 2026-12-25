@@ -1,4 +1,5 @@
 // Gói A, mục 4 và 6–8: hành động sửa sau từ chối, phụ lục gia hạn và yêu cầu hủy.
+import { VolumeAssignments } from '../pricing/VolumeAssignments';
 import { useEffect, useState } from 'react';
 import { useWorkflowCommand } from '../workflow/useWorkflowCommand';
 import { ContractChangeDetail } from './ContractChangeDetail';
@@ -70,6 +71,8 @@ export function ContractLifecycleActions({ contract, accountId, permissions, onO
 
   return <section className="wf-panel" aria-label="Vòng đời hợp đồng">
     <h2>Vòng đời hợp đồng</h2>
+    {ownership && contract.status === 'Active' && permissions.includes('CONTRACT_UPDATE') &&
+      <VolumeAssignments key={contract.id} contractId={contract.id} />}
     {contract.effectiveFrom && contract.effectiveTo &&
       <p>Thời hạn áp dụng: {contract.effectiveFrom} – {contract.effectiveTo}</p>}
     {contract.revisedFrom && <p>Bản bị từ chối: {onOpenContract ?

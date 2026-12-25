@@ -39,6 +39,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<PaymentStatementLine> PaymentStatementLines => Set<PaymentStatementLine>();
     public DbSet<PaymentCancellationRequest> PaymentCancellationRequests => Set<PaymentCancellationRequest>();
     public DbSet<PriceList> PriceLists => Set<PriceList>();
+    public DbSet<VolumeAssignment> VolumeAssignments => Set<VolumeAssignment>();
     public DbSet<VolumeEntry> VolumeEntries => Set<VolumeEntry>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

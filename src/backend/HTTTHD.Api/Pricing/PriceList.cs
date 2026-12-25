@@ -36,6 +36,12 @@ public sealed class PriceList
     public int Version { get; set; } = 1;
 }
 
+public sealed class VolumeAssignment
+{
+    public Guid ContractId { get; set; }
+    public Guid AccountId { get; set; }
+}
+
 public sealed class VolumeEntry
 {
     public Guid Id { get; set; }
