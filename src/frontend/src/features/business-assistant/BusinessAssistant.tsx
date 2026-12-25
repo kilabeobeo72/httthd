@@ -1,3 +1,4 @@
+import { errorText } from '../userError';
 import { useEffect, useRef, useState } from 'react';
 import { workflowRequest } from '../workflow/workflowGateway';
 import { httpContractGateway } from '../contracts/httpContractGateway';
@@ -80,7 +81,7 @@ export function BusinessAssistant({
         if (active) setContext(result);
       })
       .catch((cause) => {
-        if (active) setError(cause.message);
+        if (active) setError(errorText(cause));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -100,10 +101,8 @@ export function BusinessAssistant({
     );
   return (
     <section className="wf-panel assistant-panel">
-      <h2>Tra cứu tiến độ hồ sơ</h2>
       <p>
-        Hỏi trạng thái, người đang xử lý hoặc lý do trả sửa, từ chối. Nguồn hồ sơ được gửi đến dịch
-        vụ AI đã cấu hình khi bạn gửi câu hỏi.
+        Khi gửi câu hỏi, dịch vụ trợ lý sẽ nhận thông tin hồ sơ.
       </p>
       <form
         className="wf-actions"
@@ -146,14 +145,13 @@ export function BusinessAssistant({
               <option value="">Tự tìm theo câu hỏi</option>
               {context.items.map((item) => (
                 <option key={item.sourceId} value={item.sourceId}>
-                  {item.code} · {paymentStatus[item.status] ?? item.status}
+                  {item.code} · {paymentStatus[item.status] ?? 'Chưa xác định'}
                 </option>
               ))}
             </select>
           </label>
           <p className="wf-muted">
             Đã tải {context.items.length} / {context.totalCount} hồ sơ.
-            {context.truncated && ' Dữ liệu đang được giới hạn, có thể tìm bằng mã hồ sơ cụ thể.'}
           </p>
         </>
       )}
@@ -198,7 +196,7 @@ export function BusinessAssistant({
             }
           } catch (cause) {
             if (requestGeneration === generation.current)
-              setError(cause instanceof Error ? cause.message : 'Không lấy được câu trả lời.');
+              setError(errorText(cause, 'Không lấy được câu trả lời.'));
           } finally {
             if (requestGeneration === generation.current) setAsking(false);
           }
@@ -212,7 +210,6 @@ export function BusinessAssistant({
             value={question}
             disabled={asking}
             onChange={(e) => setQuestion(e.target.value)}
-            placeholder="Hồ sơ HD-2026-000001 đang ở bước nào?"
           />
         </label>
         <button className="wf-primary" disabled={asking || loading || !question.trim()}>
@@ -253,7 +250,7 @@ function AssistantDocument({
         if (active) setContract(row);
       })
       .catch((cause) => {
-        if (active) setError(cause.message);
+        if (active) setError(errorText(cause));
       });
     return () => {
       active = false;

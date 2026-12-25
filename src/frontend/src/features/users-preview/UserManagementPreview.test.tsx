@@ -8,10 +8,10 @@ describe('UserManagementPreview', () => {
     render(<UserManagementPreview/>);
 
     expect(screen.getByRole('heading', { name: 'Quản lý tài khoản người dùng' })).toBeInTheDocument();
-    expect(screen.getByText(/Bản xem trước · Dữ liệu minh họa/i)).toBeInTheDocument();
+    expect(screen.getByText(/Chỉ xem/i)).toBeInTheDocument();
     expect(screen.getByText('******0002')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /sửa thông tin/i })).not.toBeInTheDocument();
-    const adminRow = screen.getByRole('row', { name: /admin.demo/i });
+    const adminRow = screen.getByRole('row', { name: /quantri/i });
     expect(within(adminRow).queryByRole('button')).not.toBeInTheDocument();
   });
 
@@ -42,7 +42,7 @@ describe('UserManagementPreview', () => {
   it('previews loading, list error, and operation results without changing account data', async () => {
     const user = userEvent.setup();
     render(<UserManagementPreview/>);
-    const state = screen.getByRole('combobox', { name: 'Trạng thái minh họa' });
+    const state = screen.getByRole('combobox', { name: 'Trạng thái hiển thị' });
 
     await user.selectOptions(state, 'loading');
     expect(screen.getByText('Đang tải danh sách tài khoản')).toBeInTheDocument();
@@ -50,11 +50,11 @@ describe('UserManagementPreview', () => {
     expect(screen.getByText('Không tải được danh sách tài khoản')).toBeInTheDocument();
     await user.selectOptions(state, 'success');
     await user.click(screen.getByRole('button', { name: 'Thêm tài khoản mới' }));
-    expect(screen.getByRole('status')).toHaveTextContent('Minh họa kết quả thành công');
+    expect(screen.getByRole('status')).toHaveTextContent('đã hoàn tất');
     await user.click(screen.getByRole('button', { name: 'Đóng' }));
     await user.selectOptions(state, 'actionError');
     await user.click(screen.getByRole('button', { name: 'Thêm tài khoản mới' }));
-    expect(screen.getByRole('alert')).toHaveTextContent('Minh họa lỗi thao tác');
+    expect(screen.getByRole('alert')).toHaveTextContent('Không thể');
     expect(screen.getByText('13')).toBeInTheDocument();
   }, 15_000);
 });

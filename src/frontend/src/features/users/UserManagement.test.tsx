@@ -162,7 +162,7 @@ describe('UserManagement', () => {
     await user.type(within(dialog).getByRole('textbox', { name: 'Họ và tên' }), 'Lê Quang Minh');
     await user.type(within(dialog).getByRole('textbox', { name: 'CCCD' }), '012345678901');
     await user.type(within(dialog).getByRole('textbox', { name: 'Số điện thoại' }), '0987654321');
-    await user.type(within(dialog).getByRole('textbox', { name: 'Email' }), 'minh@example.test');
+    await user.type(within(dialog).getByRole('textbox', { name: 'Thư điện tử' }), 'minh@example.test');
     await user.type(within(dialog).getByLabelText('Mật khẩu khởi tạo'), 'ValidPass1');
 
     await user.click(within(dialog).getByRole('button', { name: 'Tạo tài khoản' }));
@@ -202,7 +202,7 @@ describe('UserManagement', () => {
     await user.type(within(dialog).getByRole('textbox', { name: 'Họ và tên' }), 'Nguyễn Thị Lan');
     await user.type(within(dialog).getByRole('textbox', { name: 'CCCD' }), '001234567890');
     await user.type(within(dialog).getByRole('textbox', { name: 'Số điện thoại' }), '0901234567');
-    await user.type(within(dialog).getByRole('textbox', { name: 'Email' }), 'lan@example.test');
+    await user.type(within(dialog).getByRole('textbox', { name: 'Thư điện tử' }), 'lan@example.test');
     await user.type(within(dialog).getByLabelText('Mật khẩu khởi tạo'), 'ValidPass1');
 
     await user.click(within(dialog).getByRole('button', { name: 'Tạo tài khoản' }));
@@ -281,7 +281,7 @@ describe('UserManagement', () => {
     const user = userEvent.setup();
     const gateway = createMockGateway({
       list: vi.fn()
-        .mockRejectedValueOnce(new Error('Máy chủ gặp sự cố kết nối.'))
+        .mockRejectedValueOnce(new Error('Failed to fetch'))
         .mockResolvedValueOnce({
           items: sampleUsers,
           page: 1,
@@ -293,7 +293,8 @@ describe('UserManagement', () => {
     render(<UserManagement gateway={gateway} />);
 
     expect(await screen.findByText('Không tải được danh sách tài khoản')).toBeInTheDocument();
-    expect(screen.getByText('Máy chủ gặp sự cố kết nối.')).toBeInTheDocument();
+    expect(screen.getByText('Không thể tải danh sách tài khoản.')).toBeInTheDocument();
+    expect(screen.queryByText('Failed to fetch')).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Thử lại' }));
     expect(await screen.findByText('Nguyễn Thị Lan')).toBeInTheDocument();

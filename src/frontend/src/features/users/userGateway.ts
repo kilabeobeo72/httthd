@@ -1,3 +1,4 @@
+import { UserError } from '../userError';
 export type UserListItem = {
   id: string;
   userName: string;
@@ -38,7 +39,7 @@ export type CreateUserData = {
 
 export type FieldErrors = Record<string, string>;
 
-export class UserApiError extends Error {
+export class UserApiError extends UserError {
   constructor(
     message: string,
     public readonly code?: string,

@@ -105,6 +105,8 @@ public sealed class IdentitySeeder(AppDbContext db)
                         existing.PhoneNumber != specification.PhoneNumber)
                         throw new InvalidOperationException(
                             $"Identity demo seed conflicts with existing account '{specification.UserName}'.");
+                    if (existing.FullName == specification.LegacyName)
+                        existing.FullName = specification.FullName;
                     continue;
                 }
 

@@ -1,0 +1,17 @@
+button.paper-download {
+  display: inline-flex;
+  align-items: center;
+  background: #fff;
+  border: 1px solid #c7d4e2;
+  border-radius: 7px;
+  padding: 7px 12px;
+  color: #234f8a;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+  cursor: pointer;
+}
+button.paper-download:hover { background: #edf5fe; }
+button.paper-download:disabled { opacity: .65; cursor: progress; }

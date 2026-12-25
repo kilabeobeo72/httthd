@@ -27,6 +27,24 @@ public sealed class WorkflowApiTests
     });
 
     [PostgresFact]
+    public Task Work_items_follow_owner_and_return_after_revision() => ApiHarness.WithApiAsync(async api =>
+    {
+        const string path = "/api/work-items";
+        Assert.Equal(HttpStatusCode.Unauthorized, (await api.CallAsync(HttpMethod.Get, path, null)).Status);
+        var owner = await api.LoginAsync("sales1");
+        var reviewer = await api.LoginAsync("sales2");
+        await PublishAsync(api, await api.LoginAsync("admin"));
+        var id = await ContractAsync(api, owner);
+        var pending = await api.CallAsync(HttpMethod.Get, path, owner);
+        Assert.Equal("Submit", pending.Body[0].GetProperty("action").GetString());
+        Assert.Equal(0, (await api.CallAsync(HttpMethod.Get, path, reviewer)).Body.GetArrayLength());
+        var result = await api.CallAsync(HttpMethod.Post, $"/api/contracts/{id}/submit", owner,
+            new { documentVersion = 1 }, idempotencyKey: Guid.NewGuid().ToString());
+        Assert.Equal("Running", result.Str("status"));
+        Assert.Equal(0, (await api.CallAsync(HttpMethod.Get, path, owner)).Body.GetArrayLength());
+    });
+
+    [PostgresFact]
     public Task Revision_restarts_the_workflow_and_keeps_snapshots_and_retried_decisions() => ApiHarness.WithApiAsync(async api =>
     {
         var owner = await api.LoginAsync("sales1");
@@ -63,6 +81,8 @@ public sealed class WorkflowApiTests
         var decisionKey = Guid.NewGuid().ToString();
         var revised = await api.CallAsync(HttpMethod.Post, route, reviewer, Decision("Bổ sung điều khoản"), idempotencyKey: decisionKey);
         Assert.Equal("RevisionRequested", revised.Str("status"));
+        var returned = await api.CallAsync(HttpMethod.Get, "/api/work-items", owner);
+        Assert.Equal("Revise", returned.Body[0].GetProperty("action").GetString());
         var revisedAgain = await api.CallAsync(HttpMethod.Post, route, reviewer, Decision("Bổ sung điều khoản"), idempotencyKey: decisionKey);
         Assert.Equal(revised.Body.GetProperty("version").GetInt32(), revisedAgain.Body.GetProperty("version").GetInt32());
         var version = revised.Body.GetProperty("documentVersion").GetInt32();
@@ -182,6 +202,9 @@ public sealed class WorkflowApiTests
             new { stepId = instance.GetProperty("steps")[0].GetProperty("id").GetGuid(), action = "Approve", documentVersion = 2, instanceVersion = 1 },
             idempotencyKey: Guid.NewGuid().ToString());
         Assert.Equal("Running", first.Str("status"));
+        Assert.False(string.IsNullOrWhiteSpace(first.Str("submittedByRoleName")));
+        Assert.False(string.IsNullOrWhiteSpace(first.Body.GetProperty("steps")[0].GetProperty("roleName").GetString()));
+        Assert.False(string.IsNullOrWhiteSpace(first.Body.GetProperty("steps")[0].GetProperty("decision").GetProperty("actorName").GetString()));
         var completed = await api.Db.OutboxMessages.AsNoTracking().SingleAsync(row => row.EventType == "ApprovalStepCompleted");
         var completedPayload = JsonDocument.Parse(completed.PayloadJson).RootElement;
         Assert.Equal(instance.GetProperty("steps")[0].GetProperty("id").GetGuid(), completedPayload.GetProperty("stepId").GetGuid());

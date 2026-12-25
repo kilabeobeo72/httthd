@@ -175,6 +175,10 @@ public sealed class ContractService(AppDbContext db, RecordScopeService scopes, 
             var now = clock.GetUtcNow();
             contract.UpdatedAtUtc = now;
             contract.Version++;
+            // Keep past submission files, but never present an outdated printout as the current agreement.
+            await db.ContractAttachments.Where(f => f.ContractId == id && f.PaperVersion != null && f.RemovedAtUtc == null)
+                .ExecuteUpdateAsync(set => set.SetProperty(f => f.RemovedAtUtc, now)
+                    .SetProperty(f => f.RemovedByAccountId, actorId), cancellationToken);
             db.AuditRecords.Add(NewAudit(actorId, contract.Id, "CONTRACT_UPDATE", now, before, after, null));
             await db.SaveChangesAsync(cancellationToken);
         }
@@ -230,7 +234,7 @@ public sealed class ContractService(AppDbContext db, RecordScopeService scopes, 
             .ToDictionaryAsync(customer => customer.Id, cancellationToken);
         var ownerIds = contracts.Select(contract => contract.OwnerAccountId).Distinct().ToList();
         var owners = await db.UserAccounts.AsNoTracking().Where(account => ownerIds.Contains(account.Id))
-            .ToDictionaryAsync(account => account.Id, account => account.UserName, cancellationToken);
+            .ToDictionaryAsync(account => account.Id, account => new { account.UserName, account.FullName }, cancellationToken);
         return contracts.Select(contract =>
         {
             var customer = customers[contract.CustomerId];
@@ -238,8 +242,8 @@ public sealed class ContractService(AppDbContext db, RecordScopeService scopes, 
                 contract.StartDate, contract.EndDate, contract.Value, contract.CurrencyCode, contract.PaymentTerms,
                 contract.ServiceTerms, contract.PaymentPeriods, contract.Status,
                 customer.Status == CustomerStatus.Suspended && !ContractStatus.IsTerminal(contract.Status),
-                contract.OwnerAccountId, owners.TryGetValue(contract.OwnerAccountId, out var owner) ? owner : null,
-                contract.CreatedAtUtc, contract.UpdatedAtUtc, contract.Version);
+                contract.OwnerAccountId, owners.TryGetValue(contract.OwnerAccountId, out var owner) ? owner.UserName : null,
+                contract.CreatedAtUtc, contract.UpdatedAtUtc, contract.Version) { OwnerFullName = owner?.FullName };
         }).ToList();
     }
 

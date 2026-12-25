@@ -17,7 +17,7 @@ describe('httpUserGateway', () => {
     expect(translateFieldError('userName', 'REQUIRED')).toBe('Tên đăng nhập không được để trống.');
     expect(translateFieldError('userName', 'DUPLICATE')).toBe('Tên đăng nhập này đã được sử dụng.');
     expect(translateFieldError('citizenId', 'INVALID_FORMAT')).toBe('CCCD phải gồm đúng 12 chữ số.');
-    expect(translateFieldError('other', 'UNKNOWN')).toBe('Lỗi không hợp lệ (UNKNOWN)');
+    expect(translateFieldError('other', 'UNKNOWN')).toBe('Thông tin không hợp lệ.');
   });
 
   it('sends query parameters and parses user list response', async () => {

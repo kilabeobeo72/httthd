@@ -19,53 +19,53 @@ async function request(path: string, init: RequestInit = {}): Promise<Response> 
       ...init,
     });
   } catch {
-    throw new ContractApiError('Không thể kết nối máy chủ. Vui lòng kiểm tra kết nối mạng và thử lại.');
+    throw new ContractApiError('Không thể kết nối máy chủ.');
   }
 }
 
 const fieldErrorMessages: Record<string, Record<string, string>> = {
   customerId: {
-    REQUIRED: 'Vui lòng chọn khách hàng.',
+    REQUIRED: 'Thiếu khách hàng.',
     NOT_FOUND: 'Khách hàng không tồn tại hoặc nằm ngoài phạm vi phụ trách của bạn.',
-    CUSTOMER_SUSPENDED: 'Khách hàng đang tạm ngưng (Suspended), không thể lập hợp đồng mới.',
+    CUSTOMER_SUSPENDED: 'Khách hàng đang tạm ngưng, không thể lập hợp đồng mới.',
     IMMUTABLE: 'Không thể thay đổi khách hàng liên kết sau khi đã lưu hợp đồng nháp.',
   },
   startDate: {
-    REQUIRED: 'Vui lòng chọn ngày bắt đầu hiệu lực.',
+    REQUIRED: 'Thiếu ngày bắt đầu hiệu lực.',
   },
   endDate: {
-    REQUIRED: 'Vui lòng chọn ngày kết thúc hiệu lực.',
+    REQUIRED: 'Thiếu ngày kết thúc hiệu lực.',
     BEFORE_START: 'Ngày kết thúc không được trước ngày bắt đầu.',
   },
   value: {
-    REQUIRED: 'Vui lòng nhập giá trị hợp đồng.',
+    REQUIRED: 'Thiếu giá trị hợp đồng.',
     NOT_INTEGER: 'Giá trị hợp đồng phải là số nguyên, không chứa phần thập phân.',
     MUST_BE_POSITIVE: 'Giá trị hợp đồng phải lớn hơn 0.',
     TOO_LARGE: 'Giá trị hợp đồng vượt quá giới hạn lưu trữ.',
   },
   currencyCode: {
-    REQUIRED: 'Vui lòng chọn đồng tiền.',
+    REQUIRED: 'Thiếu đồng tiền.',
     UNSUPPORTED: 'Đồng tiền không được hỗ trợ trong danh mục.',
   },
   paymentPeriods: {
-    REQUIRED: 'Vui lòng nhập số kỳ thanh toán.',
+    REQUIRED: 'Thiếu số kỳ thanh toán.',
     NOT_INTEGER: 'Số kỳ thanh toán phải là số nguyên.',
     MUST_BE_POSITIVE: 'Số kỳ thanh toán phải lớn hơn 0.',
     TOO_LARGE: 'Số kỳ thanh toán vượt quá giới hạn cho phép.',
   },
   paymentTerms: {
-    REQUIRED: 'Vui lòng nhập điều khoản thanh toán.',
+    REQUIRED: 'Thiếu điều khoản thanh toán.',
     TOO_LONG: 'Điều khoản thanh toán không được vượt quá 4.000 ký tự.',
   },
   serviceTerms: {
-    REQUIRED: 'Vui lòng nhập điều khoản dịch vụ.',
+    REQUIRED: 'Thiếu điều khoản dịch vụ.',
     TOO_LONG: 'Điều khoản dịch vụ không được vượt quá 4.000 ký tự.',
   },
   version: {
-    REQUIRED: 'Thiếu thông tin phiên bản hồ sơ. Vui lòng tải lại.',
+    REQUIRED: 'Dữ liệu hồ sơ đã thay đổi.',
   },
   file: {
-    MISSING: 'Vui lòng chọn tệp PDF để tải lên.',
+    MISSING: 'Thiếu tệp PDF để tải lên.',
     EMPTY: 'Tệp PDF không được rỗng (0 byte).',
     TOO_LARGE: 'Tệp vượt quá dung lượng tối đa 10 MB.',
     NOT_PDF: 'Tệp không phải định dạng PDF hợp lệ (yêu cầu PDF thực chuẩn %PDF-).',
@@ -76,7 +76,7 @@ const fieldErrorMessages: Record<string, Record<string, string>> = {
 };
 
 export function translateContractFieldError(field: string, code: string): string {
-  return fieldErrorMessages[field]?.[code] ?? `Dữ liệu không hợp lệ (${code}).`;
+  return fieldErrorMessages[field]?.[code] ?? 'Thông tin không hợp lệ.';
 }
 
 function parsePositiveInteger(raw: string | number): { ok: true; value: number } | { ok: false; code: string } {
@@ -166,7 +166,7 @@ async function parseError(response: Response): Promise<ContractApiError> {
   if (response.status === 401) {
     window.dispatchEvent(new Event('auth:expired'));
     return new ContractApiError(
-      'Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.',
+      'Phiên làm việc đã hết hạn.',
       'SESSION_INVALID',
       undefined,
       401,
@@ -175,7 +175,7 @@ async function parseError(response: Response): Promise<ContractApiError> {
   if (response.status === 423) {
     window.dispatchEvent(new Event('auth:expired'));
     return new ContractApiError(
-      'Tài khoản của bạn đã bị khóa. Vui lòng liên hệ Quản trị hệ thống.',
+      'Tài khoản của bạn đã bị khóa.',
       'ACCOUNT_LOCKED',
       undefined,
       423,
@@ -223,35 +223,35 @@ async function parseError(response: Response): Promise<ContractApiError> {
     switch (payload?.code) {
       case 'CUSTOMER_SUSPENDED':
         return new ContractApiError(
-          'Khách hàng đang ở trạng thái tạm ngưng (Suspended), không thể chỉnh sửa hợp đồng hoặc thay đổi tệp PDF.',
+          'Khách hàng đang ở trạng thái tạm ngưng, không thể chỉnh sửa hợp đồng hoặc thay đổi tệp PDF.',
           'CUSTOMER_SUSPENDED',
           undefined,
           409,
         );
       case 'CONTRACT_NOT_EDITABLE':
         return new ContractApiError(
-          'Hợp đồng không còn ở trạng thái Draft hoặc Revision Requested nên không thể chỉnh sửa.',
+          'Hợp đồng không còn ở trạng thái Bản nháp hoặc Yêu cầu chỉnh sửa nên không thể chỉnh sửa.',
           'CONTRACT_NOT_EDITABLE',
           undefined,
           409,
         );
       case 'CONCURRENT_UPDATE':
         return new ContractApiError(
-          'Hồ sơ hợp đồng vừa được cập nhật ở nơi khác. Vui lòng tải lại hồ sơ trước khi lưu.',
+          'Hồ sơ hợp đồng vừa được cập nhật ở nơi khác.',
           'CONCURRENT_UPDATE',
           undefined,
           409,
         );
       case 'ATTACHMENT_LIMIT':
         return new ContractApiError(
-          'Hợp đồng đã đạt tối đa 10 tệp PDF đính kèm. Vui lòng gỡ bớt hoặc sử dụng chức năng Thay PDF.',
+          'Hợp đồng đã đạt tối đa 10 tệp PDF đính kèm.',
           'ATTACHMENT_LIMIT',
           undefined,
           409,
         );
       default:
         return new ContractApiError(
-          'Xung đột trạng thái dữ liệu. Vui lòng tải lại trang và thử lại.',
+          'Xung đột trạng thái dữ liệu.',
           payload?.code ?? 'CONFLICT',
           payload?.fields,
           409,
@@ -273,14 +273,14 @@ async function parseError(response: Response): Promise<ContractApiError> {
       );
     }
     return new ContractApiError(
-      'Dữ liệu hợp đồng chưa hợp lệ. Vui lòng kiểm tra lại các trường thông tin.',
+      'Dữ liệu hợp đồng chưa hợp lệ.',
       payload?.code ?? 'INVALID_INPUT',
       payload?.fields,
       400,
     );
   }
   return new ContractApiError(
-    `Lỗi máy chủ (${response.status}). Vui lòng thử lại sau.`,
+    'Máy chủ không xử lý được yêu cầu.',
     'SERVER_ERROR',
     undefined,
     response.status,
@@ -361,10 +361,11 @@ export const httpContractGateway: ContractGateway = {
     return (await response.json()) as AttachmentItem[];
   },
 
-  async uploadAttachment(contractId, file) {
+  async uploadAttachment(contractId, file, paperVersion) {
+    const query = paperVersion === undefined ? '' : '?paperVersion=' + paperVersion;
     const formData = new FormData();
     formData.append('file', file);
-    const response = await request(`/api/contracts/${contractId}/attachments`, {
+    const response = await request(`/api/contracts/${contractId}/attachments${query}`, {
       method: 'POST',
       body: formData,
     });

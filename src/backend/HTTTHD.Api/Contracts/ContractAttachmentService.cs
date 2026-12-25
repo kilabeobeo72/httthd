@@ -79,6 +79,15 @@ public sealed class ContractAttachmentService(AppDbContext db, RecordScopeServic
         var rejected = await LockForWriteAsync(actorId, contractId, cancellationToken);
         if (rejected is not null) return new(rejected.Value);
 
+        if (upload.PaperVersion is int version)
+        {
+            var currentVersion = await db.Contracts.AsNoTracking().Where(c => c.Id == contractId)
+                .Select(c => c.Version).SingleAsync(cancellationToken);
+            if (currentVersion != version || await db.ContractAttachments.AnyAsync(f =>
+                f.ContractId == contractId && f.PaperVersion != null && f.RemovedAtUtc == null, cancellationToken))
+                return new(AttachmentOutcome.ConcurrentUpdate);
+        }
+
         ContractAttachment? old = null;
         if (replaceId is { } fileId)
         {
@@ -93,7 +102,7 @@ public sealed class ContractAttachmentService(AppDbContext db, RecordScopeServic
         var file = new ContractAttachment
         {
             Id = Guid.NewGuid(), ContractId = contractId, FileName = AttachmentValidator.CleanFileName(upload.FileName),
-            ContentType = "application/pdf", SizeBytes = upload.Content!.Length,
+            ContentType = "application/pdf", SizeBytes = upload.Content!.Length, PaperVersion = upload.PaperVersion,
             StorageKey = Guid.NewGuid().ToString("N"), UploadedByAccountId = actorId, UploadedAtUtc = now
         };
         var stored = false;
@@ -162,7 +171,7 @@ public sealed class ContractAttachmentService(AppDbContext db, RecordScopeServic
             .ToDictionaryAsync(account => account.Id, account => account.UserName, cancellationToken);
         return files.Select(file => new AttachmentItem(file.Id, file.FileName, file.ContentType, file.SizeBytes,
             file.UploadedAtUtc, file.UploadedByAccountId,
-            names.TryGetValue(file.UploadedByAccountId, out var name) ? name : null)).ToList();
+            names.TryGetValue(file.UploadedByAccountId, out var name) ? name : null, file.PaperVersion)).ToList();
     }
 
     // Audit never contains file bytes or the storage key.

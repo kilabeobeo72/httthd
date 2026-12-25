@@ -1,3 +1,4 @@
+import { UserError } from '../userError';
 export type CustomerStatus = 'Active' | 'Suspended';
 
 export type CustomerItem = {
@@ -11,6 +12,7 @@ export type CustomerItem = {
   contactPhone: string | null;
   status: CustomerStatus;
   ownerAccountId: string;
+  ownerFullName?: string | null;
   ownerUserName: string | null;
   createdAtUtc: string;
   updatedAtUtc: string;
@@ -48,6 +50,7 @@ export type CustomerAuditItem = {
   id: string;
   occurredAtUtc: string;
   actorAccountId: string | null;
+  actorDisplayName?: string | null;
   actorUserName: string | null;
   targetType: string | null;
   targetId: string | null;
@@ -57,7 +60,7 @@ export type CustomerAuditItem = {
   reason: string | null;
 };
 
-export class CustomerApiError extends Error {
+export class CustomerApiError extends UserError {
   readonly code?: string;
   readonly fields?: Record<string, string>;
   readonly status?: number;

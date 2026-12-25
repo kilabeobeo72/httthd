@@ -6,6 +6,7 @@ public sealed record ContractItem(
     string ServiceTerms, int PaymentPeriods, string Status, bool OnHold, Guid OwnerAccountId,
     string? OwnerUserName, DateTimeOffset CreatedAtUtc, DateTimeOffset UpdatedAtUtc, int Version)
 {
+    public string? OwnerFullName { get; init; }
     public ContractVersionLink? RevisedFrom { get; init; }
     public ContractVersionLink? RevisedBy { get; init; }
     public DateOnly? EffectiveFrom { get; init; }

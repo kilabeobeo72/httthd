@@ -35,6 +35,7 @@ export const pricingGateway = {
     workflowRequest<Operator[]>(`/api/volumes/assignments/${id}`, 'PUT', { accountId, assigned }),
   submitPrice: (id: string, version: number, key: string) => workflowRequest<Approval<unknown>>(`/api/pricelists/${id}/submit`, 'POST', { version }, key),
   volumes: (page = 1, contractId = '') => workflowRequest<Page<Volume>>(`/api/volumes?page=${page}&pageSize=15${contractId ? `&contractId=${encodeURIComponent(contractId)}` : ''}`),
+  getVolume: (id: string) => workflowRequest<Volume>('/api/volumes/' + id),
   createVolume: (input: VolumeInput) => workflowRequest<Volume>('/api/volumes', 'POST', input),
   updateVolume: (id: string, version: number, input: VolumeInput) => workflowRequest<Volume>(`/api/volumes/${id}`, 'PUT', { ...input, version }),
   unconfirmVolume: (id: string, version: number) => workflowRequest<Volume>(`/api/volumes/${id}/unconfirm`, 'POST', { version }),

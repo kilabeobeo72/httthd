@@ -49,6 +49,7 @@
   justify-content: space-between;
   gap: 12px;
 }
+.wf-panel__heading h1,
 .wf-panel__heading h2 {
   margin: 0;
 }
@@ -151,11 +152,6 @@
   padding: 16px;
   margin: 14px 0;
 }
-.wf-round {
-  border-top: 1px solid #e1e6ee;
-  padding-top: 20px;
-  margin-top: 24px;
-}
 .wf-muted {
   color: #64748b;
   font-size: 13px;
@@ -172,19 +168,43 @@
   color: #176d4d;
   padding: 10px 0;
 }
-.wf-progress {
-  padding-left: 22px;
+.wf-panel.approval-line { min-width: 0; margin: 0; padding: 0; background: transparent; border: 0; }
+.approval-line:has(> .wf-actions:only-child:empty) { display: none; }
+.approval-line .wf-actions:empty, .wf-progress > li:empty { display: none; }
+.approval-line .wf-actions:not(:first-child), .approval-record { margin-top: 12px; }
+.approval-steps { display: flex; align-items: center; overflow-x: auto; scrollbar-width: thin; }
+.approval-steps button {
+  display: flex;
+  align-items: center;
+  flex: 1 0 auto;
+  background: none;
+  border: 0;
+  padding: 0;
+  min-height: 30px;
+  color: #52627a;
+  font-size: 14px;
+  gap: 5px;
+  cursor: pointer;
 }
-.wf-progress > li {
-  border-left: 3px solid #e1e6ee;
-  padding: 8px 16px 18px;
-  margin: 0 0 8px 0;
+.approval-steps button:not(:last-child)::after {
+  content: '';
+  flex: 1;
+  min-width: 16px;
+  margin: 0 10px 0 5px;
+  height: 1px;
+  background: #aebdd0;
 }
-.wf-progress > .wf-progress__current {
-  border-left-color: #2463d4;
-  background: #f4f8ff;
-  border-radius: 0 8px 8px 0;
+.approval-steps button:last-child { flex: 0 0 auto; }
+.approval-steps button[data-completed] { color: #187060; }
+.approval-steps button[aria-current], .approval-steps button[aria-pressed="true"] {
+  color: #174ca6;
+  font-weight: 700;
 }
+.approval-steps button:hover { text-decoration: underline; background: none; }
+.approval-steps button:focus-visible { outline-offset: -2px; }
+.ctr-documents summary { cursor: pointer; color: #425778; font-size: 14px; }
+.ctr-documents[open] > * { margin-bottom: 12px; }
+.wf-progress { list-style: none; padding: 0; margin: 0; }
 .wf-progress p {
   font-size: 13px;
   line-height: 1.6;
@@ -270,3 +290,61 @@
     margin-bottom: 10px;
   }
 }
+
+.wf-inbox strong + div { margin-top: 5px; font-size: 14px; }
+.wf-main .ctr-detail__header h1 { margin: 0; }
+.ctr-detail .step-page > .wf-panel:first-child { margin-top: 0; }
+
+.my-work { margin-top: 22px; }
+.wf-panel .my-work h2 { font-size: 16px; padding: 12px 16px; background: #f1f5fc; border-radius: 8px; color: #263f73; }
+.my-work .wf-inbox { margin: 0; }
+.my-work .wf-inbox li { align-items: center; padding: 14px 16px; overflow-wrap: anywhere; }
+.my-work .wf-inbox li > div { min-width: 0; flex: 1 1 220px; }
+.my-work .wf-inbox .wf-muted { margin: 6px 0 0; }
+
+.wf-opinion {
+  box-sizing: border-box;
+  margin: auto;
+  width: min(520px, 100vw - 32px);
+  max-height: calc(100dvh - 32px);
+  padding: 24px;
+  border: 0;
+  border-radius: 16px;
+  color: #162440;
+  box-shadow: 0 20px 80px #0f1d3c38;
+}
+.wf-opinion::backdrop { background: rgb(15 28 54 / 45%); }
+.wf-opinion .wf-panel__heading button { padding: 4px 10px; font-size: 20px; border: 0; }
+.wf-opinion > p:not(.wf-error) { margin: 6px 0 18px; color: #52647e; }
+.wf-opinion label { display: grid; gap: 8px; }
+.wf-opinion .wf-actions { margin-top: 18px; justify-content: flex-end; }
+.wf-opinion button.wf-refuse { color: #a22637; margin-right: auto; }
+@media (max-width: 520px) {
+  .wf-opinion { padding: 16px; }
+  .wf-opinion .wf-actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .wf-opinion .wf-actions button { width: 100%; }
+  .wf-opinion .wf-actions .wf-primary { grid-column: 1 / -1; }
+}
+
+.approval-history { margin: 16px 0; padding: 0 0 0 6px; list-style: none; }
+.approval-history li {
+  position: relative;
+  padding: 0 0 18px 18px;
+  border-left: 1px solid #bacbe2;
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.approval-history li:last-child { border-color: transparent; padding-bottom: 0; }
+.approval-history li::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: -5px;
+  width: 9px;
+  height: 9px;
+  background: #315aa8;
+  border-radius: 50%;
+}
+.approval-history time { font-size: 12px; color: #52627a; }
+.approval-history p { margin: 4px 0 0; white-space: pre-wrap; }

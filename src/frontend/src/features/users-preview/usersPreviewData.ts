@@ -34,7 +34,7 @@ const example = (id: number, userName: string, fullName: string, role: PreviewRo
 });
 
 export const previewUsers: PreviewUser[] = [
-  example(1, 'admin.demo', 'Quản trị Demo', 'ADMIN'),
+  example(1, 'quantri', 'Quản trị hệ thống', 'ADMIN'),
   example(2, 'nguyen.lan', 'Nguyễn Thị Lan', 'SALES'),
   example(3, 'tran.binh', 'Trần Văn Bình', 'ACCOUNTING', 'Locked'),
   example(4, 'le.minh', 'Lê Quang Minh', 'OPERATIONS'),

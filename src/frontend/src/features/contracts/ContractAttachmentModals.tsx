@@ -1,3 +1,4 @@
+import { errorText } from '../userError';
 import { useRef, useState } from 'react';
 import { Icon } from '../../shared/ui/Icon';
 import { useDialogFocus } from '../../shared/ui/useDialogFocus';
@@ -11,12 +12,12 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-export function ReplacePdfModal({
+export function PdfFileModal({
   attachment,
   onClose,
   onConfirm,
 }: {
-  attachment: AttachmentItem;
+  attachment?: AttachmentItem;
   onClose: () => void;
   onConfirm: (file: File) => Promise<void>;
 }) {
@@ -46,7 +47,7 @@ export function ReplacePdfModal({
     event.preventDefault();
     const validationErr = validatePdfFileClient(selectedFile);
     if (validationErr || !selectedFile) {
-      setError(validationErr ?? 'Vui lòng chọn tệp PDF mới.');
+      setError(validationErr ?? 'Thiếu tệp PDF mới.');
       return;
     }
 
@@ -57,9 +58,9 @@ export function ReplacePdfModal({
       onClose();
     } catch (err) {
       if (err instanceof ContractApiError) {
-        setError(err.message);
+        setError(errorText(err));
       } else {
-        setError(err instanceof Error ? err.message : 'Không thể thay thế tệp PDF.');
+        setError(errorText(err, attachment ? 'Không thể thay thế tệp PDF.' : 'Không thể tải tệp PDF lên.'));
       }
     } finally {
       setBusy(false);
@@ -92,11 +93,9 @@ export function ReplacePdfModal({
         onClick={(e) => e.stopPropagation()}
       >
         <h2 id="ctr-replace-pdf-title" className="ctr-modal__title">
-          Thay tệp PDF
+          {attachment ? 'Thay tệp PDF' : 'Tải PDF lên'}
         </h2>
-        <p className="ctr-modal__desc">
-          Thay <strong>{attachment.fileName}</strong> và lưu lịch sử thao tác.
-        </p>
+        {attachment && <p className="ctr-modal__desc">{attachment.fileName}</p>}
 
         <form onSubmit={handleSubmit} className="ctr-modal__form" noValidate>
           <div
@@ -121,7 +120,6 @@ export function ReplacePdfModal({
               onChange={(e) => handleFileChange(e.target.files?.[0] ?? null)}
             />
             <span className="ctr-pdf-picker__link">Chọn tệp PDF</span>
-            <span className="ctr-pdf-picker__hint">Tối đa 10 MB</span>
             {selectedFile && (
               <span className="ctr-pdf-picker__selected">
                 {selectedFile.name} • {formatBytes(selectedFile.size)}
@@ -145,8 +143,8 @@ export function ReplacePdfModal({
             >
               Hủy
             </button>
-            <button type="submit" className="ctr-btn ctr-btn--primary" disabled={busy}>
-              {busy ? 'Đang thay...' : 'Xác nhận thay'}
+            <button type="submit" className="ctr-btn ctr-btn--primary" disabled={busy || !selectedFile}>
+              {busy ? 'Đang tải…' : attachment ? 'Xác nhận thay' : 'Tải lên'}
             </button>
           </div>
         </form>
@@ -175,7 +173,7 @@ export function DeletePdfModal({
       await onConfirm();
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể xóa tệp PDF.');
+      setError(errorText(err, 'Không thể xóa tệp PDF.'));
     } finally {
       setBusy(false);
     }

@@ -41,7 +41,9 @@ public sealed class VolumeService(AppDbContext db, RecordScopeService scopes, Co
     public async Task<VolumeItem> GetAsync(Guid actor, Guid id, CancellationToken ct)
     {
         await RequireAsync(actor, "VOLUME_VIEW", ct);
-        var row = await VisibleAsync(actor, id, ct); return ToItem(row);
+        var row = await VisibleAsync(actor, id, ct);
+        var code = await db.Contracts.Where(c => c.Id == row.ContractId).Select(c => c.Code).SingleAsync(ct);
+        return ToItem(row) with { ScopeCode = code };
     }
 
     public async Task<VolumeItem> CreateAsync(Guid actor, VolumeInput input, CancellationToken ct)

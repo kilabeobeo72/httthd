@@ -1,3 +1,8 @@
+import { ActionDialog, ConfirmAction } from '../../shared/ui/ActionDialog';
+import { PaperButton } from '../papers/PaperButton';
+import { paymentPaper } from '../papers/businessPapers';
+import { StepBar } from '../../shared/ui/StepBar';
+import { errorText } from '../userError';
 import { useEffect, useState } from 'react';
 import { ApprovalProgress } from '../workflow/ApprovalProgress';
 import { useWorkflowCommand } from '../workflow/useWorkflowCommand';
@@ -37,9 +42,6 @@ export function PaymentLines({ lines, currency }: { lines: PaymentLine[]; curren
                 {line.serviceName}
                 {line.isRequired && ' *'}
                 {!line.isIncluded && ' · Đã loại'}
-                <small>
-                  Giá {line.priceVersion} · SL {line.volumeRevision}
-                </small>
               </td>
               <td>
                 {formatDecimal(line.quantity)} {line.unit}
@@ -62,6 +64,7 @@ export function PaymentDetail({
   accountId,
   permissions,
   onBack,
+  openApproval,
   onOpen = () => {},
   gateway = paymentGateway,
 }: {
@@ -70,11 +73,14 @@ export function PaymentDetail({
   permissions: readonly string[];
   onBack: () => void;
   onOpen?: (id: string) => void;
+  openApproval?: boolean;
   gateway?: typeof paymentGateway;
 }) {
+  const [page, setPage] = useState(openApproval ? 1 : 0);
   const [payment, setPayment] = useState<Payment | null>(null);
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(false);
+  const [change, setChange] = useState<'adjust' | 'cancel'>();
   const [lines, setLines] = useState<PaymentLine[]>([]);
   const [reason, setReason] = useState('');
   const [cancellationId, setCancellationId] = useState<string | null>(null);
@@ -91,7 +97,7 @@ export function PaymentDetail({
         if (active) setPayment(row);
       })
       .catch((cause) => {
-        if (active) setError(cause.message);
+        if (active) setError(errorText(cause));
       });
     return () => {
       active = false;
@@ -107,6 +113,7 @@ export function PaymentDetail({
     );
     if (result) {
       setPayment(result);
+      if (operation === 'reconcile' && permissions.includes('PAYMENT_SUBMIT')) setPage(1);
       setEditing(false);
       setReason('');
     }
@@ -120,7 +127,7 @@ export function PaymentDetail({
         gateway={gateway}
         onBack={() => {
           setCancellationId(null);
-          void refresh().catch((cause) => setError(cause.message));
+          void refresh().catch((cause) => setError(errorText(cause)));
         }}
       />
     );
@@ -143,7 +150,9 @@ export function PaymentDetail({
     payment.status === 'Approved' &&
     !payment.replacedById &&
     !payment.openChangeId;
-  let reconciliationLabel = 'Chưa đối soát phiên bản hiện tại';
+  const hasChanges = changeable || !!payment.openChangeId || payment.cancellations.length > 0;
+  const currentPage = page === 2 && !hasChanges ? 0 : page;
+  let reconciliationLabel = 'Chưa đối soát';
   if (
     payment.reconciledVersion !== null &&
     ['Submitted', 'Approved', 'Rejected', 'Cancelled'].includes(payment.status)
@@ -155,17 +164,17 @@ export function PaymentDetail({
       <section className="wf-panel">
         <div className="wf-panel__heading">
           <h2>{payment.code}</h2>
+          <PaperButton paper={() => paymentPaper(payment)} />
           <button onClick={onBack}>Quay lại danh sách</button>
         </div>
-        <p>
-          {payment.customerName} · {payment.contractCode} ·{' '}
-          {paymentStatus[payment.status] ?? payment.status} ·{' '}
-          {paymentStatus[payment.signingStatus] ?? payment.signingStatus}
-        </p>
-        <p>
-          Kỳ {payment.periodStart} – {payment.periodEnd} · Phiên bản {payment.version} ·{' '}
-          {reconciliationLabel}
-        </p>
+        <dl className="record-summary" aria-label="Tổng quan thanh toán">
+          <div><dt>Khách hàng</dt><dd>{payment.customerName}</dd></div>
+          <div><dt>Hợp đồng</dt><dd>{payment.contractCode}</dd></div>
+          <div><dt>Kỳ thanh toán</dt><dd>{payment.periodStart.split('-').reverse().join('/')} – {payment.periodEnd.split('-').reverse().join('/')}</dd></div>
+          <div><dt>Tổng cộng</dt><dd className="record-amount">{formatDecimal(payment.total, 2)} {payment.currencyCode}</dd></div>
+          <div><dt>Trạng thái</dt><dd>{paymentStatus[payment.status] ?? 'Chưa xác định'}</dd></div>
+        </dl>
+        <p>{reconciliationLabel} · {paymentStatus[payment.signingStatus] ?? 'Chưa xác định'}</p>
         {payment.reason && <p>Lý do lập hồ sơ · {payment.reason}</p>}
         <div className="wf-actions">
           {payment.originalId && (
@@ -175,7 +184,14 @@ export function PaymentDetail({
             <button onClick={() => onOpen(payment.replacedById!)}>Mở bảng thay thế</button>
           )}
         </div>
-        {editing ? (
+        <StepBar sections current={currentPage} onChange={setPage} disabled={editing || command.busy} steps={[
+          { title: 'Nội dung thanh toán' },
+          { title: 'Phê duyệt' },
+          ...(hasChanges ? [{ title: 'Điều chỉnh' }] : []),
+        ]} />
+        <div className="step-page" hidden={currentPage === 2}>
+        {editing && <ActionDialog title={'Sửa bảng thanh toán ' + payment.code} busy={command.busy} onClose={() => setEditing(false)}>
+          {command.error && <p role="alert" className="wf-error">{command.error}</p>}
           <form
             onSubmit={(event) => {
               event.preventDefault();
@@ -191,7 +207,7 @@ export function PaymentDetail({
                   Nguồn · {line.originalQuantity} {line.unit} × {line.originalUnitPrice}
                 </p>
                 <label>
-                  Sản lượng {line.serviceCode}
+                  Sản lượng ({line.unit})
                   <input
                     inputMode="decimal"
                     required
@@ -206,7 +222,7 @@ export function PaymentDetail({
                   />
                 </label>
                 <label>
-                  Đơn giá {line.serviceCode}
+                  Đơn giá
                   <input
                     inputMode="decimal"
                     required
@@ -245,7 +261,6 @@ export function PaymentDetail({
                 onChange={(e) => setReason(e.target.value)}
               />
             </label>
-            <p>Dùng dấu chấm cho phần thập phân.</p>
             <div className="wf-actions">
               <button disabled={command.busy}>Lưu thay đổi</button>
               <button type="button" disabled={command.busy} onClick={() => setEditing(false)}>
@@ -253,89 +268,79 @@ export function PaymentDetail({
               </button>
             </div>
           </form>
-        ) : (
-          <>
+        </ActionDialog>}
             <PaymentLines lines={payment.lines} currency={payment.currencyCode} />
             <p className="payment-total">
-              Tổng cộng {formatDecimal(payment.total, 2)} {payment.currencyCode} · Thuế{' '}
-              {formatDecimal(payment.tax, 2)}
+              Thuế {formatDecimal(payment.tax, 2)} {payment.currencyCode}
             </p>
-            {editable && (
+            {editable && (currentPage === 0 || openApproval) && (
               <div className="wf-actions">
                 <button
                   disabled={command.busy}
                   onClick={() => {
                     setLines(payment.lines.map((line) => ({ ...line })));
                     setReason('');
+                    command.setError('');
                     setEditing(true);
                   }}
                 >
                   Sửa các dòng
                 </button>
-                <button
+                <ConfirmAction label="Xác nhận đối soát" subject={payment.code}
                   disabled={command.busy || payment.reconciledVersion === payment.version}
-                  onClick={() =>
-                    void execute('reconcile', (key) => gateway.reconcile(id, payment.version, key))
-                  }
-                >
-                  Xác nhận đối soát
-                </button>
+                  onConfirm={() => execute('reconcile', key => gateway.reconcile(id, payment.version, key))} />
               </div>
             )}
-          </>
-        )}
+        </div>
+        <div className="step-page" hidden={currentPage !== 2}>
         {changeable && (
-          <div className="payment-change">
-            <label>
-              Lý do điều chỉnh hoặc hủy
-              <textarea
-                maxLength={1000}
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-              />
-            </label>
-            <div className="wf-actions">
-              <button
-                disabled={command.busy || !reason.trim()}
-                onClick={async () => {
-                  const row = await command.execute(
-                    `adjust:${id}:${payment.version}:${reason}`,
-                    (key) => gateway.adjust(id, payment.version, reason, key)
-                  );
-                  if (row) onOpen(row.id);
-                }}
-              >
-                Lập bảng thay thế đầy đủ
-              </button>
-              <button
-                disabled={command.busy || !reason.trim()}
-                onClick={async () => {
-                  const row = await command.execute(
-                    `cancel:${id}:${payment.version}:${reason}`,
-                    (key) => gateway.cancel(id, payment.version, reason, key)
-                  );
-                  if (row) setCancellationId(row.id);
-                }}
-              >
-                Lập yêu cầu hủy
-              </button>
-            </div>
+          <div className="payment-change wf-actions">
+            {(['adjust', 'cancel'] as const).map(kind => (
+              <button key={kind} disabled={command.busy} onClick={() => {
+                setReason('');
+                command.setError('');
+                setChange(kind);
+              }}>{kind === 'adjust' ? 'Lập bảng thay thế đầy đủ' : 'Lập yêu cầu hủy'}</button>
+            ))}
+            {change && <ActionDialog compact title={(change === 'adjust' ? 'Thay thế ' : 'Yêu cầu hủy ') + payment.code}
+              busy={command.busy} onClose={() => setChange(undefined)}>
+              <label>
+                {change === 'adjust' ? 'Lý do điều chỉnh' : 'Lý do yêu cầu hủy'}
+                <textarea maxLength={1000} value={reason} disabled={command.busy} onChange={e => setReason(e.target.value)} />
+              </label>
+              {command.error && <p role="alert" className="wf-error">{command.error}</p>}
+              <div className="wf-actions">
+                <button disabled={command.busy} onClick={() => setChange(undefined)}>Hủy</button>
+                <button disabled={command.busy || !reason.trim()} onClick={async () => {
+                  const keyPrefix = [change, id, payment.version, reason].join(':');
+                  const result = await command.execute(keyPrefix, async key => {
+                    const row = change === 'adjust'
+                      ? await gateway.adjust(id, payment.version, reason, key)
+                      : await gateway.cancel(id, payment.version, reason, key);
+                    return row.id;
+                  });
+                  if (result) {
+                    setChange(undefined);
+                    if (change === 'adjust') onOpen(result);
+                    else setCancellationId(result);
+                  }
+                }}>Xác nhận</button>
+              </div>
+            </ActionDialog>}
           </div>
         )}
         {payment.openChangeId && <p>Đang có hồ sơ điều chỉnh hoặc yêu cầu hủy chờ xử lý.</p>}
         {payment.cancellations.map((row) => (
           <p key={row.id}>
             <button onClick={() => setCancellationId(row.id)}>{row.code}</button> ·{' '}
-            {paymentStatus[row.status] ?? row.status}
+            {paymentStatus[row.status] ?? 'Chưa xác định'}
           </p>
         ))}
-        {command.error && (
-          <p role="alert" className="wf-error">
-            {command.error}
-          </p>
-        )}
+        </div>
+        {!editing && !change && command.error && <p role="alert" className="wf-error">{command.error}</p>}
         {error && <p role="alert">{error}</p>}
       </section>
+      <div className="step-page" hidden={editing || currentPage !== 1}>
       <ApprovalProgress
         contract={payment}
         accountId={accountId}
@@ -343,22 +348,8 @@ export function PaymentDetail({
         submitPermission="PAYMENT_SUBMIT"
         onRefresh={refresh}
         gateway={approvalGateway}
-        renderSnapshot={(instance) => {
-          const snapshot = instance.documentSnapshot as Payment;
-          return (
-            <details>
-              <summary>Nội dung đã trình</summary>
-              <p>
-                {snapshot.code} · {snapshot.periodStart} – {snapshot.periodEnd}
-              </p>
-              <PaymentLines lines={snapshot.lines} currency={snapshot.currencyCode} />
-              <p>
-                Tổng {formatDecimal(snapshot.total, 2)} {snapshot.currencyCode}
-              </p>
-            </details>
-          );
-        }}
       />
+      </div>
     </>
   );
 }
@@ -376,6 +367,7 @@ export function CancellationDetail({
   onBack: () => void;
   gateway?: typeof paymentGateway;
 }) {
+  const [editingReason, setEditingReason] = useState(false);
   const [row, setRow] = useState<Cancellation | null>(null);
   const [original, setOriginal] = useState<Payment | null>(null);
   const [reason, setReason] = useState('');
@@ -403,7 +395,7 @@ export function CancellationDetail({
         }
       })
       .catch((cause) => {
-        if (active) setError(cause.message);
+        if (active) setError(errorText(cause));
       });
     return () => {
       active = false;
@@ -417,22 +409,25 @@ export function CancellationDetail({
         {row ? (
           <>
             <h2>
-              {row.code} · {paymentStatus[row.status] ?? row.status}
+              {row.code} · {paymentStatus[row.status] ?? 'Chưa xác định'}
             </h2>
             <p>Yêu cầu hủy {original?.code}</p>
+            {original && original.id === row.originalPaymentId && <PaperButton paper={() => paymentPaper(original, row)} />}
             <p>{row.reason}</p>
             {original && (
-              <>
+              <details><summary>Chi tiết bảng thanh toán gốc</summary>
                 <PaymentLines lines={original.lines} currency={original.currencyCode} />
                 <p>
                   Tổng {formatDecimal(original.total, 2)} {original.currencyCode}
                 </p>
-              </>
+              </details>
             )}
             {row.ownerAccountId === accountId &&
               permissions.includes('PAYMENT_ADJUST') &&
               ['Draft', 'RevisionRequested'].includes(row.status) && (
                 <>
+                  <button onClick={() => { command.setError(''); setReason(row.reason); setEditingReason(true); }}>Sửa lý do</button>
+                  {editingReason && <ActionDialog compact title={'Sửa yêu cầu ' + row.code} busy={command.busy} onClose={() => setEditingReason(false)}>
                   <label>
                     Lý do yêu cầu hủy
                     <textarea
@@ -448,14 +443,17 @@ export function CancellationDetail({
                         `cancel-edit:${id}:${row.version}:${reason}`,
                         (key) => gateway.updateCancellation(id, row.version, reason, key)
                       );
-                      if (result) setRow(result);
+                      if (result) { setRow(result); setEditingReason(false); }
                     }}
                   >
                     Lưu lý do
                   </button>
+                  <button disabled={command.busy} onClick={() => setEditingReason(false)}>Hủy</button>
+                  {command.error && <p role="alert">{command.error}</p>}
+                  </ActionDialog>}
                 </>
               )}
-            {command.error && <p role="alert">{command.error}</p>}
+            {!editingReason && command.error && <p role="alert">{command.error}</p>}
           </>
         ) : (
           !error && <p role="status">Đang tải yêu cầu hủy…</p>
@@ -469,22 +467,6 @@ export function CancellationDetail({
           submitPermission="PAYMENT_SUBMIT"
           onRefresh={refresh}
           gateway={cancellationGateway}
-          renderSnapshot={(instance) => {
-            const snapshot = instance.documentSnapshot as {
-              request: Cancellation;
-              original: Payment;
-            };
-            return (
-              <details>
-                <summary>Nội dung đã trình</summary>
-                <p>{snapshot.request.reason}</p>
-                <p>
-                  {snapshot.original.code} · Tổng {formatDecimal(snapshot.original.total, 2)}{' '}
-                  {snapshot.original.currencyCode}
-                </p>
-              </details>
-            );
-          }}
         />
       )}
     </>

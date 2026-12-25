@@ -1,3 +1,4 @@
+import { errorText } from '../userError';
 import { useRef, useState } from 'react';
 import { WorkflowApiError } from './workflowGateway';
 
@@ -25,7 +26,7 @@ export function useWorkflowCommand() {
     } catch (cause) {
       if (cause instanceof WorkflowApiError && cause.status >= 400 && cause.status < 500)
         pending.current = null;
-      setError(cause instanceof Error ? cause.message : 'Không thể xử lý yêu cầu.');
+      setError(errorText(cause, 'Không thể xử lý yêu cầu.'));
     } finally {
       running.current = false;
       setBusy(false);

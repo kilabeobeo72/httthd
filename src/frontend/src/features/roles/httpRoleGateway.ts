@@ -18,7 +18,7 @@ async function request(path: string, method = 'GET', body?: object): Promise<Res
       body: body ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new RoleApiError('Không thể kết nối máy chủ. Vui lòng kiểm tra kết nối mạng và thử lại.', 0);
+    throw new RoleApiError('Không thể kết nối máy chủ.', 0);
   }
 }
 
@@ -44,17 +44,17 @@ const roleFieldErrorMessages: Record<string, Record<string, string>> = {
 };
 
 export function translateRoleFieldError(field: string, code: string): string {
-  return roleFieldErrorMessages[field]?.[code] ?? `Lỗi không hợp lệ (${code})`;
+  return roleFieldErrorMessages[field]?.[code] ?? 'Thông tin không hợp lệ.';
 }
 
 async function parseRoleError(response: Response): Promise<RoleApiError> {
   if (response.status === 401) {
     window.dispatchEvent(new Event('auth:expired'));
-    return new RoleApiError('Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.', 401, 'SESSION_INVALID');
+    return new RoleApiError('Phiên làm việc đã hết hạn.', 401, 'SESSION_INVALID');
   }
   if (response.status === 423) {
     window.dispatchEvent(new Event('auth:expired'));
-    return new RoleApiError('Tài khoản của bạn đã bị khóa. Vui lòng liên hệ Quản trị hệ thống.', 423, 'ACCOUNT_LOCKED');
+    return new RoleApiError('Tài khoản của bạn đã bị khóa.', 423, 'ACCOUNT_LOCKED');
   }
   if (response.status === 403) {
     const payload = (await response.json().catch(() => null)) as { code?: string } | null;
@@ -62,7 +62,7 @@ async function parseRoleError(response: Response): Promise<RoleApiError> {
       return new RoleApiError('Phiên làm việc đang bị hạn chế (yêu cầu đổi mật khẩu trước).', 403, payload.code);
     }
     if (payload?.code === 'TARGET_NOT_ALLOWED') {
-      return new RoleApiError('Không được phép thao tác trên vai trò Quản trị hệ thống (ADMIN) hoặc chính bạn.', 403, payload.code);
+      return new RoleApiError('Không được phép thao tác trên vai trò Quản trị hệ thống hoặc chính bạn.', 403, payload.code);
     }
     return new RoleApiError('Bạn không có quyền thực hiện chức năng này.', 403, payload?.code ?? 'FORBIDDEN');
   }
@@ -72,22 +72,25 @@ async function parseRoleError(response: Response): Promise<RoleApiError> {
   if (response.status === 409) {
     const payload = (await response.json().catch(() => null)) as { code?: string; fields?: Record<string, string> } | null;
     if (payload?.code === 'DUPLICATE_FIELD') {
-      return new RoleApiError('Mã vai trò đã tồn tại trong hệ thống.', 409, payload.code, payload.fields);
+      return new RoleApiError('Không thể tạo vai trò.', 409, payload.code, payload.fields);
     }
-    return new RoleApiError('Xung đột dữ liệu vai trò. Vui lòng thử lại.', 409, payload?.code ?? 'CONFLICT', payload?.fields);
+    return new RoleApiError('Xung đột dữ liệu vai trò.', 409, payload?.code ?? 'CONFLICT', payload?.fields);
   }
   if (response.status === 400) {
     const payload = (await response.json().catch(() => null)) as { code?: string; fields?: Record<string, string> } | null;
-    return new RoleApiError('Dữ liệu nhập vào chưa hợp lệ. Vui lòng kiểm tra lại.', 400, payload?.code ?? 'INVALID_INPUT', payload?.fields);
+    return new RoleApiError('Dữ liệu nhập vào chưa hợp lệ.', 400, payload?.code ?? 'INVALID_INPUT', payload?.fields);
   }
-  return new RoleApiError(`Lỗi máy chủ (${response.status}). Vui lòng thử lại sau.`, response.status, 'SERVER_ERROR');
+  return new RoleApiError('Máy chủ không xử lý được yêu cầu.', response.status, 'SERVER_ERROR');
 }
 
 export const httpRoleGateway: RoleGateway = {
   async listRoles(): Promise<RoleItem[]> {
     const res = await request('/api/roles');
     if (!res.ok) throw await parseRoleError(res);
-    return (await res.json()) as RoleItem[];
+    const roles = (await res.json()) as RoleItem[];
+    return roles.map(role => role.isSystem && role.description === 'Quản lý tài khoản, vai trò, quyền, audit và cấu hình'
+      ? { ...role, description: 'Quản lý tài khoản, vai trò, quyền, nhật ký và cấu hình' }
+      : role);
   },
 
   async getRole(id: string): Promise<RoleItem> {

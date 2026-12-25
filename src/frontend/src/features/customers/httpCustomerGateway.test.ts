@@ -35,7 +35,7 @@ describe('httpCustomerGateway & validation helpers', () => {
     });
     expect(emptyErrors.name).toBe('Tên khách hàng không được để trống.');
     expect(emptyErrors.taxCode).toBe('Mã số thuế không được để trống.');
-    expect(emptyErrors.contactEmail).toBe('Email không đúng định dạng hợp lệ.');
+    expect(emptyErrors.contactEmail).toBe('Thư điện tử không đúng định dạng hợp lệ.');
 
     const validErrors = validateCustomerForm({
       name: 'Công ty TNHH An Phát',

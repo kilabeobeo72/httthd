@@ -11,6 +11,7 @@ public sealed class ContractAttachment
     public Guid ContractId { get; set; }
     public string FileName { get; set; } = string.Empty;
     public string ContentType { get; set; } = "application/pdf";
+    public int? PaperVersion { get; set; }
     public long SizeBytes { get; set; }
     public string StorageKey { get; set; } = string.Empty;
     public Guid UploadedByAccountId { get; set; }

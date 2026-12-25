@@ -1,3 +1,5 @@
+import { Notification } from '../../shared/ui/Notification';
+import { errorText } from '../userError';
 import { useCallback, useEffect, useState } from 'react';
 import { AppSidebar } from '../../shared/ui/AppSidebar';
 import { Icon } from '../../shared/ui/Icon';
@@ -72,7 +74,7 @@ export function CustomerManagement({
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const displayName = sessionControls?.displayName ?? 'Nhân viên Kinh doanh';
-  const roleTitle = canManage ? 'Kinh doanh · Sales' : 'Chế độ chỉ đọc';
+  const roleTitle = canManage ? 'Kinh doanh' : 'Chế độ chỉ đọc';
 
   const loadCustomers = useCallback(async () => {
     setLoading(true);
@@ -86,7 +88,7 @@ export function CustomerManagement({
       });
       setData(result);
     } catch (err) {
-      setListError(err instanceof Error ? err.message : 'Không thể tải danh sách khách hàng.');
+      setListError(errorText(err, 'Không thể tải danh sách khách hàng.'));
       setData(null);
     } finally {
       setLoading(false);
@@ -105,7 +107,7 @@ export function CustomerManagement({
       const fresh = await gateway.get(customer.id);
       setSelectedCustomer(fresh);
     } catch (err) {
-      setDetailError(err instanceof Error ? err.message : 'Không thể tải chi tiết khách hàng.');
+      setDetailError(errorText(err, 'Không thể tải chi tiết khách hàng.'));
     } finally {
       setDetailLoading(false);
     }
@@ -119,7 +121,7 @@ export function CustomerManagement({
     } catch (err) {
       setBanner({
         type: 'error',
-        message: err instanceof Error ? err.message : 'Không thể tải lại hồ sơ khách hàng.',
+        message: errorText(err, 'Không thể tải lại hồ sơ khách hàng.'),
       });
     }
   }
@@ -198,28 +200,6 @@ export function CustomerManagement({
               <Icon name="menu" size={20} />
             </button>
 
-            <nav className="cust-topbar__crumb" aria-label="Đường dẫn">
-              <span>Không gian làm việc</span>
-              <span className="cust-topbar__sep">/</span>
-              {selectedCustomer ? (
-                <>
-                  <button
-                    type="button"
-                    className="cust-topbar__crumb-link"
-                    onClick={() => {
-                      setSelectedCustomer(null);
-                      setDetailError(null);
-                    }}
-                  >
-                    Khách hàng
-                  </button>
-                  <span className="cust-topbar__sep">/</span>
-                  <strong>Chi tiết</strong>
-                </>
-              ) : (
-                <strong>Khách hàng</strong>
-              )}
-            </nav>
 
             {sessionControls ? (
               <div className="cust-topbar__session">
@@ -250,25 +230,7 @@ export function CustomerManagement({
 
           {/* Main Content */}
           <main className="cust-content">
-            {banner && (
-              <div
-                className={`cust-banner cust-banner--${banner.type}`}
-                role={banner.type === 'success' ? 'status' : 'alert'}
-              >
-                <div className="cust-banner__body">
-                  <Icon name={banner.type === 'success' ? 'check' : 'triangleAlert'} size={17} />
-                  <span>{banner.message}</span>
-                </div>
-                <button
-                  type="button"
-                  className="cust-banner__close"
-                  aria-label="Đóng thông báo"
-                  onClick={() => setBanner(null)}
-                >
-                  <Icon name="close" size={15} />
-                </button>
-              </div>
-            )}
+            {banner && <Notification {...banner} onClose={() => setBanner(null)} />}
 
             {sessionControls?.logoutError && (
               <div className="cust-banner cust-banner--error" role="alert">
@@ -326,7 +288,7 @@ export function CustomerManagement({
                 {/* Page Heading */}
                 <div className="cust-heading">
                   <div>
-                    <h1>Quản lý thông tin khách hàng</h1>
+                    <h1 className="sr-only">Quản lý thông tin khách hàng</h1>
                   </div>
                   {canManage && (
                     <button
@@ -340,16 +302,6 @@ export function CustomerManagement({
                   )}
                 </div>
 
-                {!canManage && (
-                  <div className="cust-readonly-banner" role="note">
-                    <Icon name="info" size={16} />
-                    <span>
-                      Bạn đang xem ở chế độ chỉ đọc (CUSTOMER_VIEW). Chỉ nhân viên Kinh doanh có
-                      quyền CUSTOMER_MANAGE mới được tạo, chỉnh sửa hoặc thay đổi trạng thái khách
-                      hàng.
-                    </span>
-                  </div>
-                )}
 
                 {/* Toolbar */}
                 <div className="cust-toolbar">
@@ -376,8 +328,8 @@ export function CustomerManagement({
                       {(
                         [
                           { id: 'all', label: 'Tất cả' },
-                          { id: 'active', label: 'Active' },
-                          { id: 'suspended', label: 'Suspended' },
+                          { id: 'active', label: 'Đang hoạt động' },
+                          { id: 'suspended', label: 'Tạm ngưng' },
                         ] as const
                       ).map((opt) => (
                         <button
@@ -451,11 +403,6 @@ export function CustomerManagement({
                             : 'Chưa có khách hàng'}
                         </h3>
                         {query.trim() || statusFilter !== 'all' ? (
-                          <p>Thử từ khóa hoặc bộ lọc khác.</p>
-                        ) : canManage ? (
-                          <p>Tạo hồ sơ khách hàng đầu tiên.</p>
-                        ) : null}
-                        {query.trim() || statusFilter !== 'all' ? (
                           <button
                             type="button"
                             className="cust-btn cust-btn--secondary"
@@ -519,12 +466,12 @@ export function CustomerManagement({
                                       {contactLine && <small>{contactLine}</small>}
                                     </div>
                                   </td>
-                                  <td>{item.ownerUserName || '—'}</td>
+                                  <td>{(item.ownerFullName || item.ownerUserName) || '—'}</td>
                                   <td>
                                     <span
                                       className={`cust-badge cust-badge--${isSuspended ? 'suspended' : 'active'}`}
                                     >
-                                      {item.status}
+                                      {isSuspended ? 'Tạm ngưng' : 'Đang hoạt động'}
                                     </span>
                                   </td>
                                   <td>

@@ -1,3 +1,6 @@
+import { Notification } from '../../shared/ui/Notification';
+import { errorText } from '../userError';
+import { permissionLabel } from './permissionLabel';
 import { useCallback, useEffect, useState } from 'react';
 import { Icon, type IconName } from '../../shared/ui/Icon';
 import type { SessionControls } from '../users/UserManagement';
@@ -56,7 +59,7 @@ export function RoleManagement({
       setRoles(fetchedRoles);
       setPermissions(fetchedPermissions);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể tải dữ liệu vai trò.');
+      setError(errorText(err, 'Không thể tải dữ liệu vai trò.'));
     } finally {
       setLoading(false);
     }
@@ -70,7 +73,7 @@ export function RoleManagement({
     const created = await gateway.createRole(data);
     setBanner({
       type: 'success',
-      message: `Đã tạo vai trò ${created.name} (${created.code}) thành công.`,
+      message: `Đã tạo vai trò ${created.name} thành công.`,
     });
     await loadData();
   }
@@ -79,7 +82,7 @@ export function RoleManagement({
     const updated = await gateway.updateRole(id, data);
     setBanner({
       type: 'success',
-      message: `Đã cập nhật thông tin vai trò ${updated.code} thành công.`,
+      message: `Đã cập nhật thông tin vai trò ${updated.name} thành công.`,
     });
     await loadData();
   }
@@ -101,7 +104,7 @@ export function RoleManagement({
           onNavigateTab={onNavigateTab}
           visibleItems={visibleNavItems}
           displayName={displayName}
-          roleTitle={sessionControls ? 'Tài khoản đang đăng nhập' : 'Quản trị hệ thống'}
+          roleTitle=""
           sidebarOpen={sidebarOpen}
           onCloseSidebar={() => setSidebarOpen(false)}
         />
@@ -113,16 +116,12 @@ export function RoleManagement({
             <button
               type="button"
               className="role-topbar__menu-btn"
-              aria-label="Mở menu điều hướng"
+              aria-label="Mở bảng điều hướng"
               onClick={() => setSidebarOpen(true)}
             >
               <Icon name="menu" size={20} />
             </button>
 
-            <div className="role-topbar__env">
-              <span className="role-topbar__dot" />
-              <span>Hệ thống nội bộ</span>
-            </div>
 
             <div className="role-topbar__actions">
               {sessionControls && (
@@ -147,23 +146,7 @@ export function RoleManagement({
           </header>
 
           {/* Banner */}
-          {banner && (
-            <div
-              className={`role-modal__banner role-modal__banner--${banner.type} role-banner-sticky`}
-              role={banner.type === 'error' ? 'alert' : 'status'}
-            >
-              <Icon name={banner.type === 'error' ? 'info' : 'check'} size={18} />
-              <span>{banner.message}</span>
-              <button
-                type="button"
-                className="role-banner__close"
-                onClick={() => setBanner(null)}
-                aria-label="Đóng thông báo"
-              >
-                <Icon name="close" size={14} />
-              </button>
-            </div>
-          )}
+          {banner && <Notification {...banner} onClose={() => setBanner(null)} />}
 
           {/* View: Permissions Matrix or Role Catalog */}
           {activeConfigRole ? (
@@ -176,6 +159,7 @@ export function RoleManagement({
           ) : (
             <RoleCatalogGrid
               roles={roles}
+              permissions={permissions}
               canManage={canManage}
               canAssignPermissions={canAssignPermissions}
               loading={loading}
@@ -212,7 +196,7 @@ export function RoleManagement({
             <div className="role-modal__header">
               <div>
                 <h2 id="view-role-title" className="role-modal__title">
-                  Chi tiết vai trò {viewRole.code}
+                  Chi tiết vai trò {viewRole.name}
                 </h2>
                 <p className="role-modal__subtitle">Vai trò hệ thống được bảo vệ.</p>
               </div>
@@ -227,12 +211,6 @@ export function RoleManagement({
             </div>
             <div className="role-modal__body">
               <div className="role-form-field">
-                <label>Tên vai trò</label>
-                <div className="role-input-readonly">
-                  <span>{viewRole.name}</span>
-                </div>
-              </div>
-              <div className="role-form-field">
                 <label>Mô tả</label>
                 <div className="role-input-readonly">
                   <span>{viewRole.description}</span>
@@ -244,7 +222,7 @@ export function RoleManagement({
                   {viewRole.permissions.map((p) => (
                     <div key={p} className="role-perm-chip">
                       <Icon name="check" size={12} />
-                      <span>{p}</span>
+                          <span>{permissions.find(item => item.code === p)?.name ?? permissionLabel(p)}</span>
                     </div>
                   ))}
                 </div>

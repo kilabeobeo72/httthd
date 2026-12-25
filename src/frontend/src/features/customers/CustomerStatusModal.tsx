@@ -1,3 +1,4 @@
+import { errorText } from '../userError';
 import { useRef, useState } from 'react';
 import { Icon } from '../../shared/ui/Icon';
 import { useDialogFocus } from '../../shared/ui/useDialogFocus';
@@ -41,7 +42,7 @@ export function CustomerStatusModal({
 
     const trimmed = reason.trim();
     if (!isSuspend && !trimmed) {
-      setReasonError('Vui lòng nhập lý do kích hoạt lại khách hàng.');
+      setReasonError('Thiếu lý do kích hoạt lại khách hàng.');
       reasonRef.current?.focus();
       return;
     }
@@ -58,18 +59,18 @@ export function CustomerStatusModal({
       if (err instanceof CustomerApiError) {
         if (err.code === 'STATE_CONFLICT') {
           setIsConflict(true);
-          setServerError(err.message);
+          setServerError(errorText(err));
         } else if (err.fields?.reason) {
           setReasonError(translateCustomerFieldError('reason', err.fields.reason));
         } else if (err.status === undefined || err.status >= 500) {
-          setServerError('Không thể lưu trạng thái. Vui lòng thử lại. Dữ liệu bạn nhập được giữ nguyên.');
+          setServerError('Không thể lưu trạng thái.');
           setCanRetry(true);
         } else {
-          setServerError(err.message);
+          setServerError(errorText(err));
         }
       } else {
         setServerError(
-          err instanceof Error ? err.message : 'Không thể cập nhật trạng thái khách hàng.',
+          errorText(err, 'Không thể cập nhật trạng thái khách hàng.'),
         );
       }
     } finally {
@@ -162,8 +163,7 @@ export function CustomerStatusModal({
             {isSuspend ? (
               <div className="cust-alert cust-alert--error">
                 <span>
-                  Chặn hợp đồng mới và TẠM DỪNG khả năng sử dụng hợp đồng hiện có. Hồ sơ và tệp vẫn
-                  xem được, không hủy (Cancelled) hay xóa.
+                  Các hợp đồng hiện có sẽ tạm dừng. Không thể lập hợp đồng mới cho khách hàng này.
                 </span>
               </div>
             ) : null}
@@ -179,7 +179,7 @@ export function CustomerStatusModal({
                 rows={4}
                 maxLength={500}
                 disabled={busy}
-                placeholder="Nhập lý do kích hoạt lại khách hàng..."
+
                 value={reason}
                 aria-invalid={Boolean(reasonError)}
                 aria-describedby={reasonError ? 'cust-reason-error' : undefined}
@@ -202,8 +202,7 @@ export function CustomerStatusModal({
             {!isSuspend && (
               <div className="cust-alert cust-alert--info">
                 <span>
-                  Chuyển về Active. Chỉ hợp đồng còn hợp lệ trạng thái/thời hạn được tiếp tục;
-                  Cancelled/Expired không tự khôi phục.
+                  Chỉ hợp đồng còn hiệu lực mới được tiếp tục. Hợp đồng đã hủy hoặc hết hạn vẫn giữ nguyên trạng thái.
                 </span>
               </div>
             )}

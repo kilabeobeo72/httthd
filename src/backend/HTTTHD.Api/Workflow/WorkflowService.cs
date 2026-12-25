@@ -37,12 +37,20 @@ public sealed class WorkflowService(AppDbContext db, WorkflowDocumentRegistry do
                     ?? throw WorkflowException.Conflict("WORKFLOW_NOT_CONFIGURED");
                 var now = clock.GetUtcNow();
                 var actorName = await ActorNameAsync(actor, ct);
+                var submissionRoles = await (
+                    from membership in db.UserRoles
+                    join role in db.Roles on membership.RoleId equals role.Id
+                    join grant in db.RolePermissions on role.Id equals grant.RoleId
+                    join permission in db.Permissions on grant.PermissionId equals permission.Id
+                    where membership.UserAccountId == actor && permission.Code == handler.SubmitPermission
+                    select role.Name).Distinct().OrderBy(name => name).ToListAsync(ct);
                 var last = await db.ApprovalInstances.Where(row => row.DocumentType == documentType && row.DocumentId == documentId)
                     .Select(row => (int?)row.Round).MaxAsync(ct) ?? 0;
                 var instance = new ApprovalInstance
                 {
                     Id = Guid.NewGuid(), DocumentType = documentType, DocumentId = documentId, DocumentCode = document.Code,
                     OwnerAccountId = document.OwnerAccountId, SubmittedBy = actor, SubmittedByName = actorName,
+                    SubmittedByRoleName = string.Join(", ", submissionRoles),
                     DefinitionId = definition.Id, DefinitionRevision = definition.Revision, DefinitionName = definition.Name,
                     Round = last + 1, SubmittedAtUtc = now, DocumentSnapshotJson = snapshot
                 };
@@ -310,5 +318,5 @@ public sealed class WorkflowService(AppDbContext db, WorkflowDocumentRegistry do
                 step.Assignments.OrderBy(assignment => assignment.OccurredAtUtc).ThenBy(assignment => assignment.Id)
                     .Select(assignment => new ApprovalAssignmentItem(assignment.PreviousAssigneeId, assignment.AssigneeId,
                         assignment.AssigneeName, assignment.ActorId, assignment.ActorName, assignment.Reason, assignment.OccurredAtUtc))
-                    .ToList())).ToList());
+                    .ToList())).ToList(), row.SubmittedByRoleName);
 }

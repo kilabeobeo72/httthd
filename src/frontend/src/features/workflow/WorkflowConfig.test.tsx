@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { WorkflowConfig } from './WorkflowConfig';
@@ -30,17 +30,29 @@ describe('WorkflowConfig', () => {
     };
     render(<WorkflowConfig gateway={gateway} />);
     await screen.findByRole('button', { name: 'Hợp đồng · Đang dùng' });
+    await user.click(screen.getByRole('button', { name: 'Quy trình' }));
+    await user.click(screen.getByRole('button', { name: 'Tạo quy trình' }));
     await user.type(screen.getByLabelText('Tên quy trình'), 'Duyệt hợp đồng');
     await user.type(screen.getByLabelText('Tên bước 1'), 'Kiểm tra hồ sơ');
     await user.selectOptions(screen.getByLabelText('Vai trò bước 1'), 'sales');
     await screen.findByRole('option', { name: 'Nguyễn An' });
     await user.selectOptions(screen.getByLabelText('Người xử lý bước 1'), 'reviewer');
+    await user.click(screen.getByRole('button', { name: 'Thêm bước' }));
+    expect(screen.queryByLabelText('Tên bước 1')).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText('Tên bước 2'), 'Ký duyệt');
+    await user.click(screen.getByRole('button', { name: 'Kiểm tra hồ sơ' }));
+    expect(screen.getByLabelText('Tên bước 1')).toHaveValue('Kiểm tra hồ sơ');
+    await user.click(screen.getByRole('button', { name: 'Lưu bản nháp' }));
+    expect(gateway.saveDefinition).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Tên bước 2')).toHaveValue('Ký duyệt');
+    await user.click(screen.getByRole('button', { name: 'Xóa bước 2' }));
     await user.click(screen.getByRole('button', { name: 'Lưu bản nháp' }));
     expect(await screen.findByText('Đã lưu bản nháp quy trình.')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Xuất bản phiên bản 1' }));
+    await user.click(screen.getByRole('button', { name: 'Áp dụng quy trình' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Áp dụng quy trình' }));
     expect(
-      await screen.findByText('Đã xuất bản quy trình cho các lượt trình duyệt mới.')
+      await screen.findByText('Đã áp dụng quy trình cho hồ sơ trình duyệt từ thời điểm này.')
     ).toBeInTheDocument();
-    expect(screen.getByText(/Phiên bản 1 · Đang áp dụng/)).toBeInTheDocument();
+    expect(screen.getByText(/Đang áp dụng · 1 bước/)).toBeInTheDocument();
   });
 });

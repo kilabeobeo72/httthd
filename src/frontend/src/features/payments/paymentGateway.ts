@@ -123,6 +123,8 @@ export const paymentStatus: Record<string, string> = {
   InReview: 'Đang duyệt',
   Submitted: 'Đang duyệt',
   Approved: 'Đã duyệt',
+  Active: 'Đang hiệu lực',
+  Expired: 'Hết hiệu lực',
   Rejected: 'Đã từ chối',
   RevisionRequested: 'Yêu cầu chỉnh sửa',
   Cancelled: 'Đã hủy',

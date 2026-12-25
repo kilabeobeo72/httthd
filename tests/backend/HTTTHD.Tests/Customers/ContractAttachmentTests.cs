@@ -160,6 +160,30 @@ public sealed class ContractAttachmentPostgresTests
     }
 
     [PostgresFact]
+    public async Task ContractPaperFollowsTheDraftUntilItsTermsChange()
+    {
+        await ServiceEnv.RunAsync(async env =>
+        {
+            var store = new InMemoryFileStore();
+            var (customer, contract) = await DraftAsync(env);
+            var paper = Pdf() with { PaperVersion = 1 };
+            var saved = await env.Attachments(store).AddAsync(env.Owner1, contract, paper);
+            Assert.Equal(1, saved.Value!.PaperVersion);
+            Assert.Equal(AttachmentOutcome.ConcurrentUpdate,
+                (await env.Attachments(store).AddAsync(env.Owner1, contract, paper)).Outcome);
+            await env.Attachments(store).AddAsync(env.Owner1, contract, Pdf("signed.pdf"));
+            var files = await env.Attachments(store).ListAsync(env.Owner1, contract);
+            Assert.Equal(2, files.Items!.Count);
+            var changed = await env.Contracts().UpdateAsync(env.Owner1, contract, 3,
+                Input(customer) with { ServiceTerms = "Dịch vụ khác" });
+            Assert.Equal(ContractOutcome.Success, changed.Outcome);
+            var latest = await env.Attachments(store).ListAsync(env.Owner1, contract);
+            Assert.Equal("signed.pdf", Assert.Single(latest.Items!).FileName);
+            Assert.Equal(2, store.Count);
+        });
+    }
+
+    [PostgresFact]
     public async Task OwnerAddsAPdfAndItIsListedAuditedAndStored() // CTR-AC-06
     {
         await ServiceEnv.RunAsync(async env =>

@@ -1,20 +1,21 @@
+import { watchWork } from './watchWork';
+import { PersonalTasks, type WorkItem } from './PersonalTasks';
+import { approvalTask } from './approvalTask';
+import { errorText } from '../userError';
+import { personName, workflowName } from '../displayText';
 import { useEffect, useState } from 'react';
 import { AppSidebar } from '../../shared/ui/AppSidebar';
 import { Icon } from '../../shared/ui/Icon';
 import type { SessionControls } from '../users/UserManagement';
-import { ContractDetailView } from '../contracts/ContractDetailView';
-import { ContractChangeDetail } from '../contracts/ContractChangeDetail';
-import type { ContractItem } from '../contracts/contractGateway';
-import { httpContractGateway } from '../contracts/httpContractGateway';
 import { WorkflowConfig } from './WorkflowConfig';
 import { workflowGateway, type ApprovalPage } from './workflowGateway';
 import './workflow.css';
 import { PaymentManagement } from '../payments/PaymentManagement';
-import { PaymentDetail, CancellationDetail } from '../payments/PaymentDetail';
 import { BusinessAssistant } from '../business-assistant/BusinessAssistant';
-import { BPackageManagement, PriceListReview } from '../pricing/BPackageManagement';
+import { BPackageManagement } from '../pricing/BPackageManagement';
 
 export function WorkflowManagement({
+  initialWork,
   mode,
   accountId,
   permissions,
@@ -22,30 +23,27 @@ export function WorkflowManagement({
   visibleNavItems,
   onNavigateTab,
 }: {
+  initialWork?: WorkItem;
   mode: 'workflow' | 'approvals' | 'payments' | 'assistant' | 'prices' | 'volume';
   accountId?: string;
   permissions: readonly string[];
   sessionControls?: SessionControls;
   visibleNavItems: readonly string[];
-  onNavigateTab: (tab: string) => void;
+  onNavigateTab: (tab: string, work?: WorkItem) => void;
 }) {
+  const [workKey, setWorkKey] = useState(0);
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const title = {
-    workflow: 'Cấu hình phê duyệt',
-    approvals: 'Việc cần duyệt',
-    payments: 'Thanh toán',
-    assistant: 'Trợ lý tiến độ',
-    prices: 'Bảng giá',
-    volume: 'Sản lượng',
-  }[mode];
   return (
     <div className="wf-page">
       <AppSidebar
         currentTab={mode}
         visibleItems={visibleNavItems}
-        onNavigateTab={onNavigateTab}
+        onNavigateTab={tab => {
+          if (tab === 'approvals' && mode === tab) setWorkKey(n => n + 1);
+          onNavigateTab(tab);
+        }}
         displayName={sessionControls?.displayName}
-        roleTitle={title}
+        roleTitle=""
         sidebarOpen={sidebarOpen}
         onCloseSidebar={() => setSidebarOpen(false)}
       />
@@ -60,11 +58,10 @@ export function WorkflowManagement({
             >
               <Icon name="menu" size={18} />
             </button>
-            <strong>{title}</strong>
           </div>
           {sessionControls && (
             <div className="wf-actions">
-              <span>{sessionControls.displayName}</span>
+              <span className="wf-user">{sessionControls.displayName}</span>
               <button type="button" onClick={sessionControls.onChangePassword}>
                 Đổi mật khẩu
               </button>
@@ -75,22 +72,21 @@ export function WorkflowManagement({
           )}
         </header>
         <main className="wf-main">
-          <h1>{title}</h1>
           {sessionControls?.logoutError && (
             <p className="wf-error" role="alert">
               {sessionControls.logoutError}
             </p>
           )}
           {mode === 'prices' || mode === 'volume' ? (
-            <BPackageManagement key={mode} accountId={accountId} mode={mode} permissions={permissions} />
+            <BPackageManagement initialWork={initialWork} key={mode} accountId={accountId} mode={mode} permissions={permissions} />
           ) : mode === 'payments' ? (
-            <PaymentManagement accountId={accountId} permissions={permissions} />
+            <PaymentManagement initialWork={initialWork} accountId={accountId} permissions={permissions} />
           ) : mode === 'assistant' ? (
             <BusinessAssistant accountId={accountId} permissions={permissions} />
           ) : mode === 'workflow' ? (
             <WorkflowConfig />
           ) : (
-            <ApprovalInbox accountId={accountId} permissions={permissions} />
+            <ApprovalInbox key={workKey} onNavigateTab={onNavigateTab} permissions={permissions} />
           )}
         </main>
       </div>
@@ -98,29 +94,35 @@ export function WorkflowManagement({
   );
 }
 
+function inboxSubject(snapshot: unknown) {
+  if (!snapshot || typeof snapshot !== 'object') return '';
+  if ('customerName' in snapshot && typeof snapshot.customerName === 'string') return snapshot.customerName;
+  if ('customer' in snapshot && snapshot.customer && typeof snapshot.customer === 'object' &&
+      'name' in snapshot.customer && typeof snapshot.customer.name === 'string') return snapshot.customer.name;
+  if ('contractCode' in snapshot && typeof snapshot.contractCode === 'string') return snapshot.contractCode;
+  if ('serviceName' in snapshot && typeof snapshot.serviceName === 'string') return snapshot.serviceName;
+  return '';
+}
+
 function ApprovalInbox({
-  accountId,
+  onNavigateTab,
   permissions,
 }: {
-  accountId?: string;
+  onNavigateTab: (tab: string, work: WorkItem) => void;
   permissions: readonly string[];
 }) {
+  const canApprove = permissions.includes('APPROVAL_ACTION') &&
+    permissions.some(p => ['CONTRACT_VIEW', 'PRICELIST_VIEW', 'PAYMENT_VIEW'].includes(p));
   const [page, setPage] = useState(1);
   const [data, setData] = useState<ApprovalPage | null>(null);
-  const [otherDocument, setOtherDocument] = useState<{ id: string; type: string } | null>(null);
-  const [contract, setContract] = useState<ContractItem | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
-  const [reload, setReload] = useState(0);
+  const [inboxError, setInboxError] = useState('');
+
   useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setError('');
-    workflowGateway
-      .inbox(page)
-      .then((result) => {
-        if (!active) return;
+    if (!canApprove) return;
+    return watchWork(
+      () => workflowGateway.inbox(page),
+      result => {
+        setInboxError('');
         const lastPage = Math.max(1, Math.ceil(result.totalCount / result.pageSize));
         if (page > lastPage) {
           setData(null);
@@ -128,149 +130,69 @@ function ApprovalInbox({
         } else {
           setData(result);
         }
-      })
-      .catch((cause) => {
-        if (active)
-          setError(cause instanceof Error ? cause.message : 'Không thể tải việc cần duyệt.');
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [page, reload]);
+      },
+      cause => setInboxError(errorText(cause, 'Không thể tải hồ sơ chờ duyệt.')),
+    );
+  }, [page, canApprove]);
 
-  async function open(id: string, type: string) {
-    if (type !== 'Contract') {
-      setOtherDocument({ id, type });
-      return;
-    }
-    setLoading(true);
-    setError('');
-    try {
-      setContract(await httpContractGateway.get(id));
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Không thể mở hồ sơ.');
-    } finally {
-      setLoading(false);
-    }
-  }
-  function closeOtherDocument() {
-    setOtherDocument(null);
-    setReload((value) => value + 1);
+  function open(item: WorkItem) {
+    const tab = item.type.startsWith('Contract') ? 'contracts'
+      : item.type === 'PriceList' ? 'prices'
+      : item.type.startsWith('Volume') ? 'volume' : 'payments';
+    onNavigateTab(tab, item);
   }
   return (
-    <>
-      {error && (
-        <p className="wf-error" role="alert">
-          {error}
-        </p>
-      )}
-      {notice && <p role="status">{notice}</p>}
-      {loading && <p role="status">Đang tải hồ sơ…</p>}
-      {otherDocument ? (
-        otherDocument.type === 'PriceList' ? (
-          <PriceListReview accountId={accountId} permissions={permissions} id={otherDocument.id} onBack={closeOtherDocument} />
-        ) :
-        otherDocument.type === 'ContractAddendum' || otherDocument.type === 'ContractCancellation' ? (
-          <ContractChangeDetail key={otherDocument.id} id={otherDocument.id} type={otherDocument.type}
-            accountId={accountId} permissions={permissions} onBack={closeOtherDocument} />
-        ) : otherDocument.type === 'PaymentCancellation' ? (
-          <CancellationDetail
-            key={otherDocument.id}
-            id={otherDocument.id}
-            accountId={accountId}
-            permissions={permissions}
-            onBack={closeOtherDocument}
-          />
-        ) : (
-          <PaymentDetail
-            key={otherDocument.id}
-            id={otherDocument.id}
-            accountId={accountId}
-            permissions={permissions}
-            onOpen={(id) => setOtherDocument({ id, type: 'PaymentStatement' })}
-            onBack={closeOtherDocument}
-          />
-        )
-      ) : contract ? (
-        <ContractDetailView
-          contract={contract}
-          canUpdate={false}
-          gateway={httpContractGateway}
-          accountId={accountId}
-          permissions={permissions}
-          onBack={() => {
-            setContract(null);
-            setReload((value) => value + 1);
-          }}
-          onEdit={() => {}}
-          onOpenContract={(link) => void open(link.id, 'Contract')}
-          onRefreshContract={async () => {
-            setContract(await httpContractGateway.get(contract.id));
-          }}
-          onBanner={(banner) => setNotice(banner.message)}
-        />
-      ) : (
-        <section className="wf-panel">
-          <div className="wf-panel__heading">
-            <h2>Hồ sơ được giao cho bạn</h2>
+    <section className="wf-panel">
+      {canApprove && inboxError && <p className="wf-error" role="alert">{inboxError}</p>}
+      {canApprove && !data && !inboxError && <p role="status">Đang tải hồ sơ…</p>}
+      {canApprove && !!data?.totalCount && <section className="my-work">
+        <h2>Chờ tôi duyệt{data && ' (' + data.totalCount + ')'}</h2>
+        <ul className="wf-inbox">
+          {data?.items.map((item) => (
+            <li key={item.id}>
+              <div>
+                <strong>{approvalTask(item.documentType)} · {item.documentCode}</strong>
+                <div>{inboxSubject(item.documentSnapshot)}</div>
+                <p className="wf-muted">
+                  {workflowName(item.steps.find((step) => step.status === 'Current')?.name ?? 'Chưa xác định')} ·{' '}
+                  Người trình · {personName(item.submittedByName)} · {new Date(item.submittedAtUtc).toLocaleString('vi-VN')}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="wf-primary"
+                aria-label={'Mở ' + item.documentCode}
+                onClick={() => open({ id: item.documentId, type: item.documentType,
+                  code: item.documentCode, subject: inboxSubject(item.documentSnapshot), action: 'Approve' })}
+              >
+                Mở
+              </button>
+            </li>
+          ))}
+        </ul>
+        {data && data.totalCount > 20 && (
+          <div className="wf-actions">
             <button
               type="button"
-              disabled={loading}
-              onClick={() => setReload((value) => value + 1)}
+              disabled={page === 1}
+              onClick={() => { setData(null); setPage(value => value - 1); }}
             >
-              Tải lại
+              Trang trước
+            </button>
+            <span>
+              Trang {page} / {Math.ceil(data.totalCount / 20)}
+            </span>
+            <button
+              type="button"
+              disabled={page * 20 >= data.totalCount}
+              onClick={() => { setData(null); setPage(value => value + 1); }}
+            >
+              Trang sau
             </button>
           </div>
-          {!loading && data?.totalCount === 0 && (
-            <p className="wf-muted">Bạn đang có 0 hồ sơ chờ quyết định.</p>
-          )}
-          <ul className="wf-inbox">
-            {data?.items.map((item) => (
-              <li key={item.id}>
-                <div>
-                  <strong>{item.documentCode}</strong>
-                  <p className="wf-muted">
-                    {item.steps.find((step) => step.status === 'Current')?.name} ·{' '}
-                    {item.submittedByName} · {new Date(item.submittedAtUtc).toLocaleString('vi-VN')}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  className="wf-primary"
-                  disabled={loading}
-                  onClick={() => void open(item.documentId, item.documentType)}
-                >
-                  Mở {item.documentCode}
-                </button>
-              </li>
-            ))}
-          </ul>
-          {data && data.totalCount > 20 && (
-            <div className="wf-actions">
-              <button
-                type="button"
-                disabled={loading || page === 1}
-                onClick={() => setPage((value) => value - 1)}
-              >
-                Trang trước
-              </button>
-              <span>
-                Trang {page} / {Math.ceil(data.totalCount / 20)}
-              </span>
-              <button
-                type="button"
-                disabled={loading || page * 20 >= data.totalCount}
-                onClick={() => setPage((value) => value + 1)}
-              >
-                Trang sau
-              </button>
-            </div>
-          )}
-        </section>
-      )}
-    </>
+        )}
+      </section>}
+      <PersonalTasks hasApprovals={canApprove && (!data || !!data.totalCount)} open={open} />
+    </section>
   );
 }

@@ -25,7 +25,7 @@ public sealed record ApprovalItem(Guid Id, string DocumentType, Guid DocumentId,
     Guid OwnerAccountId, Guid SubmittedBy, string SubmittedByName, int Round, Guid DefinitionId,
     int DefinitionRevision, string DefinitionName, int DocumentVersion, string Status, int Version,
     DateTimeOffset SubmittedAtUtc, DateTimeOffset? CompletedAtUtc, JsonElement DocumentSnapshot,
-    IReadOnlyList<ApprovalStepItem> Steps);
+    IReadOnlyList<ApprovalStepItem> Steps, string? SubmittedByRoleName = null);
 public sealed record ApprovalPage(IReadOnlyList<ApprovalItem> Items, int Page, int PageSize, int TotalCount);
 
 public sealed class WorkflowException(int status, string code, IReadOnlyDictionary<string, string>? fields = null)

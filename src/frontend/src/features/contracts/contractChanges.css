@@ -40,3 +40,17 @@
 .contract-change-list li {
   margin-block: .45rem;
 }
+
+.contract-change-form fieldset { min-width: 0; }
+.wf-panel .contract-change-form label { margin: 0; }
+.wf-panel .contract-change-form .contract-change-check { flex-direction: row; }
+.contract-change-form .contract-change-check input { width: 16px; min-height: 16px; margin: 0; }
+.contract-change-form .contract-change-service { border-color: #ccd5e2; border-radius: 6px; }
+@media (min-width: 1081px) {
+  .ctr-contract-layout:has(.contract-change-form) .ctr-card--contract-info {
+    position: sticky;
+    top: 12px;
+    max-height: calc(100svh - 24px);
+    overflow: auto;
+  }
+}

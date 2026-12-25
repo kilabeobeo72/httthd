@@ -44,7 +44,7 @@ describe('CustomerStatusModal (US-01)', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Xác nhận tạm ngưng' }));
 
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-      'Không thể lưu trạng thái. Vui lòng thử lại. Dữ liệu bạn nhập được giữ nguyên.',
+      'Không thể lưu trạng thái.',
     );
     expect(onConfirm).toHaveBeenCalledWith('');
 
@@ -75,7 +75,7 @@ describe('CustomerStatusModal (US-01)', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Xác nhận kích hoạt lại' }));
 
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-      'Không thể lưu trạng thái. Vui lòng thử lại. Dữ liệu bạn nhập được giữ nguyên.',
+      'Không thể lưu trạng thái.',
     );
     expect(reason).toHaveValue('Lý do QA giữ lại khi lỗi');
 
