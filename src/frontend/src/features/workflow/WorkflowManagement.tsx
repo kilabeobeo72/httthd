@@ -3,6 +3,7 @@ import { AppSidebar } from '../../shared/ui/AppSidebar';
 import { Icon } from '../../shared/ui/Icon';
 import type { SessionControls } from '../users/UserManagement';
 import { ContractDetailView } from '../contracts/ContractDetailView';
+import { ContractChangeDetail } from '../contracts/ContractChangeDetail';
 import type { ContractItem } from '../contracts/contractGateway';
 import { httpContractGateway } from '../contracts/httpContractGateway';
 import { WorkflowConfig } from './WorkflowConfig';
@@ -150,6 +151,10 @@ function ApprovalInbox({
       setLoading(false);
     }
   }
+  function closeOtherDocument() {
+    setOtherDocument(null);
+    setReload((value) => value + 1);
+  }
   return (
     <>
       {error && (
@@ -160,16 +165,16 @@ function ApprovalInbox({
       {notice && <p role="status">{notice}</p>}
       {loading && <p role="status">Đang tải hồ sơ…</p>}
       {otherDocument ? (
-        otherDocument.type === 'PaymentCancellation' ? (
+        otherDocument.type === 'ContractAddendum' || otherDocument.type === 'ContractCancellation' ? (
+          <ContractChangeDetail key={otherDocument.id} id={otherDocument.id} type={otherDocument.type}
+            accountId={accountId} permissions={permissions} onBack={closeOtherDocument} />
+        ) : otherDocument.type === 'PaymentCancellation' ? (
           <CancellationDetail
             key={otherDocument.id}
             id={otherDocument.id}
             accountId={accountId}
             permissions={permissions}
-            onBack={() => {
-              setOtherDocument(null);
-              setReload((value) => value + 1);
-            }}
+            onBack={closeOtherDocument}
           />
         ) : (
           <PaymentDetail
@@ -178,10 +183,7 @@ function ApprovalInbox({
             accountId={accountId}
             permissions={permissions}
             onOpen={(id) => setOtherDocument({ id, type: 'PaymentStatement' })}
-            onBack={() => {
-              setOtherDocument(null);
-              setReload((value) => value + 1);
-            }}
+            onBack={closeOtherDocument}
           />
         )
       ) : contract ? (
@@ -196,6 +198,7 @@ function ApprovalInbox({
             setReload((value) => value + 1);
           }}
           onEdit={() => {}}
+          onOpenContract={(link) => void open(link.id, 'Contract')}
           onRefreshContract={async () => {
             setContract(await httpContractGateway.get(contract.id));
           }}

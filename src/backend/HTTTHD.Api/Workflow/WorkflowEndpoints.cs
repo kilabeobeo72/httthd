@@ -77,7 +77,7 @@ public static class WorkflowEndpoints
         return endpoints;
     }
 
-    private static Guid Key(HttpContext http) => Guid.TryParse(http.Request.Headers["Idempotency-Key"], out var key) && key != Guid.Empty
+    internal static Guid Key(HttpContext http) => Guid.TryParse(http.Request.Headers["Idempotency-Key"], out var key) && key != Guid.Empty
         ? key : throw WorkflowException.Invalid("idempotencyKey", "REQUIRED_UUID");
 }
 

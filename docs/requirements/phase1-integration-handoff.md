@@ -2,6 +2,8 @@
 
 Ngày cập nhật: 23/12/2026. Chủ gói lõi: Nguyễn Tuấn Cường (TV1).
 
+**Bàn giao Gói A ngày 25/12/2026.** Loại hồ sơ `ContractAddendum` và `ContractCancellation` dùng F1. Hợp đồng dùng ngày nghiệp vụ Việt Nam, tính ngày kết thúc trọn ngày và dừng từ ngày hủy đã duyệt. `EffectiveContractTermsService.ReadAsync(contractId, day, ct)` đọc điều khoản, thời hạn, phiên bản và nguồn thay đổi. `ChangeDatesAsync` trả các mốc áp dụng phụ lục và hủy trong kỳ. A phát các sự kiện `ContractActivated`, `ContractExpired`, `ContractCancelled` với ngày áp dụng. Quy tắc hợp nhất giá và chia kỳ vẫn chờ B/F6 xác nhận. Xem [thiết kế F2/F3](f2-f3-contract-lifecycle-design.md).
+
 Tài liệu này tổng hợp các hợp đồng code, sự kiện, quy tắc khóa/giao dịch đã sẵn sàng trên nhánh triển khai để 4 gói **A (Hợp đồng & Phụ lục)**, **B (Bảng giá & Sản lượng)**, **C (Ký điện tử & Phát hành)** và **D (Thông báo & Tra cứu)** làm song song và ghép nối theo kế hoạch 4 gói.
 
 ## 1. Tài liệu thiết kế và sơ đồ liên quan
@@ -21,7 +23,7 @@ Tài liệu này tổng hợp các hợp đồng code, sự kiện, quy tắc kh
 ### 2.1 Tích hợp loại hồ sơ mới vào Workflow F1 (cho gói A, B)
 
 - Interface: `IWorkflowDocumentHandler` trong `src/backend/HTTTHD.Api/Workflow/WorkflowDocumentRegistry.cs`.
-- Các loại hồ sơ đã đăng ký sẵn: `Contract`, `PaymentStatement`, `PaymentAdjustment`, `PaymentCancellation`.
+- Các loại hồ sơ đã đăng ký: `Contract`, `ContractAddendum`, `ContractCancellation`, `PaymentStatement`, `PaymentAdjustment`, `PaymentCancellation`.
 - Khi gói A thêm `ContractAddendum` hoặc gói B thêm `PriceList`:
   1. Seed bản ghi tương ứng vào bảng `WorkflowDocumentTypes` (giữ mã ổn định).
   2. Triển khai `IWorkflowDocumentHandler` (`VisibleAsync`, `LockAsync`, `SnapshotAsync`, `TransitionAsync`) và đăng ký Scoped qua DI (`services.AddScoped<IWorkflowDocumentHandler, ...>()`).

@@ -8,12 +8,12 @@ namespace HTTTHD.Api.Identity.Audit;
 /// <summary>Stages an immutable audit entry in the caller's business transaction.</summary>
 public sealed class AuditWriter(AppDbContext db, TimeProvider clock)
 {
-    public async Task WriteAsync(Guid actorId, string action, string targetType, Guid targetId,
+    public async Task WriteAsync(Guid? actorId, string action, string targetType, Guid targetId,
         object? before, object? after, string? reason, CancellationToken ct,
         string? documentType = null, Guid? documentId = null, Guid? instanceId = null, Guid? correlationId = null,
         Guid? signingSessionId = null)
     {
-        var name = await db.UserAccounts.AsNoTracking().Where(row => row.Id == actorId)
+        var name = actorId is null ? "Hệ thống" : await db.UserAccounts.AsNoTracking().Where(row => row.Id == actorId)
             .Select(row => row.FullName).SingleAsync(ct);
         db.AuditRecords.Add(new AuditRecord
         {

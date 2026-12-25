@@ -1,5 +1,7 @@
 # Hướng dẫn UI và Figma cho US quản lý người dùng
 
+**Gói A — luồng màn hình ngày 25/12/2026.** Chi tiết hợp đồng có khu vực Vòng đời hợp đồng để tra thời hạn thực tế, mở bản sửa, lập phụ lục hoặc đề nghị hủy theo quyền. Màn phụ lục có nhóm ngày áp dụng, thời hạn, điều khoản thanh toán và dịch vụ. Màn yêu cầu hủy hiển thị lý do và ngày dự kiến. Cả hai màn dùng lại tiến độ duyệt và nội dung đã trình, mở được từ danh sách Việc cần duyệt. Xem [thiết kế F2/F3](../requirements/f2-f3-contract-lifecycle-design.md).
+
 Nguồn nghiệp vụ là [đề bài](../requirements/QTKD_DATH.pdf), kế hoạch `QTKD_DATH.xlsm` (sheet `Công việc`, `Phân công`), [Use Case](../requirements/use-cases.md) và [quy tắc đã chốt](../requirements/us-rules-acceptance.md). Luồng hội thoại/AI trong bộ khung ban đầu chỉ là mẫu kỹ thuật, không phải màn hình của US này.
 
 ## Link Figma nộp lại

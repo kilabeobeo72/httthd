@@ -1,13 +1,15 @@
 # US-03 — Quy tắc và tiêu chí nghiệm thu
 
+**Quyết định Gói A ngày 25/12/2026.** F1 dùng điều khoản dịch vụ và thanh toán để đáp ứng nhánh nội dung của CTR-02. Hợp đồng bị từ chối được tạo một bản nháp có mã riêng và liên kết lịch sử. Hồ sơ ở `RevisionRequested` được chỉnh sửa và trình lại trên cùng mã. Xem [thiết kế F2/F3](../f2-f3-contract-lifecycle-design.md#quyết-định-triển-khai).
+
 ## Quy tắc nghiệp vụ
 
 | Mã | Quy tắc | Nguồn |
 | --- | --- | --- |
 | CTR-01 | Chỉ sửa hợp đồng ở `Draft` hoặc `Revision Requested`. | Đề bài 5.1. |
-| CTR-02 | Submit chỉ khi khách hàng hợp lệ, thời gian hiệu lực hợp lệ và có ít nhất một tệp/hạng mục nội dung bắt buộc. Danh mục nội dung và cách kiểm tra còn cần chốt ở US-14. | Đề bài 5.1. |
+| CTR-02 | Submit chỉ khi khách hàng hoạt động, thời gian hiệu lực hợp lệ và đạt nhánh nội dung của F1. PDF được ghi vào bản chụp khi có. | Đề bài 5.1, thiết kế F1/F2/F3. |
 | CTR-03 | Không chuyển trực tiếp `Draft → Approved`; phải qua phê duyệt. | Đề bài 5.1. |
-| CTR-04 | `Rejected` không tự động sửa và Submit lại; tạo bản chỉnh sửa hoặc chuyển về Revision theo quy tắc sẽ chốt cùng US-14/15. | Đề bài 5.1; ngoài luồng tạo/sửa Draft của US-03. |
+| CTR-04 | `Rejected` giữ kết quả. Chủ hợp đồng tạo một bản nháp sửa có mã riêng và giữ liên kết với bản gốc. `RevisionRequested` cho sửa và trình lại trên hồ sơ hiện tại. | Đề bài 5.1, thiết kế F1/F2/F3. |
 | CTR-05 | `Approved` chỉ chuyển `Active` khi đến ngày hiệu lực. | Đề bài 5.1; xử lý trạng thái ở US-14/15. |
 | CTR-06 | Không xóa hợp đồng `Active`; khi ngừng sử dụng phải `Cancelled` hoặc `Expired`. | Đề bài 5.1; thuộc US-05. |
 | CTR-07 | Hợp đồng `Approved`/`Active` đổi điều khoản quan trọng bằng phụ lục, không sửa trực tiếp. | Đề bài 5.1. |
