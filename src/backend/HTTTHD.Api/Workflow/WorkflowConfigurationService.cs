@@ -134,6 +134,9 @@ public sealed class WorkflowConfigurationService(AppDbContext db, IPermissionSer
     {
         if (!documents.Supports(documentType)) return [];
         var handler = documents.Get(documentType);
+        if (handler.RequiredAssigneeRole is { } required &&
+            !await db.Roles.AnyAsync(role => role.Id == roleId && role.Code == required, ct))
+            return [];
         var candidates = await db.UserAccounts.AsNoTracking().Where(account => !account.IsLocked && !account.RequiresPasswordChange &&
             db.UserRoles.Any(role => role.UserAccountId == account.Id && role.RoleId == roleId))
             .OrderBy(account => account.FullName).Select(account => new AssigneeItem(account.Id, account.FullName)).ToListAsync(ct);

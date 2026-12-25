@@ -1,8 +1,11 @@
+// Gói A, mục 4: một bản nháp có mã riêng cho mỗi bản bị từ chối, giữ liên kết và PDF lịch sử.
 using System.Text.Json;
 using HTTTHD.Api.Common;
 using HTTTHD.Api.Customers;
 using HTTTHD.Api.Data;
+using HTTTHD.Api.Identity.Audit;
 using HTTTHD.Api.Identity.Data;
+using HTTTHD.Api.Workflow;
 using Microsoft.EntityFrameworkCore;
 
 namespace HTTTHD.Api.Contracts;
@@ -65,7 +68,43 @@ public sealed class ContractService(AppDbContext db, RecordScopeService scopes, 
         var contract = await scope.Apply(db.Contracts.AsNoTracking())
             .SingleOrDefaultAsync(row => row.Id == id, cancellationToken);
         if (contract is null) return new(ContractOutcome.NotFound);
-        return new(ContractOutcome.Success, (await ToItemsAsync([contract], cancellationToken)).Single());
+        return new(ContractOutcome.Success, await DetailAsync(contract, scope, cancellationToken));
+    }
+
+    public async Task<ContractItem> ReviseRejectedAsync(Guid actor, Guid id, CancellationToken ct)
+    {
+        var scope = await scopes.GetAsync(actor, ct);
+        var visible = await scope.Apply(db.Contracts.AsNoTracking()).SingleOrDefaultAsync(row => row.Id == id, ct)
+            ?? throw new WorkflowException(404, "CONTRACT_NOT_FOUND");
+        if (visible.OwnerAccountId != actor) throw new WorkflowException(403, "FORBIDDEN");
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var (source, active) = await ContractLifecycleService.LockAsync(db, id, ct);
+        var existing = await db.Contracts.AsNoTracking().SingleOrDefaultAsync(row => row.RevisedFromId == id, ct);
+        if (existing is not null) return await DetailAsync(existing, scope, ct);
+        if (!active) throw WorkflowException.Conflict("CUSTOMER_SUSPENDED");
+        if (source.Status != ContractStatus.Rejected) throw WorkflowException.Conflict("CONTRACT_REVISION_REQUIRES_REJECTED");
+        var now = clock.GetUtcNow();
+        var draft = new Contract
+        {
+            Id = Guid.NewGuid(), Code = await sequences.NextAsync(CodePrefix, now, ct), RevisedFromId = source.Id,
+            CustomerId = source.CustomerId, StartDate = source.StartDate, EndDate = source.EndDate, Value = source.Value,
+            CurrencyCode = source.CurrencyCode, PaymentTerms = source.PaymentTerms, ServiceTerms = source.ServiceTerms,
+            PaymentPeriods = source.PaymentPeriods, OwnerAccountId = actor, CreatedAtUtc = now, UpdatedAtUtc = now, Version = 1
+        };
+        db.Contracts.Add(draft);
+        var originals = await db.ContractAttachments.AsNoTracking()
+            .Where(file => file.ContractId == id && file.RemovedAtUtc == null).ToListAsync(ct);
+        db.ContractAttachments.AddRange(originals.Select(file => new ContractAttachment
+        {
+            Id = Guid.NewGuid(), ContractId = draft.Id, FileName = file.FileName, ContentType = file.ContentType,
+            SizeBytes = file.SizeBytes, StorageKey = file.StorageKey, UploadedAtUtc = now, UploadedByAccountId = actor
+        }));
+        await new AuditWriter(db, clock).WriteAsync(actor, "CONTRACT_REVISION_CREATED", "Contract", draft.Id,
+            new { source.Id, source.Code, source.Status }, new { draft.Id, draft.Code, draft.Status, draft.RevisedFromId },
+            null, ct, "Contract", draft.Id);
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+        return await DetailAsync(draft, scope, ct);
     }
 
     public async Task<ContractResult> CreateAsync(Guid actorId, ContractInput input,
@@ -158,6 +197,27 @@ public sealed class ContractService(AppDbContext db, RecordScopeService scopes, 
 
     private static ContractResult Invalid(string field, string code) =>
         new(ContractOutcome.InvalidInput, null, new Dictionary<string, string> { [field] = code });
+
+    private async Task<ContractItem> DetailAsync(Contract contract, RecordScope scope, CancellationToken ct)
+    {
+        var item = (await ToItemsAsync([contract], ct)).Single();
+        var related = await scope.Apply(db.Contracts.AsNoTracking())
+            .Where(row => row.RevisedFromId == contract.Id || row.Id == contract.RevisedFromId)
+            .Select(row => new { row.Id, row.Code, row.RevisedFromId }).ToListAsync(ct);
+        var source = related.SingleOrDefault(row => row.Id == contract.RevisedFromId);
+        var revision = related.SingleOrDefault(row => row.RevisedFromId == contract.Id);
+        var service = new EffectiveContractTermsService(db);
+        var terms = EffectiveContractTermsService.Resolve(contract, await service.ApprovedAsync(contract.Id, ct),
+            EffectiveContractTermsService.BusinessDate(clock.GetUtcNow()));
+        var hasTerm = contract.Status is ContractStatus.Approved or ContractStatus.Active or ContractStatus.Expired or ContractStatus.Cancelled;
+        return item with
+        {
+            RevisedFrom = source is null ? null : new(source.Id, source.Code),
+            RevisedBy = revision is null ? null : new(revision.Id, revision.Code),
+            EffectiveFrom = hasTerm ? terms.EffectiveFrom : null,
+            EffectiveTo = hasTerm ? terms.EffectiveTo : null
+        };
+    }
 
     private async Task<List<ContractItem>> ToItemsAsync(IReadOnlyList<Contract> contracts,
         CancellationToken cancellationToken)

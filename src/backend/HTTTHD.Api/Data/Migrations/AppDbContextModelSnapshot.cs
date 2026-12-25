@@ -45,6 +45,9 @@ namespace HTTTHD.Api.Data.Migrations
                     b.Property<Guid>("CustomerId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateOnly?>("EffectiveStartDate")
+                        .HasColumnType("date");
+
                     b.Property<DateOnly>("EndDate")
                         .HasColumnType("date");
 
@@ -58,6 +61,9 @@ namespace HTTTHD.Api.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(4000)
                         .HasColumnType("character varying(4000)");
+
+                    b.Property<Guid?>("RevisedFromId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("ServiceTerms")
                         .IsRequired()
@@ -89,6 +95,9 @@ namespace HTTTHD.Api.Data.Migrations
                     b.HasIndex("CurrencyCode");
 
                     b.HasIndex("CustomerId");
+
+                    b.HasIndex("RevisedFromId")
+                        .IsUnique();
 
                     b.HasIndex("OwnerAccountId", "CreatedAtUtc");
 
@@ -150,8 +159,7 @@ namespace HTTTHD.Api.Data.Migrations
 
                     b.HasIndex("RemovedByAccountId");
 
-                    b.HasIndex("StorageKey")
-                        .IsUnique();
+                    b.HasIndex("StorageKey");
 
                     b.HasIndex("UploadedByAccountId");
 
@@ -161,6 +169,81 @@ namespace HTTTHD.Api.Data.Migrations
                         {
                             t.HasCheckConstraint("CK_ContractAttachments_Size", "\"SizeBytes\" > 0 AND \"SizeBytes\" <= 10485760");
                         });
+                });
+
+            modelBuilder.Entity("HTTTHD.Api.Contracts.ContractChange", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid>("ContractId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DocumentType")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<DateOnly?>("EffectiveDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("EndDate")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("OwnerAccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("PaymentTerms")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateOnly>("RequestedDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("ServicesJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("DocumentType");
+
+                    b.HasIndex("OwnerAccountId");
+
+                    b.HasIndex("ContractId", "DocumentType", "Status", "EffectiveDate");
+
+                    b.HasIndex(new[] { "ContractId" }, "IX_ContractChanges_OpenCancellation")
+                        .IsUnique()
+                        .HasFilter("\"DocumentType\" = 'ContractCancellation' AND \"Status\" IN ('Submitted', 'Approved')");
+
+                    b.ToTable("ContractChanges");
                 });
 
             modelBuilder.Entity("HTTTHD.Api.Contracts.Currency", b =>
@@ -1324,6 +1407,20 @@ namespace HTTTHD.Api.Data.Migrations
                             IsEnabled = true,
                             Name = "Yêu cầu hủy bảng thanh toán",
                             Version = 1
+                        },
+                        new
+                        {
+                            Code = "ContractAddendum",
+                            IsEnabled = true,
+                            Name = "Phụ lục hợp đồng",
+                            Version = 1
+                        },
+                        new
+                        {
+                            Code = "ContractCancellation",
+                            IsEnabled = true,
+                            Name = "Yêu cầu hủy hợp đồng",
+                            Version = 1
                         });
                 });
 
@@ -1346,6 +1443,11 @@ namespace HTTTHD.Api.Data.Migrations
                         .HasForeignKey("OwnerAccountId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("HTTTHD.Api.Contracts.Contract", null)
+                        .WithMany()
+                        .HasForeignKey("RevisedFromId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("HTTTHD.Api.Contracts.ContractAttachment", b =>
@@ -1364,6 +1466,27 @@ namespace HTTTHD.Api.Data.Migrations
                     b.HasOne("HTTTHD.Api.Identity.Data.UserAccount", null)
                         .WithMany()
                         .HasForeignKey("UploadedByAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("HTTTHD.Api.Contracts.ContractChange", b =>
+                {
+                    b.HasOne("HTTTHD.Api.Contracts.Contract", null)
+                        .WithMany()
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HTTTHD.Api.Workflow.WorkflowDocumentType", null)
+                        .WithMany()
+                        .HasForeignKey("DocumentType")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HTTTHD.Api.Identity.Data.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerAccountId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

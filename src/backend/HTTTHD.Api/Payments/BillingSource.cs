@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using HTTTHD.Api.Contracts;
 using HTTTHD.Api.Data;
 using HTTTHD.Api.Workflow;
 using Microsoft.EntityFrameworkCore;
@@ -72,6 +73,8 @@ public sealed class DevelopmentSampleBillingSource(AppDbContext db) : IBillingSo
     {
         var contract = await db.Contracts.AsNoTracking().SingleOrDefaultAsync(row => row.Id == contractId, ct)
             ?? throw new WorkflowException(404, "CONTRACT_NOT_FOUND");
+        var changes = await new EffectiveContractTermsService(db).ApprovedAsync(contractId, ct);
+        var terms = EffectiveContractTermsService.Resolve(contract, changes, periodEnd);
         var isVnd = string.Equals(contract.CurrencyCode, "VND", StringComparison.OrdinalIgnoreCase);
         var storageDays = Math.Max(1, periodEnd.DayNumber - periodStart.DayNumber + 1);
         return new BillingSourceSnapshot
@@ -79,8 +82,8 @@ public sealed class DevelopmentSampleBillingSource(AppDbContext db) : IBillingSo
             Id = DeterministicId($"sample:snapshot:{contractId:N}:{periodStart:yyyyMMdd}:{periodEnd:yyyyMMdd}"),
             ContractId = contractId,
             ContractVersion = contract.Version,
-            ContractEffectiveFrom = contract.StartDate,
-            ContractEffectiveTo = contract.EndDate,
+            ContractEffectiveFrom = terms.EffectiveFrom,
+            ContractEffectiveTo = terms.EffectiveTo,
             PeriodStart = periodStart,
             PeriodEnd = periodEnd,
             CurrencyCode = contract.CurrencyCode,
@@ -98,8 +101,8 @@ public sealed class DevelopmentSampleBillingSource(AppDbContext db) : IBillingSo
                     PriceVersion = "SAMPLE-v1",
                     ChargeFrom = periodStart,
                     ChargeTo = periodEnd,
-                    PriceFrom = contract.StartDate,
-                    PriceTo = contract.EndDate,
+                    PriceFrom = terms.EffectiveFrom,
+                    PriceTo = terms.EffectiveTo,
                     VolumeConfirmationId = DeterministicId($"sample:vol:cont:{contractId:N}:{periodStart:yyyyMMdd}:{periodEnd:yyyyMMdd}"),
                     VolumeRevision = "SAMPLE-v1",
                     VolumeConfirmed = true,
@@ -121,8 +124,8 @@ public sealed class DevelopmentSampleBillingSource(AppDbContext db) : IBillingSo
                     PriceVersion = "SAMPLE-v1",
                     ChargeFrom = periodStart,
                     ChargeTo = periodEnd,
-                    PriceFrom = contract.StartDate,
-                    PriceTo = contract.EndDate,
+                    PriceFrom = terms.EffectiveFrom,
+                    PriceTo = terms.EffectiveTo,
                     VolumeConfirmationId = DeterministicId($"sample:vol:stor:{contractId:N}:{periodStart:yyyyMMdd}:{periodEnd:yyyyMMdd}"),
                     VolumeRevision = "SAMPLE-v1",
                     VolumeConfirmed = true,

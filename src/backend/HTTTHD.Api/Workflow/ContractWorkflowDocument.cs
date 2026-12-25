@@ -1,6 +1,6 @@
+// Gói A, mục 5: bước duyệt cuối chốt ngày hiệu lực, trạng thái Active do tác vụ vòng đời cập nhật.
 using HTTTHD.Api.Common;
 using HTTTHD.Api.Contracts;
-using HTTTHD.Api.Customers;
 using HTTTHD.Api.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -26,14 +26,8 @@ public sealed class ContractWorkflowDocument(AppDbContext db, RecordScopeService
 
     public async Task<WorkflowDocument> LockAsync(Guid id, CancellationToken ct)
     {
-        var known = await db.Contracts.AsNoTracking().SingleOrDefaultAsync(row => row.Id == id, ct)
-            ?? throw new WorkflowException(404, "CONTRACT_NOT_FOUND");
-        var customer = await db.Customers.FromSqlInterpolated(
-            $"SELECT * FROM \"Customers\" WHERE \"Id\" = {known.CustomerId} FOR SHARE")
-            .AsNoTracking().SingleAsync(ct);
-        var contract = await db.Contracts.FromSqlInterpolated(
-            $"SELECT * FROM \"Contracts\" WHERE \"Id\" = {id} FOR UPDATE").SingleAsync(ct);
-        if (customer.Status != CustomerStatus.Active) throw WorkflowException.Conflict("CUSTOMER_SUSPENDED");
+        var (contract, active) = await ContractLifecycleService.LockAsync(db, id, ct);
+        if (!active) throw WorkflowException.Conflict("CUSTOMER_SUSPENDED");
         return ToDocument(contract);
     }
 
@@ -63,6 +57,12 @@ public sealed class ContractWorkflowDocument(AppDbContext db, RecordScopeService
     public async Task<WorkflowDocument> TransitionAsync(Guid id, string status, Guid actor, DateTimeOffset now, CancellationToken ct)
     {
         var contract = await db.Contracts.SingleAsync(row => row.Id == id, ct);
+        if (status == ContractStatus.Approved)
+        {
+            var today = EffectiveContractTermsService.BusinessDate(now);
+            if (contract.EndDate < today) throw WorkflowException.Conflict("CONTRACT_APPROVAL_PERIOD_ENDED");
+            contract.EffectiveStartDate = contract.StartDate > today ? contract.StartDate : today;
+        }
         contract.Status = status;
         contract.Version++;
         contract.UpdatedAtUtc = now;

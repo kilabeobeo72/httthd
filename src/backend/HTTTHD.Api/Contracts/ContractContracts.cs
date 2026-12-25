@@ -4,7 +4,15 @@ public sealed record ContractItem(
     Guid Id, string Code, Guid CustomerId, string CustomerCode, string CustomerName,
     DateOnly StartDate, DateOnly EndDate, long Value, string CurrencyCode, string PaymentTerms,
     string ServiceTerms, int PaymentPeriods, string Status, bool OnHold, Guid OwnerAccountId,
-    string? OwnerUserName, DateTimeOffset CreatedAtUtc, DateTimeOffset UpdatedAtUtc, int Version);
+    string? OwnerUserName, DateTimeOffset CreatedAtUtc, DateTimeOffset UpdatedAtUtc, int Version)
+{
+    public ContractVersionLink? RevisedFrom { get; init; }
+    public ContractVersionLink? RevisedBy { get; init; }
+    public DateOnly? EffectiveFrom { get; init; }
+    public DateOnly? EffectiveTo { get; init; }
+}
+
+public sealed record ContractVersionLink(Guid Id, string Code);
 
 public sealed record ContractPage(IReadOnlyList<ContractItem> Items, int Page, int PageSize, int TotalCount);
 

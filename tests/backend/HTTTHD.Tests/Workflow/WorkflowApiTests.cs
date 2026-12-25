@@ -201,10 +201,13 @@ public sealed class WorkflowApiTests
 
     internal static async Task<string> ContractAsync(ApiHarness.ApiContext api, string owner)
     {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var start = new[] { new DateOnly(2026, 1, 1), today.AddDays(-30) }.Min();
+        var end = new[] { new DateOnly(2026, 12, 31), today.AddDays(30) }.Max();
         var customer = await api.CallAsync(HttpMethod.Post, "/api/customers", owner,
             new { name = "Khách hàng workflow", taxCode = Guid.NewGuid().ToString("N") });
         var created = await api.CallAsync(HttpMethod.Post, "/api/contracts", owner, new {
-            customerId = customer.Str("id"), startDate = "2026-01-01", endDate = "2026-12-31", value = 5000000,
+            customerId = customer.Str("id"), startDate = start, endDate = end, value = 5000000,
             currencyCode = "VND", paymentTerms = "30 ngày", serviceTerms = "Kho bãi", paymentPeriods = 4 });
         Assert.Equal(HttpStatusCode.Created, created.Status);
         return created.Str("id")!;
