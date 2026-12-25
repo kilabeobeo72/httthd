@@ -36,12 +36,12 @@ public sealed class PaymentDocumentStore(AppDbContext db, RecordScopeService sco
             .SingleOrDefaultAsync(row => row.Id == id, ct) ?? throw new WorkflowException(404, "PAYMENT_NOT_FOUND");
     }
 
-    public async Task<Contract> RequireBillingContractAsync(Guid actor, Guid id, CancellationToken ct)
+    public async Task<Contract> RequireContractOwnerAsync(Guid actor, Guid id, CancellationToken ct)
     {
-        await RequireAsync(actor, "PAYMENT_CREATE", ct);
-        var contract = await db.Contracts.AsNoTracking().SingleOrDefaultAsync(row => row.Id == id, ct)
+        var scope = await scopes.GetAsync(actor, ct);
+        var contract = await scope.Apply(db.Contracts.AsNoTracking()).SingleOrDefaultAsync(row => row.Id == id, ct)
             ?? throw new WorkflowException(404, "CONTRACT_NOT_FOUND");
-        if (contract.Status != "Active") throw WorkflowException.Conflict("CONTRACT_NOT_ACTIVE");
+        if (contract.OwnerAccountId != actor) throw new WorkflowException(403, "FORBIDDEN");
         return contract;
     }
 

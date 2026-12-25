@@ -6,7 +6,7 @@
 
 Nhân viên Kinh doanh lập hồ sơ hợp đồng gắn với khách hàng, hiệu lực, giá trị, điều khoản thanh toán/dịch vụ và tệp đính kèm; sửa khi trạng thái cho phép để chuẩn bị trình duyệt. Đợt đầu có danh sách, chi tiết, tạo và sửa `Draft`, thêm/thay/xóa/xem PDF có kiểm quyền. Việc submit, duyệt/từ chối/yêu cầu chỉnh sửa, kích hoạt, gia hạn/hủy và phụ lục thuộc US-14/15/05/06 cùng workflow; không tạo đường tắt `Draft → Approved`.
 
-Nguồn: `QTKD_DATH.pdf` mục 4.2, 5.1 (`CTR-01` đến `CTR-07`); bảng `Danh_gia_US_26_10.xlsx` dòng US-03 do người dùng cung cấp (chưa được theo dõi trong repository); `role-permission-matrix.md`. Sheet `Công việc` và `Phân công` trong `QTKD_DATH.xlsm` chỉ lập kế hoạch cho US-20.
+Nguồn nghiệp vụ gồm [đề bài](QTKD_DATH.pdf) mục 4.2 và 5.1, [ma trận quyền](role-permission-matrix.md) và [thiết kế vòng đời hợp đồng](f2-f3-contract-lifecycle-design.md). `QTKD_DATH.xlsm` là kế hoạch US-20.
 
 ## 2. Tác nhân và quyền
 

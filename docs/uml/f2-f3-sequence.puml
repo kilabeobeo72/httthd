@@ -1,0 +1,25 @@
+@startuml
+actor "Kinh doanh" as Sales
+actor "Người được giao" as Approver
+participant "API Gói A" as A
+participant "Workflow F1" as F1
+database PostgreSQL as DB
+participant "Tác vụ vòng đời" as Worker
+participant "F6" as F6
+Sales -> A : Lưu nháp phụ lục hoặc yêu cầu hủy
+A -> DB : Khóa khách hàng → hợp đồng, lưu hồ sơ và nhật ký
+Sales -> F1 : Trình với phiên bản hồ sơ và Idempotency-Key
+F1 -> A : Khóa hồ sơ và chụp dữ liệu
+F1 -> DB : Lưu lượt duyệt, audit và outbox cùng giao dịch
+Approver -> F1 : Xử lý bước được giao
+F1 -> A : Kiểm tra ngày và xung đột ở bước duyệt cuối
+alt Hồ sơ hợp lệ
+  A -> DB : Lưu ngày áp dụng, giữ điều khoản gốc
+else Cần chỉnh sửa
+  A --> F1 : Báo lỗi nghiệp vụ để người duyệt yêu cầu sửa
+end
+Worker -> DB : Áp dụng trạng thái hợp đồng đến hạn và ghi audit
+F6 -> A : Đọc điều khoản theo ngày và mốc thay đổi trong kỳ
+A -> DB : Đọc hợp đồng cùng thay đổi đã duyệt
+A --> F6 : Điều khoản, phiên bản và nguồn của từng thay đổi
+@enduml

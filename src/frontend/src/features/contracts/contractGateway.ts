@@ -28,7 +28,14 @@ export type ContractItem = {
   createdAtUtc: string;
   updatedAtUtc: string;
   version: number;
+  revisedFrom?: ContractVersionLink | null;
+  revisedBy?: ContractVersionLink | null;
+  effectiveFrom?: string | null;
+  effectiveTo?: string | null;
+  effectivePaymentTerms?: string | null;
 };
+
+export type ContractVersionLink = { id: string; code: string };
 
 export type ContractPage = {
   items: ContractItem[];

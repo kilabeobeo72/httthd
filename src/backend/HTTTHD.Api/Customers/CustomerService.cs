@@ -197,10 +197,13 @@ public sealed class CustomerService(AppDbContext db, RecordScopeService scopes, 
     private async Task AddContractEventsAsync(Guid actorId, Guid customerId, bool suspending, DateTimeOffset now,
         CancellationToken cancellationToken)
     {
-        var contracts = await db.Contracts.AsNoTracking().Where(contract => contract.CustomerId == customerId)
-            .Select(contract => new { contract.Id, contract.Status, contract.EndDate })
+        var contracts = await db.Contracts.Where(contract => contract.CustomerId == customerId).ToListAsync(cancellationToken);
+        var today = EffectiveContractTermsService.BusinessDate(now);
+        var approved = suspending ? [] : await db.ContractChanges.AsNoTracking()
+            .Where(change => change.Status == ContractStatus.Approved && change.EffectiveDate != null &&
+                db.Contracts.Any(contract => contract.Id == change.ContractId && contract.CustomerId == customerId))
             .ToListAsync(cancellationToken);
-        var today = DateOnly.FromDateTime(now.UtcDateTime);
+        var changes = approved.ToLookup(change => change.ContractId);
         foreach (var contract in contracts)
         {
             string action;
@@ -215,12 +218,22 @@ public sealed class CustomerService(AppDbContext db, RecordScopeService scopes, 
                 action = "CONTRACT_NOT_ELIGIBLE";
                 reason = "CONTRACT_" + contract.Status.ToUpperInvariant();
             }
-            else if (contract.EndDate < today)
+            else if (EffectiveContractTermsService.Resolve(contract, changes[contract.Id].ToList(), today).EffectiveTo < today)
             {
                 action = "CONTRACT_NOT_ELIGIBLE";
                 reason = "CONTRACT_PAST_END_DATE";
             }
-            else action = "CONTRACT_RESUMED";
+            else
+            {
+                action = "CONTRACT_RESUMED";
+                // A contract that never activated while held starts no earlier than reactivation.
+                if (contract.Status == ContractStatus.Approved && EffectiveContractTermsService.Start(contract) < today)
+                {
+                    contract.EffectiveStartDate = today;
+                    contract.UpdatedAtUtc = now;
+                    contract.Version++;
+                }
+            }
 
             db.AuditRecords.Add(new AuditRecord
             {

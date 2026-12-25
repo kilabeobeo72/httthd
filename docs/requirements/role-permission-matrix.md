@@ -1,5 +1,7 @@
 # Ma trận Vai trò và Quyền hạn (T02)
 
+**Quyết định Gói A ngày 25/12/2026.** Kinh doanh phụ trách cần `CONTRACT_CREATE` để tạo bản sửa từ hợp đồng bị từ chối, `ANNEX_CREATE` để lập/gửi phụ lục và `CONTRACT_CANCEL` để lập/gửi yêu cầu hủy. Bước duyệt yêu cầu hủy thuộc Ban Giám đốc được giao trong F1. Quyền xem theo chủ hồ sơ, Admin hoặc lịch sử được giao của chính hồ sơ. Xem [thiết kế F2/F3](f2-f3-contract-lifecycle-design.md#quyết-định-triển-khai).
+
 - **Mã công việc:** T02
 - **Tên công việc:** Lập ma trận vai trò và quyền
 - **Thuộc US:** US — Quản lý người dùng và phân quyền
@@ -57,7 +59,7 @@ Các mã quyền chức năng được đặt theo quy ước `MODULE_ACTION`. C
 | `CONTRACT_UPDATE` | Hợp đồng | Chỉnh sửa hợp đồng khi còn ở trạng thái `Draft` hoặc `Revision Requested`. | Quy tắc CTR-01. |
 | `CONTRACT_SUBMIT` | Hợp đồng | Gửi hồ sơ hợp đồng vào quy trình phê duyệt rà soát. | Quy tắc CTR-02, CTR-03. |
 | `ANNEX_CREATE` | Hợp đồng | Tạo phụ lục khi thay đổi điều khoản quan trọng của hợp đồng Approved hoặc Active. | Mục 4.3 & Quy tắc CTR-07. |
-| `CONTRACT_CANCEL` | Hợp đồng | Chuyển trạng thái hợp đồng thành Cancelled hoặc Expired khi không sử dụng. | Quy tắc CTR-06. |
+| `CONTRACT_CANCEL` | Hợp đồng | Lập và trình yêu cầu hủy hợp đồng đang hiệu lực. Ban Giám đốc được giao xử lý yêu cầu qua F1. | CTR-06 và thiết kế F2/F3. |
 | **Quản lý Bảng giá** | | | |
 | `PRICELIST_VIEW` | Bảng giá | Xem danh mục, chi tiết các phiên bản bảng giá dịch vụ. | Mục 4.4. |
 | `PRICELIST_CREATE` | Bảng giá | Tạo bảng giá mới hoặc tạo phiên bản mới (Version). | Mục 4.4 & Quy tắc PRC-01, PRC-04. |

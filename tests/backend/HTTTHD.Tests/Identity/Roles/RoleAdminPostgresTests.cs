@@ -42,6 +42,7 @@ public sealed class RoleAdminPostgresTests
             var permissions = await service.ListPermissionsAsync();
 
             Assert.Equal(36, permissions.Count);
+            Assert.Contains(permissions, p => p.Code == "VOLUME_UNLOCK");
             Assert.All(permissions, p => Assert.False(string.IsNullOrWhiteSpace(p.Module)));
             Assert.Contains(permissions, p => p.Code == "USER_VIEW" && p.Module == "Quản trị hệ thống (US)");
             Assert.Contains(permissions, p => p.Code == "CONTRACT_CREATE" && p.Module == "Hợp đồng & Phụ lục");

@@ -1,0 +1,53 @@
+@startuml
+class Customer {
+  Status
+}
+class Contract {
+  Id
+  Code
+  RevisedFromId
+  StartDate
+  EndDate
+  EffectiveStartDate
+  Status
+  Version
+}
+class ContractAttachment {
+  Id
+  StorageKey
+  RemovedAtUtc
+}
+class ContractChange {
+  Id
+  DocumentType
+  RequestedDate
+  EffectiveDate
+  Status
+  EndDate
+  PaymentTerms
+  ServicesJson
+  Reason
+}
+class ApprovalInstance {
+  DocumentType
+  DocumentId
+  Round
+  DocumentSnapshotJson
+}
+class EffectiveContractTermsService {
+  ReadAsync(contractId, day)
+  ChangeDatesAsync(contractId, start, end)
+}
+Customer "1" -- "*" Contract
+Contract "0..1" --> "0..1" Contract : bản bị từ chối
+Contract "1" -- "*" ContractAttachment
+Contract "1" -- "*" ContractChange
+ContractChange "1" .. "*" ApprovalInstance : lịch sử F1
+Contract "1" .. "*" ApprovalInstance : lịch sử F1
+EffectiveContractTermsService ..> Contract
+EffectiveContractTermsService ..> ContractChange
+note right of ContractChange
+  ContractAddendum hoặc ContractCancellation.
+  Ngày áp dụng được chốt ở bước duyệt cuối.
+end note
+@enduml

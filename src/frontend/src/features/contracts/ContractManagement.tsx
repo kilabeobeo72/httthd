@@ -375,6 +375,10 @@ export function ContractManagement({
                   void loadContracts();
                 }}
                 onEdit={() => void openEdit(view.contract)}
+                onOpenContract={(link) => void gateway.get(link.id).then((contract) => {
+                  setView({ kind: 'detail', contract });
+                  void loadContracts();
+                }).catch((error: Error) => setBanner({ type: 'error', message: error.message }))}
                 onRefreshContract={() => refreshCurrentContract(view.contract.id)}
                 onBanner={setBanner}
               />

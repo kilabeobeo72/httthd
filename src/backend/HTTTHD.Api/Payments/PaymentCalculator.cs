@@ -52,9 +52,12 @@ public static class PaymentCalculator
     public static string Text(decimal value) => value.ToString("0.############################", CultureInfo.InvariantCulture);
     private static decimal Round(decimal value) => decimal.Round(value, Scale, MidpointRounding.AwayFromZero);
 
+    internal static bool SupportsOperand(decimal value) => value is >= 0 and <= MaxOperand &&
+        decimal.Round(value, 6) == value;
+
     private static void ValidateOperand(decimal value, string field)
     {
-        if (value < 0 || value > MaxOperand || decimal.Round(value, 6) != value)
+        if (!SupportsOperand(value))
             throw WorkflowException.Invalid(field, "INVALID_VALUE");
     }
 

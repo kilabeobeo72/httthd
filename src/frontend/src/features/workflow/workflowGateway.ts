@@ -103,6 +103,15 @@ export type DecisionInput = {
 };
 
 const messages: Record<string, string> = {
+  VOLUME_NOT_ASSIGNED: 'Bạn chưa được giao nhập sản lượng cho hợp đồng này.',
+  VOLUME_SPLIT_REQUIRED: 'Tách sản lượng theo kỳ thanh toán và ngày đổi giá, rồi xác nhận riêng từng đoạn.',
+  VOLUME_OUTSIDE_CONTRACT: 'Kỳ sản lượng nằm ngoài thời hạn hợp đồng.',
+  VOLUME_NOT_CONFIRMED: 'Chưa có sản lượng được xác nhận trong kỳ này.',
+  VOLUME_ALREADY_BILLED: 'Sản lượng đã được dùng để lập thanh toán.',
+  PRICELIST_NOT_FOUND: 'Chưa có bảng giá cơ sở đã duyệt cho dịch vụ và kỳ này. Cần bảng giá để lấy thuế suất kể cả khi có phụ lục.',
+  PRICELIST_UNIT_MISMATCH: 'Đơn vị sản lượng không khớp bảng giá đã duyệt. Kiểm tra mã dịch vụ và sửa đơn vị trước khi xác nhận.',
+  PRICELIST_EFFECTIVE_OVERLAP: 'Thời hạn này trùng với bảng giá đã duyệt hoặc đang trình duyệt.',
+  PRICELIST_VERSION_INVALID: 'Kiểm tra phiên bản kế tiếp, phạm vi, dịch vụ, đơn vị và ngày bắt đầu sau khi giá cũ hết hạn.',
   BILLING_SOURCE_UNAVAILABLE: 'Nguồn hợp đồng, giá và sản lượng đang chờ tích hợp từ gói A/B.',
   BILLING_SOURCE_STALE: 'Nguồn tính phí vừa thay đổi. Hãy lấy lại nguồn.',
   BILLING_SOURCE_INVALID: 'Nguồn tính phí chưa đủ điều kiện hoặc chưa xác nhận sản lượng.',
@@ -129,6 +138,16 @@ const messages: Record<string, string> = {
   CUSTOMER_SUSPENDED:
     'Khách hàng đang tạm ngưng. Hồ sơ sẽ tiếp tục được xử lý sau khi khách hàng hoạt động lại.',
   CONTRACT_NOT_EDITABLE: 'Chỉ trình duyệt hồ sơ Draft hoặc hồ sơ đang được yêu cầu chỉnh sửa.',
+  CONTRACT_APPROVAL_PERIOD_ENDED: 'Hợp đồng đã qua ngày kết thúc. Hãy yêu cầu sửa thời hạn trước khi duyệt.',
+  CONTRACT_CHANGE_NOT_EDITABLE: 'Hồ sơ này đã khóa chỉnh sửa.',
+  CONTRACT_CHANGE_PARENT_INELIGIBLE: 'Hợp đồng gốc đã kết thúc hoặc chưa đủ điều kiện xử lý hồ sơ.',
+  CONTRACT_CANCELLATION_PENDING: 'Hợp đồng đã có yêu cầu hủy đang xử lý hoặc đã được duyệt.',
+  CONTRACT_ADDENDUM_PENDING: 'Hãy hoàn tất các lượt duyệt phụ lục trước khi trình yêu cầu hủy.',
+  CONTRACT_CANCELLATION_DATE_INVALID: 'Chọn ngày hủy nằm trong thời hạn còn hiệu lực của hợp đồng.',
+  CONTRACT_ADDENDUM_DATE_INVALID: 'Ngày áp dụng phụ lục hoặc ngày kết thúc mới chưa phù hợp với thời hạn hợp đồng.',
+  CONTRACT_ADDENDUM_CONFLICT: 'Thay đổi này trùng với phụ lục đã duyệt. Hãy yêu cầu chỉnh sửa hoặc chọn ngày khác.',
+  CONTRACT_RENEWAL_REQUIRES_ACTIVE: 'Chỉ gia hạn hợp đồng đang có hiệu lực.',
+  CONTRACT_REVISION_REQUIRES_REJECTED: 'Chỉ tạo bản sửa từ hợp đồng đã bị từ chối.',
   FORBIDDEN: 'Bạn chưa đủ quyền hoặc hồ sơ đang được giao cho người khác.',
   IDEMPOTENCY_KEY_REUSED: 'Yêu cầu đã được dùng cho một thao tác khác. Hãy tải lại tiến độ.',
   INVALID_INPUT: 'Kiểm tra thông tin bắt buộc, định dạng số và lý do thao tác.',

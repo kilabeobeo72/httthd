@@ -47,6 +47,6 @@ public sealed class PaymentConcurrencyTests
     {
         var clock = TimeProvider.System;
         return new(db, new PaymentDocumentStore(db, new RecordScopeService(db), new PermissionService(db)),
-            new UnavailableBillingSource(), new CodeSequenceService(db), new AuditWriter(db, clock), clock);
+            new UnavailableBillingSource(), new CodeSequenceService(db), new AuditWriter(db, clock), clock, new(db));
     }
 }

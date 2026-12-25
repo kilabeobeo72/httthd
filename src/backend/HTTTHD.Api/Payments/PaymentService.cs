@@ -1,4 +1,6 @@
 using HTTTHD.Api.Common;
+using HTTTHD.Api.Contracts;
+using HTTTHD.Api.Customers;
 using HTTTHD.Api.Data;
 using HTTTHD.Api.Identity.Audit;
 using HTTTHD.Api.Workflow;
@@ -7,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 namespace HTTTHD.Api.Payments;
 
 public sealed class PaymentService(AppDbContext db, PaymentDocumentStore store, IBillingSource source,
-    CodeSequenceService sequences, AuditWriter audit, TimeProvider clock)
+    CodeSequenceService sequences, AuditWriter audit, TimeProvider clock, EffectiveContractTermsService contractTerms)
 {
     public async Task<PaymentPage> ListAsync(Guid actor, int page, int pageSize, string? search, CancellationToken ct)
     {
@@ -32,9 +34,11 @@ public sealed class PaymentService(AppDbContext db, PaymentDocumentStore store, 
     public async Task<BillingPreview> PreviewAsync(Guid actor, CreatePaymentInput input, CancellationToken ct)
     {
         await store.RequireAsync(actor, "PAYMENT_CREATE", ct);
-        var contract = await store.RequireBillingContractAsync(actor, input.ContractId, ct);
+        var contract = await store.RequireContractOwnerAsync(actor, input.ContractId, ct);
         ValidatePeriod(input);
-        if (contract.Status != "Active") throw WorkflowException.Conflict("CONTRACT_NOT_ACTIVE");
+        if (!await db.Customers.AnyAsync(row => row.Id == contract.CustomerId && row.Status == CustomerStatus.Active, ct))
+            throw WorkflowException.Conflict("CUSTOMER_SUSPENDED");
+        await RequireEffectiveContractAsync(contract, input, ct);
         var snapshot = await source.ReadAsync(input.ContractId, input.PeriodStart, input.PeriodEnd, ct);
         ValidateSource(snapshot, input, contract.Version, contract.CurrencyCode);
         var lines = snapshot.Lines.Select((line, index) => FromSource(line, Guid.Empty, index + 1)).ToList();
@@ -48,11 +52,12 @@ public sealed class PaymentService(AppDbContext db, PaymentDocumentStore store, 
     {
         ValidatePeriod(input);
         return Commands.ExecuteAsync(actor, key, new { operation = "payment:create", input },
-            async () => { await store.RequireBillingContractAsync(actor, input.ContractId, ct); },
+            async () => { await store.RequireAsync(actor, "PAYMENT_CREATE", ct); await store.RequireContractOwnerAsync(actor, input.ContractId, ct); },
             async () =>
             {
                 var contract = await store.LockContractAsync(input.ContractId, ct);
-                if (contract.Status != "Active") throw WorkflowException.Conflict("CONTRACT_NOT_ACTIVE");
+                if (contract.OwnerAccountId != actor) throw new WorkflowException(403, "FORBIDDEN");
+                await RequireEffectiveContractAsync(contract, input, ct);
                 var snapshot = await source.ReadAsync(input.ContractId, input.PeriodStart, input.PeriodEnd, ct);
                 ValidateSource(snapshot, input, contract.Version, contract.CurrencyCode);
                 if (await db.PaymentStatements.AnyAsync(row => row.Kind == "Original" && row.SourceSnapshotId == snapshot.Id, ct))
@@ -235,6 +240,19 @@ public sealed class PaymentService(AppDbContext db, PaymentDocumentStore store, 
         string? reason, Guid key, CancellationToken ct) => audit.WriteAsync(actor, action,
             payment.Kind == "Original" ? "PaymentStatement" : "PaymentAdjustment", payment.Id, before, after, reason, ct,
             payment.Kind == "Original" ? "PaymentStatement" : "PaymentAdjustment", payment.Id, correlationId: key);
+
+    // Gói A, mục 5–12: xác thực thời hạn từ hợp đồng và phụ lục, kể cả giữa hai lần quét vòng đời.
+    private async Task RequireEffectiveContractAsync(Contract contract, CreatePaymentInput input, CancellationToken ct)
+    {
+        if (contract.Status != ContractStatus.Active) throw WorkflowException.Conflict("CONTRACT_NOT_ACTIVE");
+        var changes = await contractTerms.ApprovedAsync(contract.Id, ct);
+        var today = EffectiveContractTermsService.BusinessDate(clock.GetUtcNow());
+        if (!EffectiveContractTermsService.Resolve(contract, changes, today).IsEffective)
+            throw WorkflowException.Conflict("CONTRACT_NOT_ACTIVE");
+        var period = EffectiveContractTermsService.Resolve(contract, changes, input.PeriodEnd);
+        if (!period.IsEffective || period.EffectiveFrom > input.PeriodStart)
+            throw WorkflowException.Conflict("BILLING_SOURCE_INVALID");
+    }
 
     private static void ValidatePeriod(CreatePaymentInput input)
     {

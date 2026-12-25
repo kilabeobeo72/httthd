@@ -9,7 +9,8 @@
 | **US-20** Quản lý người dùng, vai trò, quyền, audit đọc | Migration/seed, xác thực phiên cookie, API và UI quản lý tài khoản/vai trò/quyền, API tra cứu audit. | [Hợp đồng API US-20](docs/requirements/t03-3-api-contract.md), [Kịch bản T15.1](docs/requirements/t15-1-user-guide-acceptance-script.md) |
 | **US-01 & US-03** Khách hàng, hợp đồng Draft & tệp PDF | API, UI và kiểm thử quản lý khách hàng, hợp đồng nháp, tải/thay/xóa PDF. | [US-01](docs/requirements/us01-customer-management.md), [US-03](docs/requirements/us03-contract-draft.md) |
 | **F1 & F11 (phần ghi)** Workflow phê duyệt, Audit & Outbox | Cấu hình loại hồ sơ/phiên bản quy trình, trình duyệt snapshot, inbox, duyệt/từ chối/yêu cầu sửa, đổi assignee, tải tệp lịch sử, `AuditWriter` trong transaction, `OutboxMessages` + `WorkflowOutboxWorker` (`IWorkflowEventConsumer`). | [Thiết kế F1/F11](docs/requirements/f1-workflow-audit-design.md), [Sequence F1/F11](docs/uml/f1-approval-workflow-sequence.puml) |
-| **F6** Bảng thanh toán & xử lý sai sót | Hợp đồng nguồn `IBillingSource`, bộ tính `decimal`, đối soát có lý do, trình duyệt F1, hồ sơ điều chỉnh thay thế/yêu cầu hủy sau duyệt và UI tương ứng. Đang chờ adapter thật từ gói A/B; có tùy chọn nguồn mẫu riêng cho `Development`. | [Thiết kế F6](docs/requirements/f6-payments-design.md), [Sequence F6](docs/uml/f6-payment-lifecycle-sequence.puml) |
+| **F6** Bảng thanh toán & xử lý sai sót | Hợp đồng nguồn `IBillingSource`, bộ tính `decimal`, đối soát có lý do, trình duyệt F1, hồ sơ điều chỉnh thay thế/yêu cầu hủy sau duyệt và UI tương ứng. Dùng nguồn bảng giá, phụ lục và sản lượng từ gói A/B; có tùy chọn nguồn mẫu riêng cho `Development`. | [Thiết kế F6](docs/requirements/f6-payments-design.md), [Sequence F6](docs/uml/f6-payment-lifecycle-sequence.puml) |
+| **F2/F3** Vòng đời hợp đồng và phụ lục | Tạo bản sửa sau từ chối, kích hoạt/hết hạn tự động, duyệt phụ lục và yêu cầu hủy bằng F1, tra điều khoản theo ngày. | [Thiết kế Gói A](docs/requirements/f2-f3-contract-lifecycle-design.md), [Kịch bản nghiệm thu](tests/manual/f2-f3-test-cases.md) |
 | **F12** Trợ lý tra cứu tiến độ (AI Agent nghiệp vụ) | API `GET /api/business-assistant/context`, `POST /api/business-assistant/ask` và UI chỉ đọc theo phạm vi quyền hiện hành cho Hợp đồng & Bảng thanh toán, chống bịa nguồn, giới hạn ngữ cảnh 12.000 ký tự. | [Thiết kế F12](docs/requirements/f12-business-assistant-design.md), [Sequence F12](docs/uml/f12-business-assistant-sequence.puml) |
 
 - **Bàn giao liên gói cho A, B, C, D:** xem [Hợp đồng tích hợp giai đoạn đầu](docs/requirements/phase1-integration-handoff.md) và bộ sơ đồ UML mới tại [Use Case](docs/uml/f1-f6-f12-use-cases.puml) / [Class](docs/uml/f1-f6-f11-domain-classes.puml).
@@ -42,7 +43,7 @@ Mở `http://127.0.0.1:5173/`. API chạy tại `http://127.0.0.1:5000`; Vite ch
 
 ### Migration, seed và tài khoản demo
 
-Khi API khởi động, EF Core tự áp dụng toàn bộ migration (danh tính, khách hàng, hợp đồng/tệp, workflow/outbox, bảng thanh toán), sau đó seed 6 vai trò, 35 quyền theo ma trận T02 và Admin đầu tiên. Nếu DB chưa có Admin và thiếu cấu hình bootstrap, API dừng và chỉ rõ trường thiếu. Khởi động lại không ghi đè mật khẩu/quyền đã chỉnh. Dùng thông tin CCCD/SĐT phù hợp với môi trường; giá trị trên chỉ dành cho demo cục bộ.
+Khi API khởi động, EF Core tự áp dụng toàn bộ migration (danh tính, khách hàng, hợp đồng/tệp, workflow/outbox, bảng thanh toán), sau đó seed 6 vai trò, 36 quyền theo ma trận T02 và Admin đầu tiên. Nếu DB chưa có Admin và thiếu cấu hình bootstrap, API dừng và chỉ rõ trường thiếu. Khởi động lại không ghi đè mật khẩu/quyền đã chỉnh. Dùng thông tin CCCD/SĐT phù hợp với môi trường; giá trị trên chỉ dành cho demo cục bộ.
 
 Trong môi trường `Development`, seed demo được bật mặc định và dùng mật khẩu tạm công khai `Demo1234` từ `appsettings.Development.json`. Có thể ghi đè bằng `Identity__DemoAccounts__Password` hoặc tắt bằng `Identity__DemoAccounts__Enabled=false`. Mật khẩu được băm trong DB; tài khoản hoạt động phải đổi sau lần đăng nhập đầu. Production không tạo tài khoản demo dù cấu hình này được bật.
 
@@ -59,11 +60,11 @@ Email tương ứng có dạng `<username>@example.test`. Seed chỉ tạo usern
 
 ### Chạy thử F6 (Bảng thanh toán) và F12 (Trợ lý tiến độ) trong Development
 
-- **F6 trước khi gói A/B bàn giao nguồn thật:** Mặc định API trả `409 BILLING_SOURCE_UNAVAILABLE` khi gọi nguồn tính phí. Để demo luồng lập/đối soát/duyệt bảng thanh toán trên trình duyệt ở môi trường `Development`, bật adapter mẫu trước khi chạy API:
+- **F4–F6** dùng [bảng giá và sản lượng](docs/requirements/package-b-rules-acceptance.md) thật theo mặc định. Quản trị viên xuất bản quy trình duyệt bảng giá. Chủ hợp đồng giao từng nhân viên nhập sản lượng và cần quyền Kế toán để lập thanh toán. Để demo luồng lập/đối soát/duyệt bảng thanh toán trên trình duyệt ở môi trường `Development`, bật adapter mẫu trước khi chạy API:
   ```powershell
   $env:Payments__SampleBillingSource__Enabled = "true"
   ```
-  Tùy chọn này **chỉ có hiệu lực trong `Development`** (Production luôn bỏ qua). Lưu ý: theo quy tắc `PAY-01`, bảng thanh toán chỉ lập trên hợp đồng ở trạng thái `Active` và bởi chủ hợp đồng có quyền `PAYMENT_CREATE` (có thể gán thêm vai trò Kế toán cho tài khoản lập hợp đồng). Trước khi gói A triển khai chuyển trạng thái `Approved → Active` theo ngày hiệu lực (`CTR-05`), có thể cập nhật trạng thái hợp đồng mẫu trong DB phát triển để thử nghiệm cục bộ.
+  Tùy chọn này chỉ có hiệu lực trong `Development`. Theo `PAY-01`, chủ hợp đồng có quyền `PAYMENT_CREATE` lập bảng thanh toán trên hợp đồng `Active`. Có thể gán thêm vai trò Kế toán cho tài khoản lập hợp đồng để demo. Sau khi duyệt và đến ngày hiệu lực, tác vụ vòng đời chuyển trạng thái trong chu kỳ tối đa 30 giây khi API đang chạy bình thường.
 - **F12 Trợ lý tiến độ:** Cần cấu hình `Agent__ApiKey`, `Agent__Model` và tùy chọn `Agent__BaseUrl` (hoặc `AGENT_*` trong `.env` của Compose). Khi chưa cấu hình, `POST /api/business-assistant/ask` (và `/api/agent/chat`) trả `503`, giao diện báo rõ trạng thái và cho thử lại.
 
 ### Chạy bằng Docker Compose

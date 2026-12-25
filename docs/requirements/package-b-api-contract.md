@@ -29,7 +29,17 @@ Body giá gồm `customerId?`, `contractId?`, `serviceId?`, `serviceCode`, `serv
 
 Body sản lượng gồm `contractId`, `serviceId?`, `serviceCode`, `serviceName`, `unit`, `quantity`, `periodStart`, `periodEnd`, `sourceDocument?`, `version?`.
 
+## Tra cứu và giao việc
+
+- `GET /api/pricelists/contracts` và `GET /api/pricelists/customers` tìm trong phạm vi chủ hồ sơ. `GET /api/volumes/contracts` chỉ trả các hợp đồng được giao. Cả ba nhận `search` và trả tối đa 50 kết quả.
+- `GET /api/volumes/assignments/{contractId}` lấy nhân viên. `PUT` cùng đường dẫn nhận `accountId` và `assigned`. Chủ hợp đồng cần `CONTRACT_UPDATE`.
+- `POST /api/volumes/{id}/unconfirm` nhận `version`, yêu cầu `VOLUME_CONFIRM_SUBMIT` và trả bản đã xác nhận về nháp trước khi khóa hoặc lập thanh toán.
+
+Nhân viên cùng được giao có thể sửa nháp và xác nhận theo quyền, bao gồm tự xác nhận. Nếu đã có giá được duyệt áp dụng cho dịch vụ trong kỳ nhưng sai đơn vị, `POST /api/volumes/{id}/confirm` trả `409 PRICELIST_UNIT_MISMATCH`. Bản nháp giữ nguyên phiên bản.
+
 ## Nguồn cho F6
+
+Chỉ chủ hợp đồng có `PAYMENT_CREATE` được lấy nguồn và lập bảng. F6 kiểm tra lại đơn vị cho cả dữ liệu cũ. Khi thiếu bảng giá cơ sở đã duyệt, F6 trả `409 PRICELIST_NOT_FOUND` kể cả khi phụ lục có đơn giá.
 
 `GET /api/payments/source` giữ nguyên contract. `BillingPreview.lines[]` lấy `priceVersion`, `volumeRevision`, `quantity`, `unitPrice`, `taxRate` từ `PricingBillingSource` và vẫn qua `BillingSourceValidator`.
 

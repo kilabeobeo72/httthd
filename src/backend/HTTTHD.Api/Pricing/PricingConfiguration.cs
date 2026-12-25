@@ -35,6 +35,13 @@ public static class PricingConfiguration
             });
         });
 
+        model.Entity<VolumeAssignment>(entity =>
+        {
+            entity.HasKey(row => new { row.ContractId, row.AccountId });
+            entity.HasOne<Contract>().WithMany().HasForeignKey(row => row.ContractId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<UserAccount>().WithMany().HasForeignKey(row => row.AccountId).OnDelete(DeleteBehavior.Restrict);
+        });
+
         model.Entity<VolumeEntry>(entity =>
         {
             entity.HasKey(row => row.Id);
