@@ -129,8 +129,10 @@ internal static class ApiHarness
             var adminAccount = await db.UserAccounts.SingleAsync(a => a.IsBootstrapAdmin);
             adminAccount.RequiresPasswordChange = false;
             var salesRole = await db.Roles.SingleAsync(role => role.Code == "SALES");
+            var accountingRole = await db.Roles.SingleAsync(role => role.Code == "ACCOUNTING");
             AddAccount(db, passwords, "sales1", 1, salesRole.Id);
             AddAccount(db, passwords, "sales2", 2, salesRole.Id);
+            AddAccount(db, passwords, "accounting1", 4, accountingRole.Id);
             AddAccount(db, passwords, "nobody", 3, null);
             await db.SaveChangesAsync();
 

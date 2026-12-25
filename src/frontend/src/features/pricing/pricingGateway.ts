@@ -25,12 +25,12 @@ export type VolumeInput = {
 };
 
 export const pricingGateway = {
-  prices: (search = '') => workflowRequest<Page<PriceList>>(`/api/pricelists?page=1&pageSize=100&search=${encodeURIComponent(search)}`),
+  prices: (search = '', page = 1, pageSize = 20) => workflowRequest<Page<PriceList>>(`/api/pricelists?page=${page}&pageSize=${pageSize}&search=${encodeURIComponent(search)}`),
   getPrice: (id: string) => workflowRequest<PriceList>(`/api/pricelists/${id}`),
   createPrice: (input: PriceInput) => workflowRequest<PriceList>('/api/pricelists', 'POST', input),
   updatePrice: (id: string, input: PriceInput) => workflowRequest<PriceList>(`/api/pricelists/${id}`, 'PUT', input),
   submitPrice: (id: string, version: number, key: string) => workflowRequest(`/api/pricelists/${id}/submit`, 'POST', { version }, key),
-  volumes: (contractId = '') => workflowRequest<Page<Volume>>(`/api/volumes?page=1&pageSize=100${contractId ? `&contractId=${encodeURIComponent(contractId)}` : ''}`),
+  volumes: (contractId = '', page = 1, pageSize = 20) => workflowRequest<Page<Volume>>(`/api/volumes?page=${page}&pageSize=${pageSize}${contractId ? `&contractId=${encodeURIComponent(contractId)}` : ''}`),
   createVolume: (input: VolumeInput) => workflowRequest<Volume>('/api/volumes', 'POST', input),
   updateVolume: (id: string, version: number, input: VolumeInput) => workflowRequest<Volume>(`/api/volumes/${id}`, 'PUT', { ...input, version }),
   confirmVolume: (id: string, version: number) => workflowRequest<Volume>(`/api/volumes/${id}/confirm`, 'POST', { version }),

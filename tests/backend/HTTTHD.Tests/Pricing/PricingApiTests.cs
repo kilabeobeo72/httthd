@@ -13,6 +13,7 @@ public sealed class PricingApiTests
     {
         var owner = await api.LoginAsync("sales1");
         var reviewer = await api.LoginAsync("sales2");
+        var accounting = await api.LoginAsync("accounting1");
         var admin = await api.LoginAsync("admin");
         var contractId = await WorkflowApiTests.ContractAsync(api, owner);
         await api.Db.Contracts.Where(row => row.Id == Guid.Parse(contractId))
@@ -54,10 +55,71 @@ public sealed class PricingApiTests
         Assert.Equal("Locked", locked.Str("status"));
 
         var preview = await api.CallAsync(HttpMethod.Get,
-            $"/api/payments/source?contractId={contractId}&periodStart=2026-01-01&periodEnd=2026-01-31", owner);
+            $"/api/payments/source?contractId={contractId}&periodStart=2026-01-01&periodEnd=2026-01-31", accounting);
         Assert.Equal(HttpStatusCode.OK, preview.Status);
         Assert.Equal("450000", preview.Body.GetProperty("lines")[0].GetProperty("unitPrice").GetString());
         Assert.Equal("12", preview.Body.GetProperty("lines")[0].GetProperty("quantity").GetString());
+    });
+
+    [PostgresFact]
+    public Task Operations_can_record_volume_for_an_active_contract_owned_by_sales() => ApiHarness.WithApiAsync(async api =>
+    {
+        var sales = await api.LoginAsync("sales1");
+        var operations = await api.LoginAsync("sales2");
+        var admin = await api.LoginAsync("admin");
+        var contractId = await WorkflowApiTests.ContractAsync(api, sales);
+        await api.Db.Contracts.Where(row => row.Id == Guid.Parse(contractId))
+            .ExecuteUpdateAsync(set => set.SetProperty(row => row.Status, "Active"));
+        await GrantOperationsAsync(api, "sales2");
+
+        var volume = await api.CallAsync(HttpMethod.Post, "/api/volumes", operations, new
+        {
+            contractId, serviceCode = "CONT_HANDLING", serviceName = "Bốc xếp container", unit = "container",
+            quantity = "12", periodStart = "2026-01-01", periodEnd = "2026-01-31", sourceDocument = "OPS-002"
+        });
+
+        Assert.Equal(HttpStatusCode.Created, volume.Status);
+        Assert.Equal(contractId, volume.Str("contractId"));
+    });
+
+    [PostgresFact]
+    public Task Billing_rejects_volume_and_price_with_different_units() => ApiHarness.WithApiAsync(async api =>
+    {
+        var owner = await api.LoginAsync("sales1");
+        var accounting = await api.LoginAsync("accounting1");
+        var contractId = await WorkflowApiTests.ContractAsync(api, owner);
+        await api.Db.Contracts.Where(row => row.Id == Guid.Parse(contractId))
+            .ExecuteUpdateAsync(set => set.SetProperty(row => row.Status, "Active"));
+        await GrantOperationsAsync(api);
+
+        var price = await api.CallAsync(HttpMethod.Post, "/api/pricelists", owner, new
+        {
+            contractId, serviceCode = "CONT_HANDLING", serviceName = "Bốc xếp container", unit = "container",
+            unitPrice = "450000", taxRate = "8", effectiveFrom = "2026-01-01", effectiveTo = "2026-12-31"
+        });
+        Assert.Equal(HttpStatusCode.Created, price.Status);
+
+        var admin = await api.LoginAsync("admin");
+        var reviewer = await api.LoginAsync("sales2");
+        await PublishPriceWorkflowAsync(api, admin, reviewer);
+        var submitted = await api.CallAsync(HttpMethod.Post, $"/api/pricelists/{price.Str("id")}/submit", owner,
+            new { version = 1 }, idempotencyKey: Guid.NewGuid().ToString());
+        var approved = await api.CallAsync(HttpMethod.Post, $"/api/approvals/{submitted.Body.GetProperty("id").GetGuid()}/decisions", reviewer,
+            new { stepId = submitted.Body.GetProperty("steps")[0].GetProperty("id").GetGuid(), action = "Approve", documentVersion = 2, instanceVersion = 1 },
+            idempotencyKey: Guid.NewGuid().ToString());
+        Assert.Equal("Approved", approved.Str("status"));
+
+        var volume = await api.CallAsync(HttpMethod.Post, "/api/volumes", owner, new
+        {
+            contractId, serviceCode = "CONT_HANDLING", serviceName = "Bốc xếp container", unit = "kg",
+            quantity = "12", periodStart = "2026-01-01", periodEnd = "2026-01-31"
+        });
+        await api.CallAsync(HttpMethod.Post, $"/api/volumes/{volume.Str("id")}/confirm", owner, new { version = 1 });
+        await api.CallAsync(HttpMethod.Post, $"/api/volumes/{volume.Str("id")}/lock", owner, new { version = 2 });
+
+        var preview = await api.CallAsync(HttpMethod.Get,
+            $"/api/payments/source?contractId={contractId}&periodStart=2026-01-01&periodEnd=2026-01-31", accounting);
+        Assert.Equal("PRICELIST_UNIT_MISMATCH", preview.Str("code"));
     });
 
     [PostgresFact]
@@ -104,11 +166,12 @@ public sealed class PricingApiTests
         Assert.Equal(HttpStatusCode.OK, published.Status);
     }
 
-    private static async Task GrantOperationsAsync(ApiHarness.ApiContext api)
+    private static async Task GrantOperationsAsync(ApiHarness.ApiContext api, string userName = "sales1")
     {
-        var actor = await api.Db.UserAccounts.SingleAsync(row => row.UserName == "sales1");
+        var actor = await api.Db.UserAccounts.SingleAsync(row => row.UserName == userName);
         var role = await api.Db.Roles.SingleAsync(row => row.Code == "OPERATIONS");
-        api.Db.UserRoles.Add(new UserRole { UserAccountId = actor.Id, RoleId = role.Id });
+        if (!await api.Db.UserRoles.AnyAsync(row => row.UserAccountId == actor.Id && row.RoleId == role.Id))
+            api.Db.UserRoles.Add(new UserRole { UserAccountId = actor.Id, RoleId = role.Id });
         await api.Db.SaveChangesAsync();
     }
 }

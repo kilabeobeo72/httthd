@@ -136,7 +136,7 @@ public sealed class VolumeService(AppDbContext db, RecordScopeService scopes, Co
             throw WorkflowException.Invalid("periodEnd", "INVALID_PERIOD");
         var contract = await db.Contracts.AsNoTracking().SingleOrDefaultAsync(row => row.Id == input.ContractId, ct)
             ?? throw new WorkflowException(404, "CONTRACT_NOT_FOUND");
-        if (contract.OwnerAccountId != actor) throw new WorkflowException(403, "FORBIDDEN");
+        if (contract.Status != "Active") throw WorkflowException.Conflict("CONTRACT_NOT_ACTIVE");
         var code = input.ServiceCode?.Trim().ToUpperInvariant() ?? ""; var name = input.ServiceName?.Trim() ?? "";
         var unit = input.Unit?.Trim() ?? "";
         if (code.Length is < 1 or > 80) throw WorkflowException.Invalid("serviceCode", "BETWEEN_1_AND_80");

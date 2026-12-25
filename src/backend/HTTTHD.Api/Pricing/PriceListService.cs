@@ -96,9 +96,14 @@ public sealed class PriceListService(AppDbContext db, RecordScopeService scopes,
         var scope = await scopes.GetAsync(actor, ct);
         var row = await db.PriceLists.SingleOrDefaultAsync(item => item.Id == id, ct)
             ?? throw new WorkflowException(404, "PRICELIST_NOT_FOUND");
-        if (!scope.ViewAll && row.OwnerAccountId != actor) throw new WorkflowException(404, "PRICELIST_NOT_FOUND");
+        if (!scope.ViewAll && row.OwnerAccountId != actor && !await IsAssignedApproverAsync(actor, id, ct))
+            throw new WorkflowException(404, "PRICELIST_NOT_FOUND");
         return row;
     }
+
+    private Task<bool> IsAssignedApproverAsync(Guid actor, Guid id, CancellationToken ct) =>
+        db.ApprovalInstances.AnyAsync(instance => instance.DocumentType == "PriceList" && instance.DocumentId == id &&
+            instance.Steps.Any(step => step.Assignments.Any(assignment => assignment.AssigneeId == actor)), ct);
 
     internal async Task<PriceList> LockAsync(Guid id, CancellationToken ct) =>
         await db.PriceLists.FromSqlInterpolated($"SELECT * FROM \"PriceLists\" WHERE \"Id\" = {id} FOR UPDATE")

@@ -31,6 +31,8 @@ public sealed class PricingBillingSource(AppDbContext db, VolumeService volumes)
                 .OrderByDescending(item => item.ContractId == contractId).ThenByDescending(item => item.EffectiveFrom)
                 .ThenByDescending(item => item.Revision).FirstOrDefaultAsync(ct);
             if (price is null) throw WorkflowException.Conflict("PRICELIST_NOT_FOUND");
+            if (!string.Equals(price.Unit, volume.Unit, StringComparison.OrdinalIgnoreCase))
+                throw WorkflowException.Conflict("PRICELIST_UNIT_MISMATCH");
             lines.Add(new BillingSourceLine
             {
                 Id = volume.Id, ServiceId = volume.ServiceId, ServiceCode = volume.ServiceCode,

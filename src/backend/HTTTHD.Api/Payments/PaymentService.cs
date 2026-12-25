@@ -32,7 +32,7 @@ public sealed class PaymentService(AppDbContext db, PaymentDocumentStore store, 
     public async Task<BillingPreview> PreviewAsync(Guid actor, CreatePaymentInput input, CancellationToken ct)
     {
         await store.RequireAsync(actor, "PAYMENT_CREATE", ct);
-        var contract = await store.RequireContractOwnerAsync(actor, input.ContractId, ct);
+        var contract = await store.RequireBillingContractAsync(actor, input.ContractId, ct);
         ValidatePeriod(input);
         if (contract.Status != "Active") throw WorkflowException.Conflict("CONTRACT_NOT_ACTIVE");
         var snapshot = await source.ReadAsync(input.ContractId, input.PeriodStart, input.PeriodEnd, ct);
@@ -48,11 +48,10 @@ public sealed class PaymentService(AppDbContext db, PaymentDocumentStore store, 
     {
         ValidatePeriod(input);
         return Commands.ExecuteAsync(actor, key, new { operation = "payment:create", input },
-            async () => { await store.RequireAsync(actor, "PAYMENT_CREATE", ct); await store.RequireContractOwnerAsync(actor, input.ContractId, ct); },
+            async () => { await store.RequireBillingContractAsync(actor, input.ContractId, ct); },
             async () =>
             {
                 var contract = await store.LockContractAsync(input.ContractId, ct);
-                if (contract.OwnerAccountId != actor) throw new WorkflowException(403, "FORBIDDEN");
                 if (contract.Status != "Active") throw WorkflowException.Conflict("CONTRACT_NOT_ACTIVE");
                 var snapshot = await source.ReadAsync(input.ContractId, input.PeriodStart, input.PeriodEnd, ct);
                 ValidateSource(snapshot, input, contract.Version, contract.CurrencyCode);

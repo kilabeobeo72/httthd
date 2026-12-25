@@ -14,6 +14,9 @@ export function BPackageManagement({ mode, permissions }: { mode: Mode; permissi
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(false);
+  const [page, setPage] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
+  const [priceSearch, setPriceSearch] = useState('');
   const [priceForm, setPriceForm] = useState<PriceInput>(emptyPrice);
   const [volumeForm, setVolumeForm] = useState<VolumeInput>(emptyVolume);
   const [editingPrice, setEditingPrice] = useState<PriceList | null>(null);
@@ -29,11 +32,15 @@ export function BPackageManagement({ mode, permissions }: { mode: Mode; permissi
 
   async function reload() {
     setLoading(true); setError('');
-    try { if (mode === 'prices') setPrices((await pricingGateway.prices()).items); else setVolumes((await pricingGateway.volumes()).items); }
+    try {
+      if (mode === 'prices') { const result = await pricingGateway.prices(priceSearch, page); setPrices(result.items); setTotalCount(result.totalCount); }
+      else { const result = await pricingGateway.volumes('', page); setVolumes(result.items); setTotalCount(result.totalCount); }
+    }
     catch (cause) { setError(cause instanceof Error ? cause.message : 'Không thể tải dữ liệu.'); }
     finally { setLoading(false); }
   }
-  useEffect(() => { setEditingPrice(null); setEditingVolume(null); void reload(); }, [mode]);
+  useEffect(() => { setEditingPrice(null); setEditingVolume(null); setPage(1); }, [mode]);
+  useEffect(() => { void reload(); }, [mode, page, priceSearch]);
 
   function startPriceEdit(row: PriceList) {
     setEditingPrice(row);
@@ -82,15 +89,23 @@ export function BPackageManagement({ mode, permissions }: { mode: Mode; permissi
     <div className="b-package__header"><div><p className="b-package__eyebrow">GÓI B · F4 + F5</p><h2>{mode === 'prices' ? 'Bảng giá' : 'Sản lượng'}</h2><p>{mode === 'prices' ? 'Quản lý phiên bản, phạm vi và hiệu lực đơn giá.' : 'Ghi nhận, đối soát và khóa sản lượng theo kỳ.'}</p></div><button type="button" onClick={() => void reload()} disabled={loading}>Tải lại</button></div>
     {error && <p className="b-package__error" role="alert">{error}</p>}{notice && <p className="b-package__notice" role="status">{notice}</p>}
     {mode === 'prices' ? <>
+      <div className="b-package__toolbar"><label>Tìm bảng giá<input value={priceSearch} onChange={e => { setPriceSearch(e.target.value); setPage(1); }} placeholder="Mã hoặc dịch vụ" /></label><span>{totalCount} hồ sơ</span></div>
       {(canCreatePrice || (editingPrice && canUpdatePrice)) && <form className="b-package__form" onSubmit={savePrice}><h3>{editingPrice ? `Chỉnh sửa ${editingPrice.code}` : 'Tạo bảng giá Draft'}</h3><p className="b-package__hint">Phải nhập một trong hai phạm vi: ID hợp đồng hoặc ID khách hàng.</p><div className="b-package__grid">
         <label>Hợp đồng (ID)<input value={priceForm.contractId ?? ''} onChange={e => setPriceForm({ ...priceForm, contractId: e.target.value || null })} /></label><label>Khách hàng (ID)<input value={priceForm.customerId ?? ''} onChange={e => setPriceForm({ ...priceForm, customerId: e.target.value || null })} /></label><label>Mã dịch vụ<input required value={priceForm.serviceCode} onChange={e => setPriceForm({ ...priceForm, serviceCode: e.target.value })} /></label><label>Tên dịch vụ<input required value={priceForm.serviceName} onChange={e => setPriceForm({ ...priceForm, serviceName: e.target.value })} /></label><label>Đơn vị<input required value={priceForm.unit} onChange={e => setPriceForm({ ...priceForm, unit: e.target.value })} /></label><label>Đơn giá<input required inputMode="decimal" value={priceForm.unitPrice} onChange={e => setPriceForm({ ...priceForm, unitPrice: e.target.value })} /></label><label>Thuế (%)<input required inputMode="decimal" value={priceForm.taxRate} onChange={e => setPriceForm({ ...priceForm, taxRate: e.target.value })} /></label><label>Từ ngày<input required type="date" value={priceForm.effectiveFrom} onChange={e => setPriceForm({ ...priceForm, effectiveFrom: e.target.value })} /></label><label>Đến ngày<input required type="date" value={priceForm.effectiveTo} onChange={e => setPriceForm({ ...priceForm, effectiveTo: e.target.value })} /></label>
       </div><button className="b-primary" type="submit">{editingPrice ? 'Lưu thay đổi' : 'Tạo bảng giá'}</button>{editingPrice && <button type="button" onClick={cancelEdit}>Hủy chỉnh sửa</button>}</form>}
       <div className="b-package__table"><table><thead><tr><th>Mã</th><th>Dịch vụ</th><th>Đơn giá</th><th>Hiệu lực</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>{prices.map(row => <tr key={row.id}><td>{row.code}</td><td>{row.serviceCode}<small>{row.serviceName} · {row.unit}</small></td><td>{row.unitPrice} · VAT {row.taxRate}%</td><td>{row.effectiveFrom} → {row.effectiveTo}</td><td><span className={`b-status b-status--${row.status.toLowerCase()}`}>{row.status}</span></td><td>{canUpdatePrice && (row.status === 'Draft' || row.status === 'RevisionRequested') && <button type="button" onClick={() => startPriceEdit(row)}>Sửa</button>}{canSubmitPrice && (row.status === 'Draft' || row.status === 'RevisionRequested') && <button type="button" onClick={() => void submitPrice(row)}>Trình duyệt</button>}</td></tr>)}{!loading && prices.length === 0 && <tr><td colSpan={6}>Chưa có bảng giá.</td></tr>}</tbody></table></div>
+      <Pager page={page} totalCount={totalCount} pageSize={20} onPageChange={setPage} />
     </> : <>
       {canInputVolume && <form className="b-package__form" onSubmit={saveVolume}><h3>{editingVolume ? `Chỉnh sửa ${editingVolume.code}` : 'Ghi nhận sản lượng Draft'}</h3><div className="b-package__grid"><label>Hợp đồng (ID)<input required value={volumeForm.contractId} onChange={e => setVolumeForm({ ...volumeForm, contractId: e.target.value })} /></label><label>Mã dịch vụ<input required value={volumeForm.serviceCode} onChange={e => setVolumeForm({ ...volumeForm, serviceCode: e.target.value })} /></label><label>Tên dịch vụ<input required value={volumeForm.serviceName} onChange={e => setVolumeForm({ ...volumeForm, serviceName: e.target.value })} /></label><label>Đơn vị<input required value={volumeForm.unit} onChange={e => setVolumeForm({ ...volumeForm, unit: e.target.value })} /></label><label>Số lượng<input required inputMode="decimal" value={volumeForm.quantity} onChange={e => setVolumeForm({ ...volumeForm, quantity: e.target.value })} /></label><label>Chứng từ<input value={volumeForm.sourceDocument ?? ''} onChange={e => setVolumeForm({ ...volumeForm, sourceDocument: e.target.value })} /></label><label>Từ ngày<input required type="date" value={volumeForm.periodStart} onChange={e => setVolumeForm({ ...volumeForm, periodStart: e.target.value })} /></label><label>Đến ngày<input required type="date" value={volumeForm.periodEnd} onChange={e => setVolumeForm({ ...volumeForm, periodEnd: e.target.value })} /></label></div><button className="b-primary" type="submit">{editingVolume ? 'Lưu thay đổi' : 'Ghi nhận'}</button>{editingVolume && <button type="button" onClick={cancelEdit}>Hủy chỉnh sửa</button>}</form>}
       <div className="b-package__table"><table><thead><tr><th>Mã</th><th>Dịch vụ</th><th>Kỳ</th><th>Số lượng</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>{volumes.map(row => <tr key={row.id}><td>{row.code}</td><td>{row.serviceCode}<small>{row.serviceName} · {row.unit}</small></td><td>{row.periodStart} → {row.periodEnd}</td><td>{row.quantity}</td><td><span className={`b-status b-status--${row.status.toLowerCase()}`}>{row.status}</span></td><td>{canInputVolume && row.status === 'Draft' && <button type="button" onClick={() => startVolumeEdit(row)}>Sửa</button>}{canConfirm && row.status === 'Draft' && <button type="button" onClick={() => void volumeAction(row, 'confirm')}>Xác nhận</button>}{canLock && row.status === 'Confirmed' && <button type="button" onClick={() => void volumeAction(row, 'lock')}>Khóa kỳ</button>}{canReopen && row.status === 'Locked' && <button type="button" onClick={() => void volumeAction(row, 'reopen')}>Mở lại kỳ</button>}</td></tr>)}{!loading && volumes.length === 0 && <tr><td colSpan={6}>Chưa có sản lượng.</td></tr>}</tbody></table></div>
+      <Pager page={page} totalCount={totalCount} pageSize={20} onPageChange={setPage} />
     </>}
   </section>;
+}
+
+function Pager({ page, totalCount, pageSize, onPageChange }: { page: number; totalCount: number; pageSize: number; onPageChange: (page: number) => void }) {
+  const pageCount = Math.max(1, Math.ceil(totalCount / pageSize));
+  return <div className="b-package__pager"><button type="button" disabled={page <= 1} onClick={() => onPageChange(page - 1)}>Trang trước</button><span>Trang {page}/{pageCount}</span><button type="button" disabled={page >= pageCount} onClick={() => onPageChange(page + 1)}>Trang sau</button></div>;
 }
 
 export function PriceListReview({ id, onBack }: { id: string; onBack: () => void }) {

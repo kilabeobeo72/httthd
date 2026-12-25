@@ -25,7 +25,7 @@ Body giá gồm `customerId?`, `contractId?`, `serviceId?`, `serviceCode`, `serv
 | PUT | `/api/volumes/{id}` | `VOLUME_INPUT` | Sửa Draft, `version` trong body |
 | POST | `/api/volumes/{id}/confirm` | `VOLUME_CONFIRM_SUBMIT` | Xác nhận |
 | POST | `/api/volumes/{id}/lock` | `VOLUME_LOCK` | Khóa kỳ |
-| POST | `/api/volumes/{id}/reopen` | `VOLUME_LOCK` | Mở lại bằng quyền đặc biệt |
+| POST | `/api/volumes/{id}/reopen` | `VOLUME_UNLOCK` | Mở lại bằng quyền đặc biệt |
 
 Body sản lượng gồm `contractId`, `serviceId?`, `serviceCode`, `serviceName`, `unit`, `quantity`, `periodStart`, `periodEnd`, `sourceDocument?`, `version?`.
 

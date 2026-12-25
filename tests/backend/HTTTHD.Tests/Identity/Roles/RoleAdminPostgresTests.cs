@@ -35,13 +35,13 @@ public sealed class RoleAdminPostgresTests
     }
 
     [PostgresFact]
-    public async Task ListPermissionsReturnsAll35CategorizedPermissions()
+    public async Task ListPermissionsReturnsAll36CategorizedPermissions()
     {
         await WithDatabaseAsync(async (db, service, _, _) =>
         {
             var permissions = await service.ListPermissionsAsync();
 
-            Assert.Equal(35, permissions.Count);
+            Assert.Equal(36, permissions.Count);
             Assert.All(permissions, p => Assert.False(string.IsNullOrWhiteSpace(p.Module)));
             Assert.Contains(permissions, p => p.Code == "USER_VIEW" && p.Module == "Quản trị hệ thống (US)");
             Assert.Contains(permissions, p => p.Code == "CONTRACT_CREATE" && p.Module == "Hợp đồng & Phụ lục");
