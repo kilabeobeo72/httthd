@@ -46,19 +46,15 @@ public sealed class PricingBillingSource(AppDbContext db, VolumeService volumes)
                 throw WorkflowException.Conflict("VOLUME_SPLIT_REQUIRED");
         }
         var codes = rows.Select(v => v.ServiceCode).Distinct().ToArray();
-        var prices = await db.PriceLists.AsNoTracking().Where(x => codes.Contains(x.ServiceCode) &&
-            x.Status == PriceListStatus.Approved && x.EffectiveFrom <= periodEnd && x.EffectiveTo >= periodStart &&
-            (x.ContractId == contractId || (x.ContractId == null && x.CustomerId == contract.CustomerId)))
-            .OrderByDescending(x => x.ContractId == contractId).ToListAsync(ct);
+        var prices = await PriceListService.ApprovedForPeriod(db, contractId, contract.CustomerId, periodStart, periodEnd)
+            .Where(x => codes.Contains(x.ServiceCode)).ToListAsync(ct);
         var lines = new List<BillingSourceLine>(rows.Count);
         foreach (var volume in rows)
         {
             var candidates = prices.Where(x => x.ServiceCode == volume.ServiceCode &&
                 x.EffectiveFrom <= volume.PeriodEnd && x.EffectiveTo >= volume.PeriodStart).ToList();
-            if (candidates.Count == 0) throw WorkflowException.Conflict("PRICELIST_NOT_FOUND");
-            var matching = candidates.Where(x => string.Equals(x.Unit, volume.Unit, StringComparison.OrdinalIgnoreCase)).ToList();
-            if (matching.Count == 0) throw WorkflowException.Conflict("PRICELIST_UNIT_MISMATCH");
-            var price = matching[0];
+            var price = PriceListService.MatchUnit(candidates, volume.Unit)
+                ?? throw WorkflowException.Conflict("PRICELIST_NOT_FOUND");
             if (price.EffectiveFrom > volume.PeriodStart || price.EffectiveTo < volume.PeriodEnd)
                 throw WorkflowException.Conflict("VOLUME_SPLIT_REQUIRED");
 

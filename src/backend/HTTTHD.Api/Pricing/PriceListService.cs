@@ -17,6 +17,20 @@ namespace HTTTHD.Api.Pricing;
 public sealed class PriceListService(AppDbContext db, RecordScopeService scopes, CodeSequenceService sequences,
     AuditWriter audit, TimeProvider clock, IPermissionService permissions)
 {
+    internal static IQueryable<PriceList> ApprovedForPeriod(AppDbContext context, Guid contractId, Guid customerId,
+        DateOnly start, DateOnly end) =>
+        context.PriceLists.AsNoTracking().Where(x => x.Status == PriceListStatus.Approved &&
+            x.EffectiveFrom <= end && x.EffectiveTo >= start &&
+            (x.ContractId == contractId || (x.ContractId == null && x.CustomerId == customerId)))
+            .OrderByDescending(x => x.ContractId == contractId);
+
+    internal static PriceList? MatchUnit(IReadOnlyList<PriceList> candidates, string unit)
+    {
+        if (candidates.Count == 0) return null;
+        return candidates.FirstOrDefault(x => string.Equals(x.Unit, unit, StringComparison.OrdinalIgnoreCase))
+            ?? throw WorkflowException.Conflict("PRICELIST_UNIT_MISMATCH");
+    }
+
     private IQueryable<PriceList> VisibleRows(Guid actor, bool all) => all ? db.PriceLists :
         db.PriceLists.Where(row => row.OwnerAccountId == actor ||
             db.ApprovalInstances.Any(instance => instance.DocumentType == "PriceList" &&

@@ -29,3 +29,19 @@ it('không cho mở lại sản lượng đã lập thanh toán', async () => {
   expect(await screen.findByText('Đã lập thanh toán')).toBeVisible();
   expect(screen.queryByText('Mở lại kỳ')).toBeNull();
 });
+
+it('giữ thao tác sửa nháp khi xác nhận bị chặn vì sai đơn vị', async () => {
+  const user = userEvent.setup();
+  const row = { id: 'vol', code: 'SL2', status: 'Draft', unit: 'kg', quantity: '2', version: 1,
+    periodStart: '2027-01-01', periodEnd: '2027-01-02' } as Volume;
+  vi.spyOn(pricingGateway, 'volumes').mockResolvedValue({ items: [row], page: 1, pageSize: 15, totalCount: 1 });
+  vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+    new Response(JSON.stringify({ code: 'PRICELIST_UNIT_MISMATCH' }), { status: 409 })
+  );
+  render(<BPackageManagement mode="volume" permissions={['VOLUME_VIEW', 'VOLUME_INPUT', 'VOLUME_CONFIRM_SUBMIT']} />);
+  await user.click(await screen.findByText('Xác nhận'));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Đơn vị sản lượng không khớp');
+  expect(screen.queryByText('Đã xác nhận')).toBeNull();
+  await user.click(screen.getByText('Sửa'));
+  expect(screen.getByLabelText('Đơn vị')).toHaveValue('kg');
+});

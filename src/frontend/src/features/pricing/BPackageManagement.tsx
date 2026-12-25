@@ -84,7 +84,7 @@ function EntryForm({ prices, editor, close, saved }: {
   return <form className="b-package__form" onSubmit={save}>
     <h3>{next ? 'Tạo phiên bản tiếp theo của ' : row ? 'Cập nhật ' : prices ? 'Tạo bảng giá' : 'Nhập sản lượng'}{row?.code}</h3>
     <p className="b-package__hint">{prices ? 'Nhập số không có dấu phân cách hàng nghìn. Giá mới bắt đầu sau ngày hết hạn của giá cũ.'
-      : 'Nhập riêng từng đoạn nếu giá thay đổi giữa kỳ. Dùng đúng mã dịch vụ và đơn vị trên bảng giá.'}</p>
+      : 'Nhập riêng từng đoạn nếu giá thay đổi giữa kỳ. Có thể lưu nháp, nhưng khi xác nhận phải dùng đúng đơn vị của bảng giá đã duyệt.'}</p>
     <div className="b-package__grid">
       {row ? <label>{row.contractId ? 'Hợp đồng' : 'Khách hàng'}<input readOnly value={row.scopeCode ?? ''} /></label>
         : <ScopePicker prices={prices} />}

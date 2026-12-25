@@ -68,7 +68,7 @@ public sealed class VolumeService(AppDbContext db, RecordScopeService scopes, Co
         await RequireAsync(actor, "VOLUME_INPUT", ct);
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         var value = await NormalizeAsync(actor, input, ct);
-        var row = await LockOwnedAsync(actor, id, ct);
+        var row = await LockAssignedAsync(actor, id, ct);
         if (row.ContractId != input.ContractId) throw WorkflowException.Invalid("contractId", "IMMUTABLE");
         if (row.Status is not "Draft") throw WorkflowException.Conflict("VOLUME_NOT_EDITABLE");
         if (row.Version != version) throw WorkflowException.Conflict("CONCURRENT_UPDATE");
@@ -117,12 +117,20 @@ public sealed class VolumeService(AppDbContext db, RecordScopeService scopes, Co
             ?? throw new WorkflowException(404, "VOLUME_NOT_FOUND");
         var (contract, active) = await ContractLifecycleService.LockAsync(db, contractId, ct);
         if (!active) throw WorkflowException.Conflict("CUSTOMER_SUSPENDED");
-        var row = await LockOwnedAsync(actor, id, ct);
+        var row = await LockAssignedAsync(actor, id, ct);
         await ValidateDatesAsync(contract, row.PeriodStart, row.PeriodEnd, ct);
         if (target == "Draft" && row.ReservedPaymentId != null) throw WorkflowException.Conflict("VOLUME_ALREADY_BILLED");
         if (row.Version != version) throw WorkflowException.Conflict("CONCURRENT_UPDATE");
         if ((target == "Confirmed" && row.Status != "Draft") || (target == "Locked" && row.Status != "Confirmed") ||
             (target == "Draft" && row.Status != (action == "VOLUME_UNCONFIRM" ? "Confirmed" : "Locked"))) throw WorkflowException.Conflict("VOLUME_INVALID_TRANSITION");
+        if (target == "Confirmed")
+        {
+            // An approved tariff is optional here, but mandatory for F6 to determine VAT.
+            var candidates = await PriceListService.ApprovedForPeriod(db, contractId, row.CustomerId,
+                    row.PeriodStart, row.PeriodEnd)
+                .Where(x => x.ServiceCode == row.ServiceCode).ToListAsync(ct);
+            PriceListService.MatchUnit(candidates, row.Unit);
+        }
         var before = Snapshot(row); var now = clock.GetUtcNow(); row.Status = target; row.Version++; row.UpdatedAtUtc = now;
         if (target == "Confirmed") { row.ConfirmedBy = actor; row.ConfirmedAtUtc = now; }
         if (target == "Locked") { row.LockedBy = actor; row.LockedAtUtc = now; }
@@ -139,7 +147,7 @@ public sealed class VolumeService(AppDbContext db, RecordScopeService scopes, Co
         return row;
     }
 
-    private async Task<VolumeEntry> LockOwnedAsync(Guid actor, Guid id, CancellationToken ct)
+    private async Task<VolumeEntry> LockAssignedAsync(Guid actor, Guid id, CancellationToken ct)
     {
         var row = await db.VolumeEntries.FromSqlInterpolated($"SELECT * FROM \"VolumeEntries\" WHERE \"Id\" = {id} FOR UPDATE")
             .SingleOrDefaultAsync(ct) ?? throw new WorkflowException(404, "VOLUME_NOT_FOUND");

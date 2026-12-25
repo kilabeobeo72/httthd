@@ -11,6 +11,9 @@
 | VOL-02 | Chỉ Draft được sửa | `VOLUME_NOT_EDITABLE` |
 | VOL-03 | Nháp → Xác nhận → Khóa. Có thể rút xác nhận trước khóa nếu chưa lập thanh toán | `VOLUME_INVALID_TRANSITION` |
 | VOL-04 | Mở Locked cần `VOLUME_UNLOCK` và phải audit | Kiểm tra quyền, status, audit |
+| VOL-05 | An và Bình cùng được giao. Bình sửa và xác nhận nháp An nhập, hoặc An tự xác nhận nếu có quyền | Giữ người tạo, lưu đúng người xác nhận |
+| VOL-06 | Giá đã duyệt tính theo container, nhập kg | Cho lưu nháp, từ chối xác nhận với `PRICELIST_UNIT_MISMATCH`. Sửa đúng đơn vị rồi xác nhận lại |
+| PAY-04 | Chỉ có giá phụ lục, thiếu bảng giá cơ sở đã duyệt để lấy VAT | `PRICELIST_NOT_FOUND`, chưa giữ chỗ sản lượng |
 | PAY-01 | F6 dùng giá Approved và volume Confirmed/Locked đúng kỳ | `PRICELIST_NOT_FOUND`/`VOLUME_NOT_CONFIRMED` |
 | PAY-02 | Snapshot giữ revision giá, revision volume, đơn giá và số lượng | Kiểm tra sau khi nguồn đổi |
 | PAY-03 | Không giữ cùng volume cho hai payment | `VOLUME_ALREADY_BILLED` |

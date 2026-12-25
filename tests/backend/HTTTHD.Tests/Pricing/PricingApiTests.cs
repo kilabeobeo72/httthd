@@ -65,6 +65,13 @@ public sealed class PricingApiTests
             new { version = 2 });
         Assert.Equal("Locked", locked.Str("status"));
 
+        var accounting = await api.LoginAsync("accounting1");
+        var january = $"/api/payments/source?contractId={contractId}&periodStart=2026-01-01&periodEnd=2026-01-31";
+        Assert.Equal(HttpStatusCode.Forbidden, (await api.CallAsync(HttpMethod.Get, january, owner)).Status);
+        Assert.Equal(HttpStatusCode.NotFound, (await api.CallAsync(HttpMethod.Get, january, accounting)).Status);
+        Assert.Equal(HttpStatusCode.NotFound, (await api.CallAsync(HttpMethod.Post, "/api/payments", accounting,
+            new { contractId, periodStart = "2026-01-01", periodEnd = "2026-01-31" },
+            idempotencyKey: Guid.NewGuid().ToString())).Status);
         await ContractLifecyclePostgresTests.AddRole(api, "sales1", "ACCOUNTING");
         var preview = await api.CallAsync(HttpMethod.Get,
             $"/api/payments/source?contractId={contractId}&periodStart=2026-01-01&periodEnd=2026-01-31", owner);
@@ -82,7 +89,16 @@ public sealed class PricingApiTests
             contractId, serviceCode = "CONT_HANDLING", serviceName = "Bốc xếp", unit = "kg",
             quantity = "12", periodStart = "2026-02-01", periodEnd = "2026-02-28"
         });
-        await api.CallAsync(HttpMethod.Post, $"/api/volumes/{wrongUnit.Str("id")}/confirm", operations, new { version = 1 });
+        Assert.Equal(HttpStatusCode.Created, wrongUnit.Status);
+        var path = $"/api/volumes/{wrongUnit.Str("id")}";
+        var rejected = await api.CallAsync(HttpMethod.Post, path + "/confirm", operations, new { version = 1 });
+        Assert.Equal(HttpStatusCode.Conflict, rejected.Status);
+        Assert.Equal("PRICELIST_UNIT_MISMATCH", rejected.Str("code"));
+        Assert.Equal("Draft", (await api.CallAsync(HttpMethod.Get, path, operations)).Str("status"));
+
+        // Simulate legacy data confirmed before the unit check was introduced.
+        await api.Db.VolumeEntries.Where(x => x.Id == wrongUnit.Body.GetProperty("id").GetGuid())
+            .ExecuteUpdateAsync(set => set.SetProperty(x => x.Status, "Confirmed").SetProperty(x => x.Version, 2));
         var partial = await api.CallAsync(HttpMethod.Get,
             $"/api/payments/source?contractId={contractId}&periodStart=2026-02-01&periodEnd=2026-02-14", owner);
         Assert.Equal("VOLUME_SPLIT_REQUIRED", partial.Str("code"));
@@ -91,6 +107,20 @@ public sealed class PricingApiTests
         Assert.Equal("PRICELIST_UNIT_MISMATCH", mismatch.Str("code"));
         var withdrawn = await api.CallAsync(HttpMethod.Post, $"/api/volumes/{wrongUnit.Str("id")}/unconfirm", operations, new { version = 2 });
         Assert.Equal("Draft", withdrawn.Str("status"));
+
+        var peerId = await ContractLifecyclePostgresTests.AddRole(api, "sales2", "OPERATIONS");
+        await api.CallAsync(HttpMethod.Put, $"/api/volumes/assignments/{contractId}", owner,
+            new { accountId = peerId, assigned = true });
+        var corrected = await api.CallAsync(HttpMethod.Put, path, reviewer, new
+        {
+            contractId, serviceCode = "CONT_HANDLING", serviceName = "Bốc xếp", unit = "CONTAINER",
+            quantity = "12", periodStart = "2026-02-01", periodEnd = "2026-02-28", version = 3
+        });
+        Assert.Equal(HttpStatusCode.OK, corrected.Status);
+        var peerConfirmed = await api.CallAsync(HttpMethod.Post, path + "/confirm", reviewer, new { version = 4 });
+        Assert.Equal("Confirmed", peerConfirmed.Str("status"));
+        Assert.Equal(peerId, peerConfirmed.Body.GetProperty("confirmedBy").GetGuid());
+        Assert.Equal(wrongUnit.Str("ownerAccountId"), peerConfirmed.Str("ownerAccountId"));
 
         var changeDate = new DateOnly(2026, 3, 15);
         api.Db.ContractChanges.Add(new()
@@ -159,6 +189,37 @@ public sealed class PricingApiTests
         Assert.Equal(HttpStatusCode.NotFound, (await api.CallAsync(HttpMethod.Get, $"/api/volumes/{volume.Str("id")}", operations)).Status);
         Assert.Equal(HttpStatusCode.Forbidden, (await api.CallAsync(HttpMethod.Post,
             $"/api/volumes/{volume.Str("id")}/confirm", operations, new { version = 4 })).Status);
+    });
+
+    [PostgresFact]
+    public Task Addendum_price_alone_cannot_supply_tax_for_billing() => ApiHarness.WithApiAsync(async api =>
+    {
+        var owner = await api.LoginAsync("sales1");
+        var contractId = await WorkflowApiTests.ContractAsync(api, owner);
+        var id = Guid.Parse(contractId);
+        await api.Db.Contracts.Where(x => x.Id == id).ExecuteUpdateAsync(s => s.SetProperty(x => x.Status, "Active"));
+        var operations = await AssignOperationsAsync(api, owner, contractId);
+        var sales = await ContractLifecyclePostgresTests.AddRole(api, "sales1", "ACCOUNTING");
+        var date = new DateOnly(2026, 2, 1);
+        api.Db.ContractChanges.Add(new()
+        {
+            Id = Guid.NewGuid(), ContractId = id, OwnerAccountId = sales, Code = "PL-NO-VAT", Status = "Approved",
+            RequestedDate = date, EffectiveDate = date,
+            ServicesJson = """[{"serviceCode":"KHO","unit":"ngày","unitPrice":120000,"addsService":false}]"""
+        });
+        await api.Db.SaveChangesAsync();
+        var draft = await api.CallAsync(HttpMethod.Post, "/api/volumes", operations, new
+        {
+            contractId, serviceCode = "KHO", serviceName = "Lưu kho", unit = "ngày",
+            quantity = "1", periodStart = "2026-02-01", periodEnd = "2026-02-01"
+        });
+        var result = await api.CallAsync(HttpMethod.Post, $"/api/volumes/{draft.Str("id")}/confirm", operations, new { version = 1 });
+        Assert.Equal("Confirmed", result.Str("status"));
+        var bill = await api.CallAsync(HttpMethod.Post, "/api/payments", owner,
+            new { contractId, periodStart = "2026-02-01", periodEnd = "2026-02-01" },
+            idempotencyKey: Guid.NewGuid().ToString());
+        Assert.Equal("PRICELIST_NOT_FOUND", bill.Str("code"));
+        Assert.Null((await api.Db.VolumeEntries.SingleAsync(x => x.ContractId == id)).ReservedPaymentId);
     });
 
     private static async Task PublishPriceWorkflowAsync(ApiHarness.ApiContext api, string admin, string reviewer)
