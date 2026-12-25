@@ -43,11 +43,13 @@ builder.Services.AddSingleton<IContractFileStore>(new LocalContractFileStore(
     ?? Path.Combine(builder.Environment.ContentRootPath, "App_Data", "contract-files")));
 builder.Services.AddScoped<ContractAttachmentService>();
 builder.Services.AddWorkflowServices();
+builder.Services.AddContractLifecycle();
 builder.Services.AddPaymentServices(
     builder.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("Payments:SampleBillingSource:Enabled"));
 builder.Services.AddPricingServices();
 builder.Services.AddBusinessAssistantServices();
 builder.Services.AddHostedService<WorkflowOutboxWorker>();
+builder.Services.AddHostedService<ContractLifecycleWorker>();
 builder.Services.AddAuthCors(builder.Configuration);
 builder.Services.AddScoped<IConversationRepository, EfConversationRepository>();
 builder.Services.AddScoped<ConversationService>();
@@ -85,6 +87,7 @@ app.MapRoleEndpoints();
 app.MapAuditEndpoints();
 app.MapCustomerEndpoints();
 app.MapContractEndpoints();
+app.MapContractChangeEndpoints();
 app.MapWorkflowEndpoints();
 app.MapPaymentEndpoints();
 app.MapPricingEndpoints();

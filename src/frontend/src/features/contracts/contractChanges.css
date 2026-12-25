@@ -1,0 +1,42 @@
+.contract-change-form fieldset {
+  display: grid;
+  gap: .8rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.contract-change-form label {
+  display: grid;
+  gap: .3rem;
+}
+
+.contract-change-form input:not([type='checkbox']),
+.contract-change-form textarea {
+  width: 100%;
+  max-width: 38rem;
+  padding: .55rem;
+  color: inherit;
+  font: inherit;
+}
+
+.contract-change-form .contract-change-service {
+  padding: .8rem;
+  border: 1px solid currentColor;
+}
+
+.contract-change-form .contract-change-check,
+.contract-change-actions {
+  display: flex;
+  gap: .55rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.contract-change-actions {
+  margin-block: .65rem;
+}
+
+.contract-change-list li {
+  margin-block: .45rem;
+}

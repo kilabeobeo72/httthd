@@ -41,6 +41,8 @@ public sealed class Contract
     public DateTimeOffset CreatedAtUtc { get; set; }
     public DateTimeOffset UpdatedAtUtc { get; set; }
     public int Version { get; set; }
+    public Guid? RevisedFromId { get; set; }
+    public DateOnly? EffectiveStartDate { get; set; }
 }
 
 public sealed class Currency

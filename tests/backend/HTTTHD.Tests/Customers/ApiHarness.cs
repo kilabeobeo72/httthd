@@ -109,7 +109,8 @@ internal static class ApiHarness
         }
     }
 
-    public static async Task WithApiAsync(Func<ApiContext, Task> run, Action<IServiceCollection>? configureServices = null)
+    public static async Task WithApiAsync(Func<ApiContext, Task> run, Action<IServiceCollection>? configureServices = null,
+        TimeProvider? testClock = null)
     {
         var connection = new NpgsqlConnectionStringBuilder(
             Environment.GetEnvironmentVariable("HTTTHD_TEST_POSTGRES")) { Database = "postgres" };
@@ -134,26 +135,25 @@ internal static class ApiHarness
             AddAccount(db, passwords, "nobody", 3, null);
             await db.SaveChangesAsync();
 
-            TimeProvider clock = TimeProvider.System;
+            var clock = testClock ?? TimeProvider.System;
             var options = new AuthSessionOptions(TimeSpan.FromHours(8), TimeSpan.FromDays(7), TimeSpan.FromMinutes(30));
-            var scopes = new RecordScopeService(db);
-            var sequences = new CodeSequenceService(db);
             var builder = WebApplication.CreateBuilder();
             builder.Environment.EnvironmentName = "Testing";
             builder.WebHost.UseTestServer();
             builder.Services.AddSingleton(clock);
             builder.Services.AddSingleton(new AuthService(new EfAuthStore(db), passwords, clock, options));
             builder.Services.AddSingleton<IPermissionService>(new PermissionService(db));
-            builder.Services.AddSingleton(new CustomerService(db, scopes, sequences, clock));
-            builder.Services.AddSingleton(new ContractService(db, scopes, sequences, clock));
             var fileStore = new InMemoryFileStore();
-            builder.Services.AddSingleton(new ContractAttachmentService(db, scopes, fileStore, clock));
             builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connection.ConnectionString));
             builder.Services.AddScoped<IPermissionService, PermissionService>();
             builder.Services.AddScoped<RecordScopeService>();
             builder.Services.AddScoped<CodeSequenceService>();
             builder.Services.AddSingleton<IContractFileStore>(fileStore);
+            builder.Services.AddScoped<CustomerService>();
+            builder.Services.AddScoped<ContractService>();
+            builder.Services.AddScoped<ContractAttachmentService>();
             builder.Services.AddWorkflowServices();
+            builder.Services.AddContractLifecycle();
             builder.Services.AddPaymentServices();
             builder.Services.AddPricingServices();
             builder.Services.AddBusinessAssistantServices();
@@ -162,6 +162,7 @@ internal static class ApiHarness
             app.MapAuthEndpoints();
             app.MapCustomerEndpoints();
             app.MapContractEndpoints();
+            app.MapContractChangeEndpoints();
             app.MapWorkflowEndpoints();
             app.MapPaymentEndpoints();
             app.MapPricingEndpoints();

@@ -24,6 +24,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<CodeSequence> CodeSequences => Set<CodeSequence>();
     public DbSet<Currency> Currencies => Set<Currency>();
     public DbSet<Contract> Contracts => Set<Contract>();
+    public DbSet<ContractChange> ContractChanges => Set<ContractChange>();
     public DbSet<ContractAttachment> ContractAttachments => Set<ContractAttachment>();
     public DbSet<WorkflowDocumentType> WorkflowDocumentTypes => Set<WorkflowDocumentType>();
     public DbSet<WorkflowDefinition> WorkflowDefinitions => Set<WorkflowDefinition>();
@@ -46,6 +47,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         modelBuilder.ConfigureWorkflow();
         modelBuilder.ConfigurePayments();
         modelBuilder.ConfigurePricing();
+        modelBuilder.ConfigureContractChanges();
 
         modelBuilder.Entity<Conversation>(entity =>
         {
@@ -210,6 +212,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             entity.Property(contract => contract.ServiceTerms).HasMaxLength(4000).IsRequired();
             entity.Property(contract => contract.Status).HasMaxLength(20).IsRequired();
             entity.HasIndex(contract => contract.Code).IsUnique();
+            entity.HasIndex(contract => contract.RevisedFromId).IsUnique();
+            entity.HasOne<Contract>().WithMany().HasForeignKey(contract => contract.RevisedFromId)
+                .OnDelete(DeleteBehavior.Restrict);
             entity.HasIndex(contract => contract.CustomerId);
             entity.HasIndex(contract => new { contract.OwnerAccountId, contract.CreatedAtUtc });
             entity.HasOne<Customer>().WithMany().HasForeignKey(contract => contract.CustomerId)
@@ -234,7 +239,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             entity.Property(file => file.FileName).HasMaxLength(255).IsRequired();
             entity.Property(file => file.ContentType).HasMaxLength(100).IsRequired();
             entity.Property(file => file.StorageKey).HasMaxLength(32).IsRequired();
-            entity.HasIndex(file => file.StorageKey).IsUnique();
+            // Rejected revisions get separate metadata referencing the same immutable PDF.
+            entity.HasIndex(file => file.StorageKey);
             entity.HasIndex(file => new { file.ContractId, file.RemovedAtUtc });
             entity.HasOne<Contract>().WithMany().HasForeignKey(file => file.ContractId)
                 .OnDelete(DeleteBehavior.Restrict);

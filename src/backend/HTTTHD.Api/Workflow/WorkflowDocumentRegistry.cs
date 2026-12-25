@@ -12,6 +12,7 @@ public interface IWorkflowDocumentHandler
     string ViewPermission { get; }
     string SubmitPermission { get; }
     string ErrorPrefix { get; }
+    string? RequiredAssigneeRole => null;
     string SubmissionOperation => $"submit:{DocumentType}";
     Task<WorkflowDocument> VisibleAsync(Guid actor, Guid id, CancellationToken ct);
     Task<WorkflowDocument> LockAsync(Guid id, CancellationToken ct);

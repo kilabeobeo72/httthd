@@ -4,7 +4,7 @@
 
 **User Story:** Là nhân viên Kinh doanh, tôi muốn lập hợp đồng với thông tin khách hàng, hiệu lực, giá trị, điều khoản và tệp đính kèm để chuẩn bị hồ sơ trình duyệt; chỉ sửa ở trạng thái cho phép.
 
-**Nguồn:** `../QTKD_DATH.pdf` mục 4.2, 5.1; bảng đánh giá `Danh_gia_US_26_10.xlsx` dòng US-03 (tệp người dùng cung cấp, hiện chưa được theo dõi trong repository). `../QTKD_DATH.xlsm` chỉ có kế hoạch US-20, không phân công/hạn cho US-03.
+Nguồn nghiệp vụ gồm [đề bài](../QTKD_DATH.pdf) mục 4.2 và 5.1, [quy tắc nghiệm thu US-03](rules-acceptance.md) và [thiết kế F2/F3](../f2-f3-contract-lifecycle-design.md). `../QTKD_DATH.xlsm` là kế hoạch US-20.
 
 ## Mục tiêu và tác nhân
 
