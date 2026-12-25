@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Icon } from '../../shared/ui/Icon';
 import { DeletePdfModal, ReplacePdfModal } from './ContractAttachmentModals';
-import type { AttachmentItem, ContractGateway, ContractItem } from './contractGateway';
+import type { AttachmentItem, ContractGateway, ContractItem, ContractVersionLink } from './contractGateway';
 import { ContractApiError } from './contractGateway';
 import { contractStatusLabel } from './contractStatusLabel';
 import { MAX_PDF_FILES, validatePdfFileClient } from './httpContractGateway';
 import { ContractApproval } from '../workflow/ContractApproval';
+import { ContractLifecycleActions } from './ContractLifecycleActions';
 
 type Props = {
   contract: ContractItem;
@@ -13,6 +14,7 @@ type Props = {
   gateway: ContractGateway;
   onBack: () => void;
   onEdit: () => void;
+  onOpenContract?: (link: ContractVersionLink) => void;
   onRefreshContract: () => Promise<void>;
   onBanner: (banner: { type: 'success' | 'error'; message: string }) => void;
   accountId?: string;
@@ -54,6 +56,7 @@ export function ContractDetailView({
   gateway,
   onBack,
   onEdit,
+  onOpenContract,
   onRefreshContract,
   onBanner,
   accountId,
@@ -194,7 +197,7 @@ export function ContractDetailView({
           <Icon name="info" size={18} />
           <span>
             {canUpdate
-              ? `Hợp đồng ở trạng thái ${contractStatusLabel(contract.status)}, chỉ được xem thông tin và tải tệp PDF.`
+              ? `Nội dung hợp đồng ở trạng thái ${contractStatusLabel(contract.status)} được khóa chỉnh sửa.`
               : 'Chế độ chỉ đọc. Bạn có quyền xem hợp đồng và tải PDF (CONTRACT_VIEW).'}
           </span>
         </div>
@@ -202,6 +205,8 @@ export function ContractDetailView({
 
       {permissions?.includes('CONTRACT_VIEW') && <ContractApproval contract={contract} accountId={accountId}
         permissions={permissions} onRefresh={onRefreshContract} />}
+      {permissions?.includes('CONTRACT_VIEW') && <ContractLifecycleActions key={contract.id} contract={contract}
+        accountId={accountId} permissions={permissions} onOpenContract={onOpenContract} onRefresh={onRefreshContract} />}
 
       {/* Contract Information Card */}
       <section className="ctr-card ctr-card--contract-info" aria-labelledby="ctr-detail-info">

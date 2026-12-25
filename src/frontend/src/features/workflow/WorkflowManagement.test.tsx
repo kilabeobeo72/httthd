@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { WorkflowManagement } from './WorkflowManagement';
 import { workflowGateway, type Approval } from './workflowGateway';
 import { paymentGateway } from '../payments/paymentGateway';
+import { contractChangeGateway } from '../contracts/contractChangeGateway';
 
 function item(code: string): Approval {
   return {
@@ -70,6 +71,24 @@ describe('WorkflowManagement inbox', () => {
     expect(await screen.findByText('Nguồn hồ sơ thanh toán')).toBeInTheDocument();
     expect(get).toHaveBeenCalledWith('payment-id');
   });
+  it.each(['ContractAddendum', 'ContractCancellation'] as const)(
+    'opens %s through its own reader',
+    async (documentType) => {
+      vi.spyOn(workflowGateway, 'inbox').mockResolvedValue({
+        page: 1, pageSize: 20, totalCount: 1,
+        items: [{ ...item('HS-001'), documentType, documentId: 'change-id' }],
+      });
+      const get = vi.spyOn(contractChangeGateway, 'get').mockRejectedValue(new Error('Nguồn hồ sơ hợp đồng'));
+      const payment = vi.spyOn(paymentGateway, 'get');
+      const user = userEvent.setup();
+      render(<WorkflowManagement mode="approvals" accountId="reviewer"
+        permissions={['CONTRACT_VIEW', 'APPROVAL_ACTION']} visibleNavItems={['approvals']} onNavigateTab={() => {}} />);
+      await user.click(await screen.findByRole('button', { name: 'Mở HS-001' }));
+      expect(await screen.findByText('Nguồn hồ sơ hợp đồng')).toBeInTheDocument();
+      expect(get).toHaveBeenCalledWith(documentType, 'change-id');
+      expect(payment).not.toHaveBeenCalled();
+    }
+  );
   it('returns to an available page when approvals on the last page disappear', async () => {
     let reduced = false;
     vi.spyOn(workflowGateway, 'inbox').mockImplementation(async (page = 1) => ({
