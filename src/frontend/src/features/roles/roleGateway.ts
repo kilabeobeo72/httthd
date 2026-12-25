@@ -1,3 +1,4 @@
+import { UserError } from '../userError';
 export type RoleItem = {
   id: string;
   code: string;
@@ -26,7 +27,7 @@ export type UpdateRoleData = {
   description?: string;
 };
 
-export class RoleApiError extends Error {
+export class RoleApiError extends UserError {
   constructor(
     message: string,
     public readonly status: number,

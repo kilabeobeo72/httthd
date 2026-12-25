@@ -16,12 +16,12 @@ export const APP_NAV_SECTIONS: NavSection[] = [
   {
     title: 'KHÔNG GIAN LÀM VIỆC',
     items: [
+      { id: 'approvals', label: 'Công việc của tôi', icon: 'check' },
       { id: 'overview', label: 'Tổng quan', icon: 'chart' },
       { id: 'customers', label: 'Khách hàng', icon: 'building' },
       { id: 'contracts', label: 'Hợp đồng', icon: 'file' },
       { id: 'payments', label: 'Thanh toán', icon: 'calculator' },
       { id: 'assistant', label: 'Trợ lý tiến độ', icon: 'file' },
-      { id: 'approvals', label: 'Việc cần duyệt', icon: 'check' },
       { id: 'prices', label: 'Bảng giá', icon: 'calculator' },
       { id: 'volume', label: 'Sản lượng', icon: 'box' },
     ],
@@ -65,7 +65,7 @@ export function AppSidebar({
 }: AppSidebarProps) {
   const handleItemClick = (id: string) => {
     onCloseSidebar();
-    if (id !== currentTab) {
+    if (id !== currentTab || ['approvals', 'contracts', 'prices', 'payments', 'volume'].includes(id)) {
       onNavigateTab?.(id);
     }
   };
@@ -95,12 +95,12 @@ export function AppSidebar({
           </div>
           <div className="app-sidebar__brand-text">
             <strong>ABC Logistics</strong>
-            <small>ENTERPRISE PLATFORM</small>
+            <small>QUẢN TRỊ KINH DOANH</small>
           </div>
         </div>
 
         {/* Navigation Sections */}
-        <nav className="app-sidebar__nav" aria-label="Menu chức năng">
+        <nav className="app-sidebar__nav" aria-label="Danh mục chức năng">
           {APP_NAV_SECTIONS.map((section) => ({
             ...section,
             items: section.items.filter((item) => !visibleItems || visibleItems.includes(item.id)),
@@ -136,7 +136,7 @@ export function AppSidebar({
             </span>
             <div className="app-sidebar__account-info">
               <strong title={displayName}>{displayName}</strong>
-              <small>{roleTitle}</small>
+              {roleTitle && roleTitle !== displayName && <small>{roleTitle}</small>}
             </div>
           </div>
         </div>

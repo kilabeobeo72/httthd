@@ -3,7 +3,7 @@ namespace HTTTHD.Api.Customers;
 public sealed record CustomerItem(
     Guid Id, string Code, string Name, string TaxCode, string? Address, string? Representative,
     string? ContactEmail, string? ContactPhone, string Status, Guid OwnerAccountId, string? OwnerUserName,
-    DateTimeOffset CreatedAtUtc, DateTimeOffset UpdatedAtUtc, int Version);
+    DateTimeOffset CreatedAtUtc, DateTimeOffset UpdatedAtUtc, int Version, string? OwnerFullName = null);
 
 public sealed record CustomerPage(IReadOnlyList<CustomerItem> Items, int Page, int PageSize, int TotalCount);
 

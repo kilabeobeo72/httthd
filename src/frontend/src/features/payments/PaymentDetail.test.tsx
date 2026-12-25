@@ -81,7 +81,7 @@ it('shows reconciled financial content after workflow status increments the docu
   );
   await screen.findByRole('heading', { name: payment.code });
   expect(screen.getByText(/Đã đối soát nội dung đã trình/)).toBeInTheDocument();
-  expect(screen.queryByText(/Chưa đối soát phiên bản hiện tại/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/Chưa đối soát/)).not.toBeInTheDocument();
 });
 
 it('saves edited strings with a reason and preserves the retry identity', async () => {
@@ -105,7 +105,7 @@ it('saves edited strings with a reason and preserves the retry identity', async 
     />
   );
   await user.click(await screen.findByRole('button', { name: 'Sửa các dòng' }));
-  const input = screen.getByRole('textbox', { name: 'Sản lượng KHO' });
+  const input = screen.getByRole('textbox', { name: 'Sản lượng (tấn)' });
   await user.clear(input);
   await user.type(input, '4.125');
   await user.type(screen.getByRole('textbox', { name: 'Lý do sửa' }), 'Đã đối chiếu');
@@ -143,8 +143,10 @@ it('shows correction actions after approval and keeps direct edit hidden', async
     />
   );
   await screen.findByText(/Đã ký/);
+  await user.click(screen.getByRole('button', { name: 'Điều chỉnh' }));
   expect(screen.queryByRole('button', { name: 'Sửa các dòng' })).not.toBeInTheDocument();
-  await user.type(screen.getByRole('textbox', { name: 'Lý do điều chỉnh hoặc hủy' }), 'Sai phí');
   await user.click(screen.getByRole('button', { name: 'Lập bảng thay thế đầy đủ' }));
+  await user.type(screen.getByRole('textbox', { name: 'Lý do điều chỉnh' }), 'Sai phí');
+  await user.click(screen.getByRole('button', { name: 'Xác nhận' }));
   await waitFor(() => expect(onOpen).toHaveBeenCalledWith('replacement'));
 });

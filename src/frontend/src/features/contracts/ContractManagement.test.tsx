@@ -1,3 +1,4 @@
+import { AuthApp } from '../auth/AuthApp';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -150,6 +151,97 @@ function createContractGatewayMock(overrides: Partial<ContractGateway> = {}): Co
 }
 
 describe('ContractManagement (US-03)', () => {
+  it('mở việc tại trang hợp đồng và trở về danh sách hợp đồng', async () => {
+    const user = userEvent.setup();
+    const contracts = createContractGatewayMock();
+    vi.stubGlobal('fetch', vi.fn(async (path: string) => new Response(JSON.stringify(
+      path === '/api/work-items' ? [{
+        type: 'Contract', id: draftContract.id, code: draftContract.code, subject: draftContract.customerName, action: 'Submit',
+      }] : []
+    ))));
+    try {
+      render(<AuthApp contractGateway={contracts} customerGateway={createCustomerGatewayMock()} gateway={{
+        currentSession: vi.fn().mockResolvedValue({ kind: 'normal', accountId: 'user-sales', displayName: 'An',
+          permissions: ['CONTRACT_VIEW', 'CONTRACT_UPDATE', 'CONTRACT_SUBMIT'] }),
+        login: vi.fn(), logout: vi.fn(), changePassword: vi.fn(),
+      }} />);
+      await user.click(await screen.findByRole('button', { name: 'Mở ' + draftContract.code }, { timeout: 5000 }));
+      expect(await screen.findByRole('heading', { name: 'Hợp đồng ' + draftContract.code })).toBeVisible();
+      expect(screen.getByRole('button', { name: 'Hợp đồng' })).toHaveAttribute('aria-current', 'page');
+      expect(screen.queryByText('Quay lại công việc')).toBeNull();
+      expect(contracts.list).not.toHaveBeenCalled();
+      const actions = within(screen.getByRole('region', { name: 'Tiến độ phê duyệt' }));
+      expect(await actions.findByRole('button', { name: 'Trình duyệt' })).toBeVisible();
+      expect(actions.getAllByRole('button')).toHaveLength(2);
+      await user.click(screen.getByRole('button', { name: 'Danh sách hợp đồng' }));
+      expect(await screen.findByRole('button', { name: draftContract.code })).toBeVisible();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('hiển thị thông tin và nút tạo PDF trực tiếp', async () => {
+    const user = userEvent.setup();
+    const customers = createCustomerGatewayMock();
+    vi.mocked(customers.get).mockResolvedValue(activeCustomer);
+    render(<ContractManagement gateway={createContractGatewayMock()} customerGateway={customers}
+      permissions={['CONTRACT_VIEW', 'CUSTOMER_VIEW']} />);
+    await user.click(await screen.findByRole('button', { name: draftContract.code }));
+    expect(await screen.findByText(activeCustomer.taxCode)).toBeInTheDocument();
+    const details = screen.getByRole('region', { name: 'Thông tin hợp đồng' });
+    const actions = within(screen.getByRole('group', { name: 'Thao tác hợp đồng' }));
+    expect(actions.getByRole('region', { name: 'Tiến độ phê duyệt' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Phê duyệt' })).toBeNull();
+    await user.click(await screen.findByText('Tài liệu hợp đồng'));
+    expect(within(details).getByRole('button', { name: 'Tạo PDF' })).toBeEnabled();
+    expect(details).toBeVisible();
+    expect(within(details).getByText('Giá trị hợp đồng')).toBeVisible();
+    expect(within(details).getByText('Điều khoản dịch vụ')).toBeVisible();
+    expect(actions.queryByText('Soạn PDF')).toBeNull();
+    expect(actions.queryByRole('button', { name: 'Tệp đính kèm' })).toBeNull();
+    expect(actions.queryByLabelText('Nơi ký')).toBeNull();
+  });
+
+  it.each([1, 10])('chỉ báo giới hạn khi xác nhận tải quá số tệp cho phép với %i tệp có sẵn', async count => {
+    const user = userEvent.setup();
+    const gw = createContractGatewayMock({
+      listAttachments: vi.fn().mockResolvedValue(Array.from({ length: count }, (_, i) => ({
+        ...sampleAttachments[0], id: String(i), fileName: 'tep-' + i + '.pdf',
+      }))),
+    });
+    render(<ContractManagement gateway={gw} customerGateway={createCustomerGatewayMock()}
+      permissions={['CONTRACT_VIEW', 'CONTRACT_UPDATE']} />);
+    await user.click(await screen.findByRole('button', { name: draftContract.code }));
+    await user.click(await screen.findByText('Tài liệu hợp đồng'));
+    await user.click(await screen.findByRole('button', { name: 'Tải PDF lên' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'Tải PDF lên' }));
+    const file = new File(['%PDF-1.4'], 'PhuLuc.pdf', { type: 'application/pdf' });
+    await user.upload(dialog.getByLabelText('Chọn PDF mới'), file);
+    expect(screen.queryByText(/tối đa|10 MB/i)).toBeNull();
+    expect(gw.uploadAttachment).not.toHaveBeenCalled();
+    await user.click(dialog.getByRole('button', { name: 'Tải lên' }));
+    if (count === 10) {
+      expect(await dialog.findByRole('alert')).toHaveTextContent('tối đa 10 tệp');
+      expect(gw.uploadAttachment).not.toHaveBeenCalled();
+    } else {
+      expect(gw.uploadAttachment).toHaveBeenCalledWith(draftContract.id, file);
+      expect(await screen.findByText('PhuLuc.pdf')).toBeVisible();
+      expect(screen.queryByRole('dialog')).toBeNull();
+    }
+  });
+
+  it('không truy vấn khách hàng khi chỉ có quyền xem hợp đồng', async () => {
+    const user = userEvent.setup();
+    const customers = createCustomerGatewayMock();
+    render(<ContractManagement gateway={createContractGatewayMock()} customerGateway={customers}
+      permissions={['CONTRACT_VIEW']} />);
+    await user.click(await screen.findByRole('button', { name: draftContract.code }));
+    await user.click(await screen.findByText('Tài liệu hợp đồng'));
+    expect(await screen.findByText('Tạo PDF')).toBeEnabled();
+    expect(customers.get).not.toHaveBeenCalled();
+    expect(screen.getByText(activeCustomer.name)).toBeVisible();
+  });
+
   it('distinguishes current payment terms from the original contract', async () => {
     const user = userEvent.setup();
     const gw = createContractGatewayMock({
@@ -178,7 +270,7 @@ describe('ContractManagement (US-03)', () => {
 
     expect(await screen.findByText('HD-2026-000001')).toBeInTheDocument();
     expect(screen.getByText('HD-2026-000002')).toBeInTheDocument();
-    expect(screen.getByText('Tạm dừng (KH Suspended)')).toBeInTheDocument();
+    expect(screen.getByText('Tạm dừng (KH tạm ngưng)')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Sửa HD-2026-000001' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Sửa HD-2026-000002' })).not.toBeInTheDocument();
   });
@@ -201,7 +293,8 @@ describe('ContractManagement (US-03)', () => {
     expect(screen.queryByRole('button', { name: /Sửa/i })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'HD-2026-000001' }));
-    expect(await screen.findByText('HopDong_v1.pdf')).toBeInTheDocument();
+    await user.click(await screen.findByText('Tài liệu hợp đồng'));
+    expect(await screen.findByText('HopDong_v1.pdf')).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Chỉnh sửa' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Tải PDF lên/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Thay PDF' })).not.toBeInTheDocument();
@@ -233,8 +326,8 @@ describe('ContractManagement (US-03)', () => {
     expect(within(custSelect).getByText(/KH-2026-000001/)).toBeInTheDocument();
     expect(within(custSelect).queryByText(/KH-2026-000002/)).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Lưu bản nháp (Draft)' }));
-    expect(screen.getByText('Vui lòng chọn khách hàng.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Tiếp tục' }));
+    expect(screen.getByText('Thiếu khách hàng.')).toBeInTheDocument();
     expect(gw.create).not.toHaveBeenCalled();
 
     await user.selectOptions(custSelect, 'cust-1');
@@ -242,10 +335,16 @@ describe('ContractManagement (US-03)', () => {
     await user.type(screen.getByLabelText(/Ngày kết thúc/i), '2026-12-31');
     await user.type(screen.getByLabelText(/Giá trị/i), '500000000');
     await user.type(screen.getByLabelText(/Số kỳ thanh toán/i), '6');
+    await user.click(screen.getByRole('button', { name: 'Tiếp tục' }));
+    expect(custSelect).not.toBeVisible();
     await user.type(screen.getByLabelText(/Điều khoản thanh toán/i), 'Thanh toán theo quý');
     await user.type(screen.getByLabelText(/Điều khoản dịch vụ/i), 'Vận tải đường bộ');
 
-    await user.click(screen.getByRole('button', { name: 'Lưu bản nháp (Draft)' }));
+    expect(screen.queryByRole('button', { name: 'Tệp đính kèm' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Bước trước' }));
+    await user.click(screen.getByRole('button', { name: 'Tiếp tục' }));
+    expect(screen.getByLabelText(/Điều khoản dịch vụ/i)).toHaveValue('Vận tải đường bộ');
+    await user.click(screen.getByRole('button', { name: 'Lưu bản nháp' }));
     await waitFor(() => expect(gw.create).toHaveBeenCalledTimes(1));
     expect(await screen.findByRole('heading', { name: 'Hợp đồng HD-2026-000003' })).toBeInTheDocument();
   });
@@ -310,7 +409,7 @@ describe('ContractManagement (US-03)', () => {
 
     expect(await screen.findByRole('heading', { name: 'Sửa hợp đồng HD-2026-000001' })).toBeInTheDocument();
     expect(screen.getByText('Đã khóa')).toBeInTheDocument();
-    expect(screen.getByText('Không thể đổi khách hàng sau khi lưu Draft')).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: /^Khách hàng/ })).not.toBeInTheDocument();
 
     const valueInput = screen.getByLabelText(/Giá trị/i);
     await user.clear(valueInput);
@@ -344,11 +443,12 @@ describe('ContractManagement (US-03)', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Sửa HD-2026-000001' }));
     expect(await screen.findByRole('heading', { name: 'Sửa hợp đồng HD-2026-000001' })).toBeInTheDocument();
-    expect(screen.getByText('Revision Requested')).toBeInTheDocument();
-    expect(screen.queryByText(/lưu ở trạng thái Draft/)).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
-    expect(await screen.findByRole('heading', { name: 'Hợp đồng HD-2026-000001' })).toBeInTheDocument();
-    expect(screen.getByText('Revision Requested')).toBeInTheDocument();
+    const dialog = within(screen.getByRole('dialog', { name: 'Sửa hợp đồng' }));
+    expect(dialog.getByText('Yêu cầu chỉnh sửa')).toBeInTheDocument();
+    await user.click(dialog.getByRole('button', { name: 'Lưu thay đổi' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByRole('button', { name: 'Sửa HD-2026-000001' })).toBeVisible();
+    expect(within(screen.getByRole('table')).getByText('Yêu cầu chỉnh sửa')).toBeVisible();
   });
 
   it('reloads current fields after a concurrent update before allowing another save', async () => {
@@ -404,7 +504,8 @@ describe('ContractManagement (US-03)', () => {
     // Open active contract detail
     await screen.findByText('HD-2026-000001');
     await user.click(screen.getByRole('button', { name: 'HD-2026-000001' }));
-    expect(await screen.findByText('HopDong_v1.pdf')).toBeInTheDocument();
+    await user.click(await screen.findByText('Tài liệu hợp đồng'));
+    expect(await screen.findByText('HopDong_v1.pdf')).toBeVisible();
 
     // Replace PDF modal
     await user.click(screen.getByRole('button', { name: 'Thay PDF' }));
@@ -429,6 +530,7 @@ describe('ContractManagement (US-03)', () => {
     await user.click(screen.getByRole('button', { name: /Danh sách hợp đồng/i }));
     await user.click(await screen.findByRole('button', { name: 'HD-2026-000002' }));
     expect(await screen.findByText(/Khách hàng đang tạm ngưng/i)).toBeInTheDocument();
+    await user.click(screen.getByText('Tài liệu hợp đồng'));
     expect(screen.queryByRole('button', { name: 'Chỉnh sửa' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Tải PDF lên/i })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Xem/Tải' })).toBeInTheDocument();

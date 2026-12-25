@@ -17,7 +17,7 @@ async function request(path: string, method = 'GET', body?: object): Promise<Res
       body: body ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new CustomerApiError('Không thể kết nối máy chủ. Vui lòng kiểm tra kết nối mạng và thử lại.');
+    throw new CustomerApiError('Không thể kết nối máy chủ.');
   }
 }
 
@@ -38,18 +38,18 @@ const fieldErrorMessages: Record<string, Record<string, string>> = {
     TOO_LONG: 'Tên người đại diện không được vượt quá 200 ký tự.',
   },
   contactEmail: {
-    TOO_LONG: 'Email không được vượt quá 254 ký tự.',
-    INVALID_FORMAT: 'Email không đúng định dạng hợp lệ.',
+    TOO_LONG: 'Thư điện tử không được vượt quá 254 ký tự.',
+    INVALID_FORMAT: 'Thư điện tử không đúng định dạng hợp lệ.',
   },
   contactPhone: {
     TOO_LONG: 'Số điện thoại không được vượt quá 30 ký tự.',
   },
   reason: {
-    REQUIRED: 'Vui lòng nhập lý do kích hoạt lại khách hàng.',
+    REQUIRED: 'Thiếu lý do kích hoạt lại khách hàng.',
     TOO_LONG: 'Lý do không được vượt quá 500 ký tự.',
   },
   version: {
-    REQUIRED: 'Thiếu thông tin phiên bản hồ sơ. Vui lòng tải lại trang.',
+    REQUIRED: 'Dữ liệu hồ sơ đã thay đổi.',
   },
   status: {
     INVALID_VALUE: 'Trạng thái lọc không hợp lệ.',
@@ -57,7 +57,7 @@ const fieldErrorMessages: Record<string, Record<string, string>> = {
 };
 
 export function translateCustomerFieldError(field: string, code: string): string {
-  return fieldErrorMessages[field]?.[code] ?? `Dữ liệu không hợp lệ (${code}).`;
+  return fieldErrorMessages[field]?.[code] ?? 'Thông tin không hợp lệ.';
 }
 
 export function normalizeTaxCode(raw: string): string {
@@ -113,7 +113,7 @@ async function parseError(response: Response): Promise<CustomerApiError> {
   if (response.status === 401) {
     window.dispatchEvent(new Event('auth:expired'));
     return new CustomerApiError(
-      'Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.',
+      'Phiên làm việc đã hết hạn.',
       'SESSION_INVALID',
       undefined,
       401,
@@ -122,7 +122,7 @@ async function parseError(response: Response): Promise<CustomerApiError> {
   if (response.status === 423) {
     window.dispatchEvent(new Event('auth:expired'));
     return new CustomerApiError(
-      'Tài khoản của bạn đã bị khóa. Vui lòng liên hệ Quản trị hệ thống.',
+      'Tài khoản của bạn đã bị khóa.',
       'ACCOUNT_LOCKED',
       undefined,
       423,
@@ -168,7 +168,7 @@ async function parseError(response: Response): Promise<CustomerApiError> {
     }
     if (payload?.code === 'CONCURRENT_UPDATE') {
       return new CustomerApiError(
-        'Hồ sơ khách hàng vừa được cập nhật ở nơi khác. Tải lại hồ sơ để xem dữ liệu mới nhất trước khi tiếp tục.',
+        'Hồ sơ khách hàng vừa được cập nhật ở nơi khác.',
         payload.code,
         undefined,
         409,
@@ -176,14 +176,14 @@ async function parseError(response: Response): Promise<CustomerApiError> {
     }
     if (payload?.code === 'STATE_CONFLICT') {
       return new CustomerApiError(
-        'Trạng thái hồ sơ vừa được thay đổi. Tải lại hồ sơ để xem dữ liệu mới nhất trước khi tiếp tục.',
+        'Trạng thái hồ sơ vừa được thay đổi.',
         payload.code,
         undefined,
         409,
       );
     }
     return new CustomerApiError(
-      'Xung đột trạng thái dữ liệu. Vui lòng tải lại hồ sơ và thử lại.',
+      'Xung đột trạng thái dữ liệu.',
       payload?.code ?? 'CONFLICT',
       payload?.fields,
       409,
@@ -195,14 +195,14 @@ async function parseError(response: Response): Promise<CustomerApiError> {
       fields?: Record<string, string>;
     } | null;
     return new CustomerApiError(
-      'Dữ liệu nhập vào chưa hợp lệ. Vui lòng kiểm tra lại các trường thông tin.',
+      'Dữ liệu nhập vào chưa hợp lệ.',
       payload?.code ?? 'INVALID_INPUT',
       payload?.fields,
       400,
     );
   }
   return new CustomerApiError(
-    `Lỗi máy chủ (${response.status}). Vui lòng thử lại sau.`,
+    'Máy chủ không xử lý được yêu cầu.',
     'SERVER_ERROR',
     undefined,
     response.status,

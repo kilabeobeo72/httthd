@@ -73,7 +73,7 @@ describe('httpRoleGateway', () => {
     );
 
     await expect(httpRoleGateway.assignPermissions('admin-id', ['USER_VIEW'])).rejects.toThrow(
-      'Không được phép thao tác trên vai trò Quản trị hệ thống (ADMIN) hoặc chính bạn.',
+      'Không được phép thao tác trên vai trò Quản trị hệ thống hoặc chính bạn.',
     );
   });
 

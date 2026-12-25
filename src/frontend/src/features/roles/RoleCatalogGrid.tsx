@@ -1,9 +1,12 @@
+import { PaperButton } from '../papers/PaperButton';
+import { permissionLabel } from './permissionLabel';
 import { useMemo, useState } from 'react';
 import { Icon } from '../../shared/ui/Icon';
-import type { RoleItem } from './roleGateway';
+import type { PermissionItem, RoleItem } from './roleGateway';
 
 export function RoleCatalogGrid({
   roles,
+  permissions = [],
   loading,
   error,
   onRetry,
@@ -15,6 +18,7 @@ export function RoleCatalogGrid({
   canAssignPermissions = true,
 }: {
   roles: RoleItem[];
+  permissions?: PermissionItem[];
   loading: boolean;
   error: string | null;
   onRetry: () => void;
@@ -33,7 +37,6 @@ export function RoleCatalogGrid({
       const q = search.trim().toLowerCase();
       const matchesSearch =
         !q ||
-        role.code.toLowerCase().includes(q) ||
         role.name.toLowerCase().includes(q) ||
         role.description.toLowerCase().includes(q);
 
@@ -52,23 +55,10 @@ export function RoleCatalogGrid({
 
   return (
     <div className="role-catalog-shell">
-      {/* Breadcrumb */}
-      <nav className="role-breadcrumb" aria-label="Đường dẫn hệ thống">
-        <span className="role-breadcrumb__link">
-          <Icon name="shield" size={15} />
-          <span>Quản trị hệ thống</span>
-        </span>
-        <span className="role-breadcrumb__separator">/</span>
-        <span className="role-breadcrumb__current">Vai trò & phân quyền</span>
-      </nav>
-
       {/* Page Heading */}
       <div className="role-catalog-header">
         <div className="role-catalog-header__info">
-          <h1 className="role-catalog-header__title">Quản lý Vai trò Hệ thống</h1>
-          <p className="role-catalog-header__subtitle">
-            Định nghĩa chức danh và quyền hạn logistics
-          </p>
+          <h1 className="sr-only">Quản lý Vai trò Hệ thống</h1>
         </div>
         {canManage && <button
           type="button"
@@ -101,7 +91,7 @@ export function RoleCatalogGrid({
       {/* Catalog Toolbar */}
       <div className="role-catalog-toolbar">
         <div className="role-catalog-toolbar__left">
-          <span className="role-catalog-toolbar__title">Danh sách vai trò</span>
+          <span className="role-catalog-toolbar__title">Kết quả</span>
           <span className="role-catalog-toolbar__count">
             {String(filteredRoles.length).padStart(2, '0')}
           </span>
@@ -112,8 +102,8 @@ export function RoleCatalogGrid({
             <Icon name="search" size={16} />
             <input
               type="search"
-              aria-label="Tìm theo tên hoặc mã vai trò"
-              placeholder="Tìm theo tên hoặc mã vai trò"
+              aria-label="Tìm theo tên vai trò"
+              placeholder="Tìm theo tên vai trò"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -126,7 +116,7 @@ export function RoleCatalogGrid({
               onChange={(e) => setFilter(e.target.value as 'all' | 'system' | 'custom')}
             >
               <option value="all">Tất cả vai trò</option>
-              <option value="system">Vai trò hệ thống (Core)</option>
+              <option value="system">Vai trò hệ thống</option>
               <option value="custom">Vai trò tùy biến</option>
             </select>
           </label>
@@ -158,7 +148,6 @@ export function RoleCatalogGrid({
         <div className="role-catalog__empty">
           <Icon name="search" size={32} />
           <strong>Không tìm thấy vai trò phù hợp</strong>
-          <p>Thử tìm kiếm với từ khóa hoặc bộ lọc khác.</p>
         </div>
       )}
 
@@ -168,7 +157,7 @@ export function RoleCatalogGrid({
           {filteredRoles.map((role) => {
             const isAdmin = role.code === 'ADMIN';
             const badgeType = isAdmin ? 'core' : role.isSystem ? 'business' : 'custom';
-            const badgeText = isAdmin ? 'Core' : role.isSystem ? 'Nghiệp vụ' : 'Tùy biến';
+            const badgeText = isAdmin ? 'Hệ thống' : role.isSystem ? 'Nghiệp vụ' : 'Tùy biến';
 
             return (
               <div key={role.id} className="role-card">
@@ -183,9 +172,7 @@ export function RoleCatalogGrid({
                 </div>
 
                 <div className="role-card__details">
-                  <h3 className="role-card__name">
-                    {role.name} ({role.code})
-                  </h3>
+                  <h3 className="role-card__name">{role.name}</h3>
                   <p className="role-card__desc">
                     {role.description || 'Chưa có mô tả chi tiết chức năng.'}
                   </p>
@@ -204,6 +191,13 @@ export function RoleCatalogGrid({
                 </div>
 
                 <div className="role-card__actions">
+                  <PaperButton paper={() => ({
+                    title: 'Phiếu phân quyền', sections: [{ rows: [['Vai trò', role.name], ['Mô tả', role.description],
+                      ['Số nhân sự', String(role.userCount)], ['Ngày xác nhận', '', 'Ngày xác nhận']] }],
+                    table: { labels: ['Thứ tự', 'Quyền đã cấp'], widths: [64, 439],
+                      rows: role.permissions.map((p, i) => [String(i + 1), permissions.find(item => item.code === p)?.name ?? permissionLabel(p)]) },
+                    signatures: ['Người lập', 'Người phê duyệt'],
+                  })} />
                   {isAdmin || !canManage && !canAssignPermissions ? (
                     <button
                       type="button"

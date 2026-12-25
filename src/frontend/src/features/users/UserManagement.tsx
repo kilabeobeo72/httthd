@@ -1,3 +1,7 @@
+import { Notification } from '../../shared/ui/Notification';
+import { PaperButton } from '../papers/PaperButton';
+import { errorText } from '../userError';
+import { personName } from '../displayText';
 import { useCallback, useEffect, useState } from 'react';
 import { Icon, type IconName } from '../../shared/ui/Icon';
 import { maskCitizenId, roleLabels } from '../users-preview/usersPreviewData';
@@ -71,7 +75,7 @@ export function UserManagement({
       });
       setData(result);
     } catch (error) {
-      setListError(error instanceof Error ? error.message : 'Không thể tải danh sách tài khoản.');
+      setListError(errorText(error, 'Không thể tải danh sách tài khoản.'));
       setData(null);
     } finally {
       setLoading(false);
@@ -125,7 +129,7 @@ export function UserManagement({
           onNavigateTab={onNavigateTab}
           visibleItems={visibleNavItems}
           displayName={displayName}
-          roleTitle={sessionControls ? 'Tài khoản đang đăng nhập' : 'Quản trị hệ thống'}
+          roleTitle=""
           sidebarOpen={sidebarOpen}
           onCloseSidebar={() => setSidebarOpen(false)}
         />
@@ -139,9 +143,6 @@ export function UserManagement({
             >
               <Icon name="menu" size={20} />
             </button>
-            <div className="users-topbar__crumb">
-              Hệ thống <Icon name="chevronRight" size={15} /> <strong>Quản lý người dùng</strong>
-            </div>
             {sessionControls ? (
               <div className="users-topbar__session">
                 <span className="users-topbar__session-name">{displayName}</span>
@@ -175,26 +176,7 @@ export function UserManagement({
           </header>
 
           <main className="users-content">
-            {banner && (
-              <div
-                className={
-                  banner.type === 'success'
-                    ? 'user-management__banner-success'
-                    : 'user-management__banner-error'
-                }
-                role={banner.type === 'success' ? 'status' : 'alert'}
-              >
-                <span>{banner.message}</span>
-                <button
-                  type="button"
-                  className="user-management__banner-close"
-                  aria-label="Đóng thông báo"
-                  onClick={() => setBanner(null)}
-                >
-                  ✕
-                </button>
-              </div>
-            )}
+            {banner && <Notification {...banner} onClose={() => setBanner(null)} />}
 
             {sessionControls?.logoutError && (
               <div className="users-preview__auth-error" role="alert">
@@ -202,12 +184,7 @@ export function UserManagement({
               </div>
             )}
 
-            <div className="users-content__heading">
-              <div>
-                <h1>Quản lý tài khoản người dùng</h1>
-                <p>Theo dõi, tìm kiếm và quản lý tài khoản nhân sự trong hệ thống.</p>
-              </div>
-            </div>
+            <h1 className="sr-only">Quản lý tài khoản người dùng</h1>
 
             <div className="users-summary" aria-label="Thống kê tài khoản">
               <div className="users-summary__item">
@@ -230,7 +207,7 @@ export function UserManagement({
                 <input
                   type="search"
                   aria-label="Tìm người dùng"
-                  placeholder="Tìm theo tên, username, email, CCCD, SĐT..."
+                  placeholder="Tìm theo họ tên, tên đăng nhập, thư điện tử, căn cước, số điện thoại"
                   value={query}
                   onChange={(event) => {
                     setQuery(event.target.value);
@@ -291,7 +268,7 @@ export function UserManagement({
                   <thead>
                     <tr>
                       <th scope="col">Người dùng</th>
-                      <th scope="col">Email</th>
+                      <th scope="col">Thư điện tử</th>
                       <th scope="col">Số điện thoại</th>
                       <th scope="col">CCCD</th>
                       <th scope="col">Vai trò</th>
@@ -305,7 +282,6 @@ export function UserManagement({
                         <td colSpan={7} className="users-table__empty" role="status">
                           <Icon name="users" size={24} />
                           <strong>Đang tải danh sách tài khoản</strong>
-                          <span>Vui lòng chờ trong giây lát...</span>
                         </td>
                       </tr>
                     )}
@@ -333,7 +309,6 @@ export function UserManagement({
                         <td colSpan={7} className="users-table__empty">
                           <Icon name="search" size={24} />
                           <strong>Không tìm thấy người dùng</strong>
-                          <span>Thử từ khóa hoặc bộ lọc khác.</span>
                         </td>
                       </tr>
                     )}
@@ -347,7 +322,7 @@ export function UserManagement({
                             <div className="users-table__person">
                               <span className="users-table__avatar">{initials(user.fullName)}</span>
                               <span>
-                                <strong>{user.fullName}</strong>
+                                <strong>{personName(user.fullName)}</strong>
                                 <small>{user.userName}</small>
                               </span>
                             </div>
@@ -361,7 +336,7 @@ export function UserManagement({
                                 ? user.roles
                                     .map(
                                       (r) =>
-                                        roleLabels[r as keyof typeof roleLabels] ?? r,
+                                        availableRoles.find(role => role.code === r)?.name ?? roleLabels[r as keyof typeof roleLabels] ?? 'Chưa xác định',
                                     )
                                     .join(', ')
                                 : 'Chưa phân vai trò'}
@@ -376,6 +351,15 @@ export function UserManagement({
                             </span>
                           </td>
                           <td>
+                            {!user.isAdmin && <PaperButton paper={() => ({
+                              title: 'Phiếu thông tin người dùng', status: user.status === 'Active' ? 'Hoạt động' : 'Đã khóa',
+                              sections: [{ rows: [['Họ tên', personName(user.fullName)], ['Thư điện tử', user.email],
+                                ['Điện thoại', user.phoneNumber], ['Căn cước', maskCitizenId(user.citizenId)],
+                                ['Vai trò', user.roles.map(r => availableRoles.find(role => role.code === r)?.name ??
+                                  roleLabels[r as keyof typeof roleLabels] ?? 'Chưa xác định').join(', ') || 'Chưa phân vai trò'],
+                                ['Ngày xác nhận', '', 'Ngày xác nhận']] }],
+                              signatures: ['Người dùng', 'Người quản lý'],
+                            })} />}
                             {user.isAdmin ? (
                               <span className="users-table__protected">Tài khoản hệ thống</span>
                             ) : (

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, within, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { PaymentManagement } from './PaymentManagement';
@@ -86,9 +86,13 @@ it('previews source amounts, creates a draft and reconciles before submission', 
   });
   await user.click(screen.getByRole('button', { name: 'Tạo bản nháp' }));
   await user.click(await screen.findByRole('button', { name: 'Xác nhận đối soát' }));
+  await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Xác nhận đối soát' }));
   await waitFor(() =>
-    expect(screen.getByRole('button', { name: 'Xác nhận đối soát' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Phê duyệt' })).toHaveAttribute('aria-current', 'step')
   );
+  expect(screen.queryByRole('button', { name: 'Xác nhận đối soát' })).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Nội dung thanh toán' }));
+  expect(screen.getByRole('button', { name: 'Xác nhận đối soát' })).toBeDisabled();
   expect(reconcile).toHaveBeenCalledWith('payment', 1, expect.any(String));
   expect(create).toHaveBeenCalledWith(
     { contractId: 'contract', periodStart: '2026-01-01', periodEnd: '2026-01-31' },

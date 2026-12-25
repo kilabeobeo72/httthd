@@ -1,3 +1,5 @@
+import { errorText } from '../userError';
+import { internalCode } from '../displayText';
 import { useState } from 'react';
 import { Icon } from '../../shared/ui/Icon';
 import type { CreateRoleData, RoleItem, UpdateRoleData } from './roleGateway';
@@ -11,7 +13,6 @@ export function CreateRoleModal({
   onClose: () => void;
   onSubmit: (data: CreateRoleData) => Promise<void>;
 }) {
-  const [code, setCode] = useState('');
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [busy, setBusy] = useState(false);
@@ -24,16 +25,8 @@ export function CreateRoleModal({
     setFieldErrors({});
 
     const errors: Record<string, string> = {};
-    const trimmedCode = code.trim().toUpperCase();
     const trimmedName = name.trim();
 
-    if (!trimmedCode) {
-      errors.code = 'Mã vai trò không được để trống.';
-    } else if (!/^[A-Z0-9_]{2,50}$/.test(trimmedCode)) {
-      errors.code = 'Mã vai trò chỉ gồm chữ in hoa, số và gạch dưới (_), từ 2-50 ký tự.';
-    } else if (trimmedCode === 'ADMIN') {
-      errors.code = 'Không thể tạo thêm vai trò ADMIN.';
-    }
 
     if (!trimmedName) {
       errors.name = 'Tên vai trò không được để trống.';
@@ -47,7 +40,7 @@ export function CreateRoleModal({
     setBusy(true);
     try {
       await onSubmit({
-        code: trimmedCode,
+        code: internalCode('R'),
         name: trimmedName,
         description: description.trim() || undefined,
       });
@@ -58,9 +51,10 @@ export function CreateRoleModal({
         for (const [f, c] of Object.entries(err.fields)) {
           mapped[f] = translateRoleFieldError(f, c);
         }
+        if (mapped.code) setFormError('Không thể lưu vai trò.');
         setFieldErrors(mapped);
       } else {
-        setFormError(err instanceof Error ? err.message : 'Không thể tạo vai trò. Vui lòng thử lại.');
+        setFormError(errorText(err, 'Không thể tạo vai trò.'));
       }
     } finally {
       setBusy(false);
@@ -73,7 +67,6 @@ export function CreateRoleModal({
         <div className="role-modal__header">
           <div>
             <h2 id="create-role-title" className="role-modal__title">Tạo vai trò mới</h2>
-            <p className="role-modal__subtitle">Thêm chức danh mới cho tổ chức của bạn.</p>
           </div>
           <button
             type="button"
@@ -96,29 +89,6 @@ export function CreateRoleModal({
             )}
 
             <div className="role-form-field">
-              <label htmlFor="create-role-code">
-                Mã vai trò <span className="role-form-field__required">*</span>
-              </label>
-              <input
-                id="create-role-code"
-                type="text"
-                className={`role-input${fieldErrors.code ? ' is-invalid' : ''}`}
-                placeholder="WAREHOUSE_LEAD"
-                value={code}
-                onChange={(e) => setCode(e.target.value.toUpperCase())}
-                disabled={busy}
-                autoFocus
-              />
-              <span className="role-form-field__hint">
-                {fieldErrors.code ? (
-                  <span className="role-form-field__error">{fieldErrors.code}</span>
-                ) : (
-                  'Sử dụng chữ in hoa, số và dấu gạch dưới (_).'
-                )}
-              </span>
-            </div>
-
-            <div className="role-form-field">
               <label htmlFor="create-role-name">
                 Tên vai trò <span className="role-form-field__required">*</span>
               </label>
@@ -126,7 +96,7 @@ export function CreateRoleModal({
                 id="create-role-name"
                 type="text"
                 className={`role-input${fieldErrors.name ? ' is-invalid' : ''}`}
-                placeholder="Điều phối kho bãi"
+
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 disabled={busy}
@@ -141,7 +111,7 @@ export function CreateRoleModal({
               <textarea
                 id="create-role-desc"
                 className={`role-textarea${fieldErrors.description ? ' is-invalid' : ''}`}
-                placeholder="Nhập mô tả chức năng và phạm vi trách nhiệm"
+
                 rows={3}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
@@ -152,10 +122,6 @@ export function CreateRoleModal({
               )}
             </div>
 
-            <div className="role-modal__info-box">
-              <Icon name="info" size={16} />
-              <span>Bạn có thể cấu hình phân quyền cho vai trò sau khi lưu thông tin.</span>
-            </div>
           </div>
 
           <div className="role-modal__footer">
@@ -220,9 +186,10 @@ export function EditRoleModal({
         for (const [f, c] of Object.entries(err.fields)) {
           mapped[f] = translateRoleFieldError(f, c);
         }
+        if (mapped.code) setFormError('Không thể lưu vai trò.');
         setFieldErrors(mapped);
       } else {
-        setFormError(err instanceof Error ? err.message : 'Không thể cập nhật vai trò. Vui lòng thử lại.');
+        setFormError(errorText(err, 'Không thể cập nhật vai trò.'));
       }
     } finally {
       setBusy(false);
@@ -235,7 +202,6 @@ export function EditRoleModal({
         <div className="role-modal__header">
           <div>
             <h2 id="edit-role-title" className="role-modal__title">Sửa vai trò</h2>
-            <p className="role-modal__subtitle">Cập nhật thông tin vai trò trong hệ thống.</p>
           </div>
           <button
             type="button"
@@ -256,17 +222,6 @@ export function EditRoleModal({
                 <span>{formError}</span>
               </div>
             )}
-
-            <div className="role-form-field">
-              <label htmlFor="edit-role-code">Mã vai trò</label>
-              <div className="role-input-readonly">
-                <span>{role.code}</span>
-                <Icon name="lock" size={16} />
-              </div>
-              <span className="role-form-field__hint">
-                Mã vai trò không thể thay đổi sau khi tạo.
-              </span>
-            </div>
 
             <div className="role-form-field">
               <label htmlFor="edit-role-name">
@@ -301,10 +256,6 @@ export function EditRoleModal({
               )}
             </div>
 
-            <div className="role-modal__info-box">
-              <Icon name="info" size={16} />
-              <span>Thay đổi thông tin không ảnh hưởng đến quyền hạn đã được cấu hình cho vai trò.</span>
-            </div>
           </div>
 
           <div className="role-modal__footer">
@@ -362,7 +313,7 @@ export function ConfirmPermissionsModal({
         <div className="role-confirm__body">
           <h2 id="confirm-perm-title" className="role-confirm__title">Xác nhận lưu phân quyền</h2>
           <p className="role-confirm__target">
-            Áp dụng ngay cho {role.userCount} tài khoản đang giữ vai trò {role.code}?
+            Áp dụng ngay cho {role.userCount} tài khoản đang giữ vai trò {role.name}?
           </p>
           <p className="role-confirm__note">
             Thay đổi có hiệu lực tức thì, bao gồm các phiên đăng nhập hiện tại.

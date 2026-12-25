@@ -1,3 +1,4 @@
+import { errorText } from '../userError';
 import { useState, type FormEvent } from 'react';
 import { Icon } from '../../shared/ui/Icon';
 import { PasswordField } from '../../shared/ui/PasswordField';
@@ -21,13 +22,13 @@ export function ChangePassword({ gateway, forced, onComplete, onLogout, onClose,
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (busy) return;
-    if (!current) { setError('Vui lòng nhập mật khẩu hiện tại.'); return; }
+    if (!current) { setError('Thiếu mật khẩu hiện tại.'); return; }
     if (!Object.values(checks).every(Boolean)) { setError('Mật khẩu mới chưa đạt yêu cầu.'); return; }
     if (next !== confirm) { setError('Xác nhận mật khẩu mới không khớp.'); return; }
     setError('');
     setBusy(true);
     try { await gateway.changePassword(current, next); onComplete(); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : 'Không thể đổi mật khẩu. Vui lòng thử lại.'); }
+    catch (cause) { setError(errorText(cause, 'Không thể đổi mật khẩu.')); }
     finally { setBusy(false); }
   }
 
@@ -35,14 +36,13 @@ export function ChangePassword({ gateway, forced, onComplete, onLogout, onClose,
     <div className="password-dialog__body">
       <div className="dialog-top"><span className="section-mark"><Icon name="shield" size={23}/></span>{forced && <span className="required-badge">Bắt buộc</span>}</div>
       <h2 id="change-title">{forced ? 'Đổi mật khẩu lần đầu' : 'Đổi mật khẩu'}</h2>
-      <p className="intro">{forced ? 'Tài khoản mới hoặc vừa reset bắt buộc đổi mật khẩu trước khi tiếp tục.' : 'Đổi mật khẩu của bạn để bảo vệ tài khoản.'}</p>
       <form id="change-form" onSubmit={submit} noValidate>
-        <PasswordField label={forced ? 'Mật khẩu hiện tại (mật khẩu tạm do Admin cấp)' : 'Mật khẩu hiện tại'} value={current} onChange={setCurrent} autoComplete="current-password"/>
+        <PasswordField label="Mật khẩu hiện tại" value={current} onChange={setCurrent} autoComplete="current-password"/>
         <PasswordField label="Mật khẩu mới" value={next} onChange={setNext} autoComplete="new-password"/>
         <ul className="password-checks">{checkLabels.map(([key, label]) => <li key={key} className={checks[key] ? 'is-valid' : ''}><span className="check-circle"><Icon name="check" size={11}/></span>{label}</li>)}</ul>
         <PasswordField label="Xác nhận mật khẩu mới" value={confirm} onChange={setConfirm} autoComplete="new-password"/>
         {(error || logoutError) && <div className="notice notice--error" role="alert">{error || logoutError}</div>}
-        <div className="notice notice--info"><Icon name="info" size={18}/><span>Lưu ý: Đổi mật khẩu thành công sẽ thu hồi mọi phiên cũ và yêu cầu đăng nhập lại.</span></div>
+        <div className="notice notice--info"><Icon name="info" size={18}/><span>Đổi mật khẩu sẽ kết thúc tất cả phiên đăng nhập.</span></div>
       </form>
     </div>
     <div className="password-dialog__footer"><button type="button" className="button button--secondary" onClick={forced ? onLogout : onClose}>{forced ? 'Đăng xuất' : 'Hủy'}</button><button form="change-form" type="submit" className="button button--primary" disabled={busy}>{busy ? 'Đang xử lý...' : 'Xác nhận đổi mật khẩu'}</button></div>

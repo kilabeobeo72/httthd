@@ -35,10 +35,10 @@ describe('httpContractGateway & validation helpers', () => {
       true,
     );
 
-    expect(errors.customerId).toMatch(/chọn khách hàng/i);
+    expect(errors.customerId).toMatch(/Thiếu khách hàng/i);
     expect(errors.endDate).toMatch(/không được trước ngày bắt đầu/i);
     expect(errors.value).toMatch(/số nguyên/i);
-    expect(errors.currencyCode).toMatch(/chọn đồng tiền/i);
+    expect(errors.currencyCode).toMatch(/Thiếu đồng tiền/i);
     expect(errors.paymentPeriods).toMatch(/lớn hơn 0/i);
     expect(errors.paymentTerms).toBeTruthy();
     expect(errors.serviceTerms).toBeTruthy();

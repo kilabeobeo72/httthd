@@ -208,3 +208,15 @@
     cursor: pointer;
   }
 }
+
+/* The account name is already visible in the expanded sidebar. */
+@media (min-width: 901px) {
+  .wf-topbar .wf-user,
+  .users-topbar .users-topbar__session-name,
+  .ctr-topbar .ctr-topbar__session-name,
+  .cust-topbar .cust-topbar__session-name { display: none; }
+  .users-topbar .users-topbar__session,
+  .ctr-topbar .ctr-topbar__session,
+  .cust-topbar .cust-topbar__session,
+  .role-topbar .role-topbar__actions { margin-left: auto; }
+}

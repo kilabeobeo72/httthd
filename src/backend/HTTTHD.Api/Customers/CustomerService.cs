@@ -272,12 +272,14 @@ public sealed class CustomerService(AppDbContext db, RecordScopeService scopes, 
         _ => null
     };
 
-    private async Task<Dictionary<Guid, string>> OwnerNamesAsync(IEnumerable<Guid> ids,
+    private sealed record OwnerName(string UserName, string FullName);
+
+    private async Task<Dictionary<Guid, OwnerName>> OwnerNamesAsync(IEnumerable<Guid> ids,
         CancellationToken cancellationToken)
     {
         var distinct = ids.Distinct().ToList();
         return await db.UserAccounts.AsNoTracking().Where(account => distinct.Contains(account.Id))
-            .ToDictionaryAsync(account => account.Id, account => account.UserName, cancellationToken);
+            .ToDictionaryAsync(account => account.Id, account => new OwnerName(account.UserName, account.FullName), cancellationToken);
     }
 
     private static object Snapshot(Customer customer) => new
@@ -296,11 +298,11 @@ public sealed class CustomerService(AppDbContext db, RecordScopeService scopes, 
         AfterJson = after is null ? null : JsonSerializer.Serialize(after), Reason = reason
     };
 
-    private static CustomerItem ToItem(Customer customer, IReadOnlyDictionary<Guid, string> owners) => new(
+    private static CustomerItem ToItem(Customer customer, IReadOnlyDictionary<Guid, OwnerName> owners) => new(
         customer.Id, customer.Code, customer.Name, customer.TaxCode, customer.Address, customer.Representative,
         customer.ContactEmail, customer.ContactPhone, customer.Status, customer.OwnerAccountId,
-        owners.TryGetValue(customer.OwnerAccountId, out var owner) ? owner : null,
-        customer.CreatedAtUtc, customer.UpdatedAtUtc, customer.Version);
+        owners.TryGetValue(customer.OwnerAccountId, out var owner) ? owner.UserName : null,
+        customer.CreatedAtUtc, customer.UpdatedAtUtc, customer.Version, owner?.FullName);
 
     private static string EscapeLike(string value) =>
         value.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");

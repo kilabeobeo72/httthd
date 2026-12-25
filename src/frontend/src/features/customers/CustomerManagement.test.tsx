@@ -108,7 +108,7 @@ describe('CustomerManagement (US-01)', () => {
     expect(screen.getByText('0301234567')).toBeInTheDocument();
     expect(screen.getByText(/Kết quả:/)).toHaveTextContent('Kết quả: 2 khách hàng');
 
-    await user.click(screen.getByRole('button', { name: 'Suspended' }));
+    await user.click(screen.getByRole('button', { name: 'Tạm ngưng' }));
     await waitFor(() =>
       expect(gw.list).toHaveBeenCalledWith(
         expect.objectContaining({ status: 'suspended', page: 1 }),
@@ -137,9 +137,9 @@ describe('CustomerManagement (US-01)', () => {
     expect(await screen.findByText('KH-2026-000001')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Tạo khách hàng/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Sửa KH-2026-000001/i })).not.toBeInTheDocument();
-    expect(screen.getByRole('note')).toHaveTextContent(/chế độ chỉ đọc/i);
+    expect(screen.getByText(/chế độ chỉ đọc/i)).toBeInTheDocument();
 
-    // Open detail view and verify read-only banner + server audit log loaded
+    // Open detail view and verify read-only access + server audit log loaded
     await user.click(screen.getByRole('button', { name: 'KH-2026-000001' }));
     expect(await screen.findByRole('heading', { name: 'Thông tin khách hàng' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Chỉnh sửa' })).not.toBeInTheDocument();
@@ -199,7 +199,7 @@ describe('CustomerManagement (US-01)', () => {
     const user = userEvent.setup();
     const updateMock = vi.fn().mockRejectedValueOnce(
       new CustomerApiError(
-        'Hồ sơ khách hàng vừa được cập nhật ở nơi khác. Tải lại hồ sơ để xem dữ liệu mới nhất trước khi tiếp tục.',
+        'Hồ sơ khách hàng vừa được cập nhật ở nơi khác.',
         'CONCURRENT_UPDATE',
         undefined,
         409,
@@ -240,7 +240,7 @@ describe('CustomerManagement (US-01)', () => {
       .fn()
       .mockRejectedValueOnce(
         new CustomerApiError(
-          'Trạng thái hồ sơ vừa được thay đổi. Tải lại hồ sơ để xem dữ liệu mới nhất trước khi tiếp tục.',
+          'Trạng thái hồ sơ vừa được thay đổi.',
           'STATE_CONFLICT',
           undefined,
           409,
@@ -278,7 +278,7 @@ describe('CustomerManagement (US-01)', () => {
       within(reactivateDialog).getByRole('button', { name: 'Xác nhận kích hoạt lại' }),
     );
     expect(
-      within(reactivateDialog).getByText('Vui lòng nhập lý do kích hoạt lại khách hàng.'),
+      within(reactivateDialog).getByText('Thiếu lý do kích hoạt lại khách hàng.'),
     ).toBeInTheDocument();
     expect(reactivateMock).not.toHaveBeenCalled();
 

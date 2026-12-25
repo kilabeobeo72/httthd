@@ -1,3 +1,4 @@
+import { UserError } from '../userError';
 export type DocumentType = {
   code: string;
   name: string;
@@ -76,6 +77,7 @@ export type Approval<TSnapshot = ContractSnapshot> = {
   ownerAccountId: string;
   submittedBy: string;
   submittedByName: string;
+  submittedByRoleName?: string | null;
   round: number;
   definitionId: string;
   definitionRevision: number;
@@ -104,56 +106,56 @@ export type DecisionInput = {
 
 const messages: Record<string, string> = {
   VOLUME_NOT_ASSIGNED: 'Bạn chưa được giao nhập sản lượng cho hợp đồng này.',
-  VOLUME_SPLIT_REQUIRED: 'Tách sản lượng theo kỳ thanh toán và ngày đổi giá, rồi xác nhận riêng từng đoạn.',
+  VOLUME_SPLIT_REQUIRED: 'Chưa có sản lượng xác nhận riêng cho từng kỳ thanh toán và từng khoảng giá.',
   VOLUME_OUTSIDE_CONTRACT: 'Kỳ sản lượng nằm ngoài thời hạn hợp đồng.',
   VOLUME_NOT_CONFIRMED: 'Chưa có sản lượng được xác nhận trong kỳ này.',
   VOLUME_ALREADY_BILLED: 'Sản lượng đã được dùng để lập thanh toán.',
-  PRICELIST_NOT_FOUND: 'Chưa có bảng giá cơ sở đã duyệt cho dịch vụ và kỳ này. Cần bảng giá để lấy thuế suất kể cả khi có phụ lục.',
-  PRICELIST_UNIT_MISMATCH: 'Đơn vị sản lượng không khớp bảng giá đã duyệt. Kiểm tra mã dịch vụ và sửa đơn vị trước khi xác nhận.',
+  PRICELIST_NOT_FOUND: 'Chưa có bảng giá cơ sở đã duyệt để xác định thuế suất.',
+  PRICELIST_UNIT_MISMATCH: 'Đơn vị sản lượng không khớp với bảng giá đã duyệt.',
   PRICELIST_EFFECTIVE_OVERLAP: 'Thời hạn này trùng với bảng giá đã duyệt hoặc đang trình duyệt.',
-  PRICELIST_VERSION_INVALID: 'Kiểm tra phiên bản kế tiếp, phạm vi, dịch vụ, đơn vị và ngày bắt đầu sau khi giá cũ hết hạn.',
-  BILLING_SOURCE_UNAVAILABLE: 'Nguồn hợp đồng, giá và sản lượng đang chờ tích hợp từ gói A/B.',
-  BILLING_SOURCE_STALE: 'Nguồn tính phí vừa thay đổi. Hãy lấy lại nguồn.',
+  PRICELIST_VERSION_INVALID: 'Phiên bản hoặc thời hạn của bảng giá mới không phù hợp với bảng giá trước.',
+  BILLING_SOURCE_UNAVAILABLE: 'Chưa có dữ liệu tính phí.',
+  BILLING_SOURCE_STALE: 'Nguồn tính phí vừa thay đổi.',
   BILLING_SOURCE_INVALID: 'Nguồn tính phí chưa đủ điều kiện hoặc chưa xác nhận sản lượng.',
   PAYMENT_SOURCE_ALREADY_USED: 'Nguồn tính phí này đã được lập bảng thanh toán.',
   CONTRACT_NOT_ACTIVE: 'Hợp đồng cần có hiệu lực để lập bảng thanh toán.',
-  PAYMENT_NOT_RECONCILED: 'Cần xác nhận đối soát phiên bản hiện tại trước khi trình.',
+  PAYMENT_NOT_RECONCILED: 'Cần xác nhận đối soát trước khi trình duyệt.',
   PAYMENT_REQUIRED_SERVICE_MISSING: 'Cần đủ các dịch vụ bắt buộc và có ít nhất một dòng tính phí.',
   PAYMENT_NOT_EDITABLE: 'Bảng thanh toán đã kết thúc giai đoạn chỉnh sửa trực tiếp.',
   PAYMENT_SUPERSEDED: 'Bảng này đã có bảng thay thế được duyệt.',
   PAYMENT_CHANGE_IN_PROGRESS: 'Đang có hồ sơ điều chỉnh hoặc yêu cầu hủy chờ xử lý.',
-  PAYMENT_CHANGE_STALE: 'Hồ sơ điều chỉnh hoặc hủy đã thay đổi. Hãy tải lại.',
+  PAYMENT_CHANGE_STALE: 'Hồ sơ điều chỉnh hoặc hủy đã thay đổi.',
   ASSISTANT_UNAVAILABLE:
-    'Dịch vụ AI chưa được cấu hình hoặc chưa trả được kết quả hợp lệ. Hãy thử lại sau.',
-  CONCURRENT_UPDATE: 'Dữ liệu vừa thay đổi. Hãy tải lại tiến độ và thực hiện lại.',
-  WORKFLOW_NOT_CONFIGURED: 'Admin cần xuất bản quy trình cho loại hồ sơ này trước khi trình duyệt.',
+    'Trợ lý chưa thể trả lời.',
+  CONCURRENT_UPDATE: 'Dữ liệu vừa thay đổi.',
+  WORKFLOW_NOT_CONFIGURED: 'Loại hồ sơ này chưa có quy trình duyệt đang áp dụng.',
   ASSIGNEE_UNAVAILABLE:
-    'Người xử lý đang bị khóa, cần đổi mật khẩu hoặc thiếu vai trò/quyền. Admin cần kiểm tra phân công.',
-  DOCUMENT_TYPE_UNSUPPORTED: 'Loại hồ sơ này đang chờ tích hợp nghiệp vụ.',
+    'Người xử lý đang bị khóa, cần đổi mật khẩu hoặc thiếu vai trò/quyền.',
+  DOCUMENT_TYPE_UNSUPPORTED: 'Loại hồ sơ này chưa khả dụng.',
   DOCUMENT_TYPE_DISABLED: 'Loại hồ sơ đang tạm dừng trình duyệt mới.',
-  DOCUMENT_TYPE_EXISTS: 'Mã loại hồ sơ đã tồn tại.',
-  WORKFLOW_IMMUTABLE: 'Phiên bản đã xuất bản được lưu cố định. Hãy tạo phiên bản mới.',
-  WORKFLOW_NOT_RUNNING: 'Lượt duyệt đã kết thúc. Hãy tải lại tiến độ.',
+  DOCUMENT_TYPE_EXISTS: 'Loại hồ sơ đã tồn tại.',
+  WORKFLOW_IMMUTABLE: 'Quy trình đang áp dụng không thể sửa trực tiếp.',
+  WORKFLOW_NOT_RUNNING: 'Hồ sơ đã kết thúc phê duyệt.',
   STEP_ALREADY_COMPLETED: 'Chỉ được xử lý bước hiện tại, mỗi bước một lần.',
   CUSTOMER_SUSPENDED:
     'Khách hàng đang tạm ngưng. Hồ sơ sẽ tiếp tục được xử lý sau khi khách hàng hoạt động lại.',
-  CONTRACT_NOT_EDITABLE: 'Chỉ trình duyệt hồ sơ Draft hoặc hồ sơ đang được yêu cầu chỉnh sửa.',
-  CONTRACT_APPROVAL_PERIOD_ENDED: 'Hợp đồng đã qua ngày kết thúc. Hãy yêu cầu sửa thời hạn trước khi duyệt.',
+  CONTRACT_NOT_EDITABLE: 'Hợp đồng không còn ở trạng thái bản nháp hoặc yêu cầu chỉnh sửa.',
+  CONTRACT_APPROVAL_PERIOD_ENDED: 'Hợp đồng đã qua ngày kết thúc.',
   CONTRACT_CHANGE_NOT_EDITABLE: 'Hồ sơ này đã khóa chỉnh sửa.',
   CONTRACT_CHANGE_PARENT_INELIGIBLE: 'Hợp đồng gốc đã kết thúc hoặc chưa đủ điều kiện xử lý hồ sơ.',
   CONTRACT_CANCELLATION_PENDING: 'Hợp đồng đã có yêu cầu hủy đang xử lý hoặc đã được duyệt.',
-  CONTRACT_ADDENDUM_PENDING: 'Hãy hoàn tất các lượt duyệt phụ lục trước khi trình yêu cầu hủy.',
-  CONTRACT_CANCELLATION_DATE_INVALID: 'Chọn ngày hủy nằm trong thời hạn còn hiệu lực của hợp đồng.',
+  CONTRACT_ADDENDUM_PENDING: 'Chưa thể trình hủy hợp đồng khi phụ lục còn chờ duyệt.',
+  CONTRACT_CANCELLATION_DATE_INVALID: 'Ngày hủy nằm ngoài thời hạn hiệu lực của hợp đồng.',
   CONTRACT_ADDENDUM_DATE_INVALID: 'Ngày áp dụng phụ lục hoặc ngày kết thúc mới chưa phù hợp với thời hạn hợp đồng.',
-  CONTRACT_ADDENDUM_CONFLICT: 'Thay đổi này trùng với phụ lục đã duyệt. Hãy yêu cầu chỉnh sửa hoặc chọn ngày khác.',
+  CONTRACT_ADDENDUM_CONFLICT: 'Thay đổi này trùng với phụ lục đã duyệt.',
   CONTRACT_RENEWAL_REQUIRES_ACTIVE: 'Chỉ gia hạn hợp đồng đang có hiệu lực.',
   CONTRACT_REVISION_REQUIRES_REJECTED: 'Chỉ tạo bản sửa từ hợp đồng đã bị từ chối.',
   FORBIDDEN: 'Bạn chưa đủ quyền hoặc hồ sơ đang được giao cho người khác.',
-  IDEMPOTENCY_KEY_REUSED: 'Yêu cầu đã được dùng cho một thao tác khác. Hãy tải lại tiến độ.',
-  INVALID_INPUT: 'Kiểm tra thông tin bắt buộc, định dạng số và lý do thao tác.',
+  IDEMPOTENCY_KEY_REUSED: 'Yêu cầu đã được dùng cho một thao tác khác.',
+  INVALID_INPUT: 'Thông tin chưa đầy đủ hoặc không hợp lệ.',
 };
 
-export class WorkflowApiError extends Error {
+export class WorkflowApiError extends UserError {
   constructor(
     message: string,
     public readonly code: string,
@@ -185,7 +187,7 @@ export async function workflowRequest<T>(
     });
   } catch {
     throw new WorkflowApiError(
-      'Không thể kết nối máy chủ. Có thể thử lại cùng thao tác.',
+      'Không thể kết nối máy chủ.',
       'NETWORK_ERROR',
       0
     );
@@ -201,7 +203,7 @@ export async function workflowRequest<T>(
     const fallback =
       response.status === 404
         ? 'Không tìm thấy hồ sơ trong phạm vi truy cập của bạn.'
-        : 'Không thể xử lý yêu cầu. Hãy thử lại.';
+        : 'Không thể xử lý yêu cầu.';
     throw new WorkflowApiError(messages[code] ?? fallback, code, response.status, payload.fields);
   }
   return (await response.json()) as T;

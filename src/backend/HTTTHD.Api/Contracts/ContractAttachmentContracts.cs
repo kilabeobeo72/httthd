@@ -1,15 +1,15 @@
 namespace HTTTHD.Api.Contracts;
 
 public sealed record AttachmentItem(Guid Id, string FileName, string ContentType, long SizeBytes,
-    DateTimeOffset UploadedAtUtc, Guid UploadedByAccountId, string? UploadedByUserName);
+    DateTimeOffset UploadedAtUtc, Guid UploadedByAccountId, string? UploadedByUserName, int? PaperVersion = null);
 
-public sealed record AttachmentUpload(string? FileName, string? ContentType, byte[]? Content);
+public sealed record AttachmentUpload(string? FileName, string? ContentType, byte[]? Content, int? PaperVersion = null);
 
 public sealed record AttachmentDownload(Stream Content, string FileName, string ContentType);
 
 public enum AttachmentOutcome
 {
-    Success, InvalidFile, ContractNotFound, AttachmentNotFound, Forbidden, CustomerSuspended, NotEditable, LimitReached
+    Success, InvalidFile, ContractNotFound, AttachmentNotFound, Forbidden, CustomerSuspended, NotEditable, LimitReached, ConcurrentUpdate
 }
 
 public sealed record AttachmentResult(AttachmentOutcome Outcome, AttachmentItem? Value = null, string? FileError = null);

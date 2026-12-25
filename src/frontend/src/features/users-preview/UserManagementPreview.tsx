@@ -1,3 +1,4 @@
+import { personName } from '../displayText';
 import { useState } from 'react';
 import { Icon, type IconName } from '../../shared/ui/Icon';
 import { UserPreviewDialog, type PreviewDialog, type PreviewState } from './UserPreviewDialog';
@@ -34,14 +35,14 @@ export function UserManagementPreview({ sessionControls }: { sessionControls?: D
   const first = paged.total === 0 ? 0 : (paged.page - 1) * 10 + 1;
   const last = Math.min(paged.page * 10, paged.total);
   const showData = previewState !== 'loading' && previewState !== 'listError';
-  const displayName = sessionControls?.displayName ?? 'Quản trị Demo';
+  const displayName = sessionControls?.displayName ?? 'Quản trị hệ thống';
 
   return <div className="users-preview">
     <div className="users-preview__shell" inert={Boolean(dialog)}>
       <AppSidebar
         currentTab="users"
         displayName={displayName}
-        roleTitle={sessionControls ? 'Phiên đăng nhập demo' : 'Quản trị hệ thống'}
+        roleTitle=""
         sidebarOpen={sidebarOpen}
         onCloseSidebar={() => setSidebarOpen(false)}
       />
@@ -49,7 +50,6 @@ export function UserManagementPreview({ sessionControls }: { sessionControls?: D
       <div className="users-preview__workspace">
         <header className="users-topbar">
           <button className="users-topbar__menu" aria-label="Mở điều hướng" onClick={() => setSidebarOpen(true)}><Icon name="menu" size={20}/></button>
-          <div className="users-topbar__crumb">Hệ thống <Icon name="chevronRight" size={15}/> <strong>Quản lý người dùng</strong></div>
           {sessionControls ? <div className="users-topbar__session">
             <span className="users-topbar__session-name">{displayName}</span>
             <button type="button" className="users-topbar__session-button" aria-label="Đổi mật khẩu" onClick={sessionControls.onChangePassword}>
@@ -61,8 +61,8 @@ export function UserManagementPreview({ sessionControls }: { sessionControls?: D
 
         <main className="users-content">
           <div className="users-preview__notice" role="note"><Icon name="info" size={17}/>
-            <span><strong>Bản xem trước · Dữ liệu minh họa.</strong> Các thao tác thay đổi tài khoản chỉ hiển thị giao diện.</span>
-            <label>Trạng thái minh họa <select value={previewState}
+        <span>Chỉ xem</span>
+            <label>Trạng thái hiển thị <select value={previewState}
               onChange={event => setPreviewState(event.target.value as PreviewState)}>
               <option value="default">Danh sách</option><option value="loading">Đang tải</option>
               <option value="listError">Lỗi tải dữ liệu</option><option value="success">Thao tác thành công</option>
@@ -70,11 +70,9 @@ export function UserManagementPreview({ sessionControls }: { sessionControls?: D
             </select></label>
           </div>
           {sessionControls?.logoutError && <div className="users-preview__auth-error" role="alert">{sessionControls.logoutError}</div>}
-          <div className="users-content__heading">
-            <div><h1>Quản lý tài khoản người dùng</h1><p>Theo dõi, tìm kiếm và quản lý tài khoản nhân sự trong hệ thống.</p></div>
-          </div>
+          <h1 className="sr-only">Quản lý tài khoản người dùng</h1>
 
-          <div className="users-summary" aria-label="Thống kê tài khoản">
+            <div className="users-summary" aria-label="Thống kê tài khoản">
             <div className="users-summary__item"><span className="users-summary__number">{total}</span><span>Tổng tài khoản</span></div>
             <div className="users-summary__item"><span className="users-summary__number users-summary__number--active">{active}</span><span>Đang hoạt động</span></div>
             <div className="users-summary__item"><span className="users-summary__number users-summary__number--locked">{locked}</span><span>Đã khóa</span></div>
@@ -82,7 +80,7 @@ export function UserManagementPreview({ sessionControls }: { sessionControls?: D
 
           <div className="users-toolbar">
             <label className="users-toolbar__search"><Icon name="search" size={18}/><input type="search" aria-label="Tìm người dùng"
-              placeholder="Tìm theo tên, username, email, CCCD, SĐT..." value={query}
+              placeholder="Tìm theo họ tên, tên đăng nhập, thư điện tử, căn cước, số điện thoại" value={query}
               onChange={event => { setQuery(event.target.value); setPage(1); }}/></label>
             <label className="users-toolbar__filter"><span>Trạng thái</span><select value={status}
               onChange={event => { setStatus(event.target.value as PreviewStatus | 'all'); setPage(1); }}>
@@ -97,11 +95,11 @@ export function UserManagementPreview({ sessionControls }: { sessionControls?: D
 
           <div className="users-table-shell">
             <div className="users-table-scroll" role="region" aria-label="Bảng tài khoản, có thể cuộn ngang" tabIndex={0}><table className="users-table">
-              <thead><tr><th scope="col">Người dùng</th><th scope="col">Email</th><th scope="col">Số điện thoại</th>
+              <thead><tr><th scope="col">Người dùng</th><th scope="col">Thư điện tử</th><th scope="col">Số điện thoại</th>
                 <th scope="col">CCCD</th><th scope="col">Vai trò</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr></thead>
               <tbody>{showData && paged.items.map(user => <tr key={user.id}>
                 <td><div className="users-table__person"><span className="users-table__avatar">{initials(user.fullName)}</span>
-                  <span><strong>{user.fullName}</strong><small>{user.userName}</small></span></div></td>
+                  <span><strong>{personName(user.fullName)}</strong><small>{user.userName}</small></span></div></td>
                 <td>{user.email}</td><td>{user.phoneNumber}</td><td className="users-table__id">{maskCitizenId(user.citizenId)}</td>
                 <td><span className="users-table__role">{user.roles.map(item => roleLabels[item]).join(', ')}</span></td>
                 <td><span className={`users-table__status users-table__status--${user.status.toLowerCase()}`}><span/>{user.status === 'Active' ? 'Hoạt động' : 'Đã khóa'}</span></td>
@@ -116,11 +114,11 @@ export function UserManagementPreview({ sessionControls }: { sessionControls?: D
                   </div>}</td>
               </tr>)}
               {previewState === 'loading' && <tr><td colSpan={7} className="users-table__empty" role="status"><Icon name="users" size={24}/>
-                <strong>Đang tải danh sách tài khoản</strong><span>Trạng thái minh họa trong lúc chờ dữ liệu.</span></td></tr>}
+                <strong>Đang tải danh sách tài khoản</strong></td></tr>}
               {previewState === 'listError' && <tr><td colSpan={7} className="users-table__empty" role="alert"><Icon name="info" size={24}/>
-                <strong>Không tải được danh sách tài khoản</strong><span>Trạng thái minh họa khi máy chủ trả lỗi. Vui lòng thử lại.</span></td></tr>}
+                <strong>Không tải được danh sách tài khoản</strong></td></tr>}
               {showData && paged.items.length === 0 && <tr><td colSpan={7} className="users-table__empty"><Icon name="search" size={24}/>
-                <strong>Không tìm thấy người dùng</strong><span>Thử từ khóa hoặc bộ lọc khác.</span></td></tr>}
+                <strong>Không tìm thấy người dùng</strong></td></tr>}
               </tbody>
             </table></div>
             <div className="users-pagination"><span>{showData ? `Hiển thị ${first}–${last} / ${paged.total} tài khoản` : 'Danh sách chưa sẵn sàng'}</span>

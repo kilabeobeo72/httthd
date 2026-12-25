@@ -1,3 +1,5 @@
+import { errorText } from '../userError';
+import { personName } from '../displayText';
 import { useState } from 'react';
 import { Icon } from '../../shared/ui/Icon';
 import { useDialogFocus } from '../../shared/ui/useDialogFocus';
@@ -113,11 +115,11 @@ export function UserDialogs({
         if (error.fields && Object.keys(error.fields).length > 0) {
           setFieldErrors(error.fields);
         }
-        setGeneralError(error.message);
+        setGeneralError(errorText(error));
       } else if (error instanceof Error) {
-        setGeneralError(error.message);
+        setGeneralError(errorText(error));
       } else {
-        setGeneralError('Đã xảy ra lỗi không xác định. Vui lòng thử lại.');
+        setGeneralError('Đã xảy ra lỗi không xác định.');
       }
     } finally {
       setSubmitting(false);
@@ -167,12 +169,12 @@ export function UserDialogs({
             <h2 id="user-dialog-title">{titles[dialog.kind]}</h2>
             <p className="user-preview-dialog__description">
               {dialog.kind === 'create'
-                ? 'Nhập thông tin định danh để tạo tài khoản nhân sự mới trong hệ thống.'
+                ? null
                 : dialog.kind === 'lock'
-                  ? `Khóa tài khoản ${account?.fullName} (${account?.userName}) và thu hồi ngay các phiên đang hoạt động.`
+                  ? `Khóa tài khoản ${personName(account?.fullName ?? '')} (${account?.userName}) và thu hồi ngay các phiên đang hoạt động.`
                   : dialog.kind === 'unlock'
-                    ? `Mở khóa tài khoản ${account?.fullName} (${account?.userName}) để cho phép đăng nhập mới.`
-                    : `Cấp mật khẩu tạm cho ${account?.fullName} (${account?.userName}). Người dùng phải đổi mật khẩu ở lần đăng nhập tiếp theo.`}
+                    ? `Mở khóa tài khoản ${personName(account?.fullName ?? '')} (${account?.userName}) để cho phép đăng nhập mới.`
+                    : `Cấp mật khẩu tạm cho ${personName(account?.fullName ?? '')} (${account?.userName}). Người dùng phải đổi mật khẩu ở lần đăng nhập tiếp theo.`}
             </p>
 
             {generalError && (
@@ -187,7 +189,7 @@ export function UserDialogs({
                   Tên đăng nhập <span>*</span>
                   <input
                     aria-label="Tên đăng nhập"
-                    placeholder="Ví dụ: nguyen.an"
+
                     value={userName}
                     onChange={(e) => setUserName(e.target.value)}
                     autoComplete="off"
@@ -204,7 +206,7 @@ export function UserDialogs({
                   Họ và tên <span>*</span>
                   <input
                     aria-label="Họ và tên"
-                    placeholder="Họ và tên nhân sự"
+
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     autoComplete="off"
@@ -222,7 +224,7 @@ export function UserDialogs({
                   <input
                     aria-label="CCCD"
                     inputMode="numeric"
-                    placeholder="12 chữ số"
+
                     value={citizenId}
                     onChange={(e) => setCitizenId(e.target.value)}
                     autoComplete="off"
@@ -240,7 +242,7 @@ export function UserDialogs({
                   <input
                     aria-label="Số điện thoại"
                     inputMode="tel"
-                    placeholder="10 chữ số"
+
                     value={phoneNumber}
                     onChange={(e) => setPhoneNumber(e.target.value)}
                     autoComplete="off"
@@ -254,11 +256,11 @@ export function UserDialogs({
                 </label>
 
                 <label className={`user-preview-dialog__wide ${fieldErrors.email ? 'user-dialog__field-has-error' : ''}`}>
-                  Email <span>*</span>
+                  Thư điện tử <span>*</span>
                   <input
-                    aria-label="Email"
+                    aria-label="Thư điện tử"
                     type="email"
-                    placeholder="ten@example.test"
+
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     autoComplete="off"
@@ -276,7 +278,7 @@ export function UserDialogs({
                   <input
                     aria-label="Mật khẩu khởi tạo"
                     type="password"
-                    placeholder="Ít nhất 8 ký tự, có chữ hoa, chữ thường và số"
+
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     autoComplete="new-password"
@@ -298,7 +300,7 @@ export function UserDialogs({
                   <textarea
                     aria-label="Lý do khóa"
                     rows={3}
-                    placeholder="Nhập lý do để lưu vào nhật ký kiểm toán"
+
                     value={reason}
                     onChange={(e) => setReason(e.target.value)}
                     disabled={submitting}
@@ -319,7 +321,7 @@ export function UserDialogs({
                   <textarea
                     aria-label="Lý do mở khóa"
                     rows={3}
-                    placeholder="Nhập lý do mở khóa (nếu có)"
+
                     value={reason}
                     onChange={(e) => setReason(e.target.value)}
                     disabled={submitting}
@@ -335,7 +337,7 @@ export function UserDialogs({
                   <input
                     aria-label="Mật khẩu tạm mới"
                     type="password"
-                    placeholder="Ít nhất 8 ký tự, có chữ hoa, chữ thường và số"
+
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     autoComplete="new-password"
@@ -362,7 +364,7 @@ export function UserDialogs({
                 : dialog.kind === 'lock'
                   ? 'Khóa tài khoản sẽ làm mọi phiên làm việc hiện tại hết hiệu lực ngay lập tức.'
                   : dialog.kind === 'reset'
-                    ? 'Mọi phiên làm việc cũ sẽ bị thu hồi. Không gửi mật khẩu qua email tự động.'
+                    ? 'Mọi phiên làm việc cũ sẽ bị thu hồi. Không gửi mật khẩu qua thư điện tử tự động.'
                     : 'Chỉ các lượt đăng nhập mới sau khi mở khóa mới được chấp nhận.'}
             </p>
           </div>

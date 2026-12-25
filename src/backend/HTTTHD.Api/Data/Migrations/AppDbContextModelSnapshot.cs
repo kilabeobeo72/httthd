@@ -132,6 +132,9 @@ namespace HTTTHD.Api.Data.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)");
 
+                    b.Property<int?>("PaperVersion")
+                        .HasColumnType("integer");
+
                     b.Property<DateTimeOffset?>("RemovedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -1338,6 +1341,9 @@ namespace HTTTHD.Api.Data.Migrations
 
                     b.Property<string>("SubmittedByName")
                         .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("SubmittedByRoleName")
                         .HasColumnType("text");
 
                     b.Property<int>("Version")

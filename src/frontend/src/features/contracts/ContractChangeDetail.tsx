@@ -1,3 +1,7 @@
+import { ActionDialog } from '../../shared/ui/ActionDialog';
+import { PaperButton } from '../papers/PaperButton';
+import { changePaper } from '../papers/businessPapers';
+import { errorText } from '../userError';
 import { useEffect, useState } from 'react';
 import { ApprovalProgress } from '../workflow/ApprovalProgress';
 import { useWorkflowCommand } from '../workflow/useWorkflowCommand';
@@ -55,7 +59,7 @@ export function ContractChangeDetail({ id, type, accountId, permissions, onBack 
     let active = true;
     contractChangeGateway.get(type, id)
       .then((row) => { if (active) setItem(row); })
-      .catch((error: Error) => { if (active) setLoadError(error.message); });
+      .catch((error: Error) => { if (active) setLoadError(errorText(error)); });
     return () => { active = false; };
   }, [id, type]);
 
@@ -78,30 +82,24 @@ export function ContractChangeDetail({ id, type, accountId, permissions, onBack 
   return <section className="wf-panel">
     <div className="wf-panel__heading">
       <h2>{contractChangeTitle(type)}{item && ` · ${item.code}`}</h2>
+      {item && <PaperButton paper={() => changePaper(item)} />}
       <button type="button" className="wf-button" onClick={onBack}>Quay lại hồ sơ</button>
     </div>
     {loadError && <p role="alert" className="wf-error">{loadError}</p>}
     {!item && !loadError && <p role="status">Đang tải hồ sơ…</p>}
     {item && <>
       <p>{contractStatusLabel(item.status)}{item.onHold && ' · Khách hàng đang tạm ngưng'}</p>
-      {command.error && <p role="alert" className="wf-error">{command.error}</p>}
-      {editing ? (
+      {!editing && command.error && <p role="alert" className="wf-error">{command.error}</p>}
+      {editing && <ActionDialog title="Chỉnh sửa hồ sơ" busy={command.busy} onClose={() => setEditing(false)}>
+        {command.error && <p role="alert" className="wf-error">{command.error}</p>}
         <ContractChangeForm type={type} initial={item} busy={command.busy}
           onSave={(input) => void save(item, input)} onCancel={() => setEditing(false)} />
-      ) : (
-        <>
+      </ActionDialog>}
           <ChangeContent item={item} />
           {editable && <button type="button" className="wf-button" onClick={() => setEditing(true)}>Chỉnh sửa hồ sơ</button>}
           <ApprovalProgress contract={item} submitPermission={permission} accountId={accountId} permissions={permissions}
-            gateway={contractChangeApprovals[type]} onRefresh={refresh}
-            renderSnapshot={(round) => (
-              <details className="wf-snapshot">
-                <summary>Nội dung đã trình</summary>
-                <ChangeContent item={round.documentSnapshot as ContractChangeItem} />
-              </details>
-            )} />
-        </>
-      )}
+            gateway={contractChangeApprovals[type]} onRefresh={refresh} />
+
     </>}
   </section>;
 }

@@ -41,6 +41,7 @@ public sealed class ApprovalInstance
     public Guid OwnerAccountId { get; set; }
     public Guid SubmittedBy { get; set; }
     public string SubmittedByName { get; set; } = string.Empty;
+    public string? SubmittedByRoleName { get; set; }
     public Guid DefinitionId { get; set; }
     public int DefinitionRevision { get; set; }
     public string DefinitionName { get; set; } = string.Empty;

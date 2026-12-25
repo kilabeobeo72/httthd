@@ -1,4 +1,6 @@
-import { useRef, useState } from 'react';
+import { StepBar } from '../../shared/ui/StepBar';
+import { errorText } from '../userError';
+import { useState } from 'react';
 import { Icon } from '../../shared/ui/Icon';
 import type { CustomerItem } from '../customers/customerGateway';
 import type {
@@ -10,10 +12,8 @@ import type {
 import { ContractApiError } from './contractGateway';
 import { contractStatusLabel } from './contractStatusLabel';
 import {
-  MAX_PDF_FILES,
   translateContractFieldError,
   validateContractForm,
-  validatePdfFileClient,
 } from './httpContractGateway';
 
 type Props = {
@@ -24,16 +24,10 @@ type Props = {
   onCustomerSearch?: (search: string) => void;
   currencies: CurrencyItem[];
   onCancel: () => void;
-  onCreate?: (data: ContractInputData, queuedFiles: File[]) => Promise<void>;
+  onCreate?: (data: ContractInputData) => Promise<void>;
   onUpdate?: (id: string, data: UpdateContractData) => Promise<void>;
   onReloadContract?: (id: string) => Promise<void>;
 };
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
 
 export function ContractFormView({
   mode,
@@ -48,7 +42,14 @@ export function ContractFormView({
   onReloadContract,
 }: Props) {
   const isEdit = mode === 'edit' && Boolean(contract);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [page, setPage] = useState(0);
+  const pages = [
+    { title: 'Thông tin chung' },
+    { title: 'Điều khoản' },
+  ];
+  function errorPage(fields: Record<string, string>) {
+    return Object.keys(fields).some(field => !['paymentTerms', 'serviceTerms'].includes(field)) ? 0 : 1;
+  }
 
   const [customerId, setCustomerId] = useState(contract?.customerId ?? '');
   const [startDate, setStartDate] = useState(contract?.startDate ?? '');
@@ -63,8 +64,6 @@ export function ContractFormView({
   const [paymentTerms, setPaymentTerms] = useState(contract?.paymentTerms ?? '');
   const [serviceTerms, setServiceTerms] = useState(contract?.serviceTerms ?? '');
 
-  const [queuedFiles, setQueuedFiles] = useState<File[]>([]);
-  const [fileError, setFileError] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [generalError, setGeneralError] = useState('');
   const [isConflict, setIsConflict] = useState(false);
@@ -77,31 +76,6 @@ export function ContractFormView({
       delete next[field];
       return next;
     });
-  }
-
-  function handleAddQueuedFiles(fileList: FileList | null) {
-    setFileError('');
-    if (!fileList || fileList.length === 0) return;
-    const incoming = Array.from(fileList);
-    if (queuedFiles.length + incoming.length > MAX_PDF_FILES) {
-      setFileError(`Tối đa ${MAX_PDF_FILES} tệp PDF đính kèm cho mỗi hợp đồng.`);
-      return;
-    }
-    const valid: File[] = [];
-    for (const f of incoming) {
-      const err = validatePdfFileClient(f);
-      if (err) {
-        setFileError(`${f.name}: ${err}`);
-        return;
-      }
-      valid.push(f);
-    }
-    setQueuedFiles((prev) => [...prev, ...valid]);
-  }
-
-  function removeQueuedFile(index: number) {
-    setQueuedFiles((prev) => prev.filter((_, idx) => idx !== index));
-    setFileError('');
   }
 
   async function handleSubmit(event: React.FormEvent) {
@@ -123,8 +97,17 @@ export function ContractFormView({
       !isEdit,
     );
 
-    if (Object.keys(clientErrors).length > 0) {
-      setFieldErrors(clientErrors);
+    const invalid = Object.keys(clientErrors).length > 0;
+    if (!isEdit && page < pages.length - 1 && (!invalid || errorPage(clientErrors) > page)) {
+      setFieldErrors({});
+      setPage(page + 1);
+      return;
+    }
+    if (invalid) {
+      setPage(errorPage(clientErrors));
+      setFieldErrors(page === 0 && !isEdit
+        ? Object.fromEntries(Object.entries(clientErrors).filter(([key]) => !['serviceTerms', 'paymentTerms'].includes(key)))
+        : clientErrors);
       return;
     }
 
@@ -154,26 +137,26 @@ export function ContractFormView({
             serviceTerms: serviceTerms.trim(),
             paymentPeriods: Number(paymentPeriods.trim()),
           },
-          queuedFiles,
         );
       }
     } catch (err) {
       if (err instanceof ContractApiError) {
         if (err.code === 'CONCURRENT_UPDATE') {
           setIsConflict(true);
-          setGeneralError(err.message);
+          setGeneralError(errorText(err));
         } else if (err.fields && Object.keys(err.fields).length > 0) {
           const mapped: Record<string, string> = {};
           for (const [field, code] of Object.entries(err.fields)) {
             mapped[field] = translateContractFieldError(field, code);
           }
           setFieldErrors(mapped);
-          setGeneralError(err.message);
+          setPage(errorPage(mapped));
+          setGeneralError(errorText(err));
         } else {
-          setGeneralError(err.message);
+          setGeneralError(errorText(err));
         }
       } else {
-        setGeneralError(err instanceof Error ? err.message : 'Không thể lưu hợp đồng.');
+        setGeneralError(errorText(err, 'Không thể lưu hợp đồng.'));
       }
     } finally {
       setBusy(false);
@@ -204,26 +187,19 @@ export function ContractFormView({
   return (
     <div className="ctr-form-view">
       <div className="ctr-form-header">
-        <div className="ctr-form-header__mobile-crumb">
-          Hợp đồng <span>/</span> {isEdit ? 'Chỉnh sửa' : 'Tạo mới'}
-        </div>
         <div className="ctr-form-header__title-row">
           <h1>
             {isEdit && contract ? (
               <>Sửa hợp đồng <span className="ctr-form-header__code-inline">{contract.code}</span></>
             ) : 'Lập hợp đồng nháp'}
           </h1>
-          <span className={`ctr-badge ctr-badge--${(contract?.status ?? 'Draft').toLowerCase()}`}>
-            {contractStatusLabel(contract?.status ?? 'Draft')}
-          </span>
+          {isEdit && contract && (
+            <span className={'ctr-badge ctr-badge--' + contract.status.toLowerCase()}>
+              {contractStatusLabel(contract.status)}
+            </span>
+          )}
         </div>
         {isEdit && contract && <span className="ctr-form-header__code-mobile">{contract.code}</span>}
-        {!isEdit && (
-          <>
-            <p className="ctr-form-header__sub">Mã hợp đồng được tạo khi lưu bản nháp.</p>
-            <p className="ctr-form-header__sub-mobile">Mã hợp đồng được tạo khi lưu.</p>
-          </>
-        )}
       </div>
 
       {generalError && (
@@ -233,13 +209,9 @@ export function ContractFormView({
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="ctr-form" noValidate>
-        {/* Section 01 */}
-        <section className="ctr-card" aria-labelledby="ctr-sec-01">
-          <div className="ctr-card__head">
-            <h2 id="ctr-sec-01">01 &nbsp;Thông tin hợp đồng</h2>
-            <span className="ctr-card__hint">Các trường có dấu * là bắt buộc</span>
-          </div>
+      <form aria-busy={busy} onSubmit={handleSubmit} className="ctr-form" noValidate>
+        <StepBar steps={pages} current={page} onChange={setPage} disabled={busy || isConflict} />
+        <section className="ctr-card step-page" hidden={page !== 0} aria-label="Thông tin chung">
 
           <div className="ctr-grid-3 ctr-grid-3--dates">
             <div className="ctr-field">
@@ -252,7 +224,7 @@ export function ContractFormView({
                     <span>{contract.customerName}</span>
                     <span className="ctr-readonly-tag">Đã khóa</span>
                   </div>
-                  <p className="ctr-field__hint">Không thể đổi khách hàng sau khi lưu Draft</p>
+
                 </>
               ) : (
                 <>
@@ -353,7 +325,7 @@ export function ContractFormView({
                 type="text"
                 inputMode="numeric"
                 className={`ctr-input${fieldErrors.value ? ' is-error' : ''}`}
-                placeholder="Nhập giá trị hợp đồng"
+
                 value={value}
                 disabled={busy}
                 aria-invalid={Boolean(fieldErrors.value)}
@@ -406,7 +378,7 @@ export function ContractFormView({
                 type="text"
                 inputMode="numeric"
                 className={`ctr-input${fieldErrors.paymentPeriods ? ' is-error' : ''}`}
-                placeholder="Nhập số kỳ"
+
                 value={paymentPeriods}
                 disabled={busy}
                 aria-invalid={Boolean(fieldErrors.paymentPeriods)}
@@ -425,10 +397,7 @@ export function ContractFormView({
         </section>
 
         {/* Section 02 */}
-        <section className="ctr-card" aria-labelledby="ctr-sec-02">
-          <div className="ctr-card__head">
-            <h2 id="ctr-sec-02">02 &nbsp;Điều khoản hợp đồng</h2>
-          </div>
+        <section className="ctr-card step-page" hidden={page !== 1} aria-label="Điều khoản">
 
           <div className="ctr-grid-2">
             <div className="ctr-field">
@@ -440,7 +409,7 @@ export function ContractFormView({
                 className={`ctr-textarea${fieldErrors.paymentTerms ? ' is-error' : ''}`}
                 rows={4}
                 maxLength={4000}
-                placeholder="Nhập điều khoản thanh toán..."
+
                 value={paymentTerms}
                 disabled={busy}
                 aria-invalid={Boolean(fieldErrors.paymentTerms)}
@@ -465,7 +434,7 @@ export function ContractFormView({
                 className={`ctr-textarea${fieldErrors.serviceTerms ? ' is-error' : ''}`}
                 rows={4}
                 maxLength={4000}
-                placeholder="Nhập điều khoản dịch vụ..."
+
                 value={serviceTerms}
                 disabled={busy}
                 aria-invalid={Boolean(fieldErrors.serviceTerms)}
@@ -483,88 +452,6 @@ export function ContractFormView({
           </div>
         </section>
 
-        {/* Section 03 */}
-        <section className="ctr-card" aria-labelledby="ctr-sec-03">
-          <div className="ctr-card__head">
-            <h2 id="ctr-sec-03">03 &nbsp;Tài liệu đính kèm</h2>
-          </div>
-
-          {!isEdit ? (
-            <>
-              <div
-                className="ctr-dropzone"
-                role="button"
-                tabIndex={0}
-                onClick={() => fileInputRef.current?.click()}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    fileInputRef.current?.click();
-                  }
-                }}
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  handleAddQueuedFiles(e.dataTransfer.files);
-                }}
-              >
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="application/pdf,.pdf"
-                  multiple
-                  aria-label="Chọn tệp PDF đính kèm"
-                  className="ctr-sr-file"
-                  disabled={busy}
-                  onChange={(e) => {
-                    handleAddQueuedFiles(e.target.files);
-                    e.target.value = '';
-                  }}
-                />
-                <span className="ctr-pdf-badge">PDF</span>
-                <div className="ctr-dropzone__copy">
-                  <strong>Kéo thả PDF vào đây hoặc chọn tệp</strong>
-                  <span>Tệp PDF tùy chọn khi lưu nháp. Tối đa 10 tệp, 10 MB mỗi tệp.</span>
-                </div>
-              </div>
-
-              {fileError && (
-                <div className="ctr-alert ctr-alert--error" role="alert">
-                  <Icon name="triangleAlert" size={16} />
-                  <span>{fileError}</span>
-                </div>
-              )}
-
-              {queuedFiles.length > 0 && (
-                <ul className="ctr-queued-list">
-                  {queuedFiles.map((file, idx) => (
-                    <li key={`${file.name}-${idx}`} className="ctr-queued-item">
-                      <span>
-                        <strong>{file.name}</strong> ({formatBytes(file.size)})
-                      </span>
-                      <button
-                        type="button"
-                        className="ctr-action-link ctr-action-link--danger"
-                        disabled={busy}
-                        onClick={() => removeQueuedFile(idx)}
-                      >
-                        Gỡ
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </>
-          ) : (
-            <div className="ctr-dropzone ctr-dropzone--readonly">
-              <span className="ctr-pdf-badge">PDF</span>
-              <div className="ctr-dropzone__copy">
-                <strong>Quản lý tệp PDF ở màn Chi tiết hợp đồng</strong>
-              </div>
-            </div>
-          )}
-        </section>
-
         {/* Actions */}
         <div className="ctr-form-actions">
           <div className="ctr-form-actions__btns">
@@ -576,6 +463,10 @@ export function ContractFormView({
             >
               Hủy
             </button>
+            {page > 0 && !isConflict && (
+              <button type="button" className="ctr-btn ctr-btn--secondary" disabled={busy}
+                onClick={() => setPage(page - 1)}>Bước trước</button>
+            )}
             {isConflict ? (
               <button
                 type="button"
@@ -587,7 +478,7 @@ export function ContractFormView({
               </button>
             ) : (
               <button type="submit" className="ctr-btn ctr-btn--primary" disabled={busy}>
-                {busy ? 'Đang lưu...' : isEdit ? 'Lưu thay đổi' : 'Lưu bản nháp (Draft)'}
+                {busy ? 'Đang lưu...' : isEdit ? 'Lưu thay đổi' : page < pages.length - 1 ? 'Tiếp tục' : 'Lưu bản nháp'}
               </button>
             )}
           </div>

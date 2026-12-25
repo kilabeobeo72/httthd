@@ -21,7 +21,7 @@ function gateway(overrides: Partial<AuthGateway> = {}): AuthGateway {
 }
 
 describe('AuthApp', () => {
-  it('opens customer management and switches to contracts for a sales account', async () => {
+  it('opens personal work first and allows switching to customer and contract management', async () => {
     const user = userEvent.setup();
     const customerGateway = {
       list: vi.fn().mockResolvedValue({ items: [], page: 1, pageSize: 10, totalCount: 0 }),
@@ -47,6 +47,9 @@ describe('AuthApp', () => {
       kind: 'normal', displayName: 'Minh Anh', permissions: ['CUSTOMER_VIEW', 'CUSTOMER_MANAGE', 'CONTRACT_VIEW', 'CONTRACT_CREATE'],
     }) });
     render(<AuthApp gateway={api} customerGateway={customerGateway} contractGateway={contractGateway} />);
+    expect(await screen.findByRole('button', { name: 'Công việc của tôi' }, { timeout: 5000 })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getAllByText('Công việc của tôi')).toHaveLength(1);
+    await user.click(screen.getByRole('button', { name: 'Khách hàng' }));
     expect(await screen.findByRole('heading', { name: 'Quản lý thông tin khách hàng' }, { timeout: 5_000 })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Quản lý người dùng' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Vai trò & phân quyền' })).not.toBeInTheDocument();
@@ -94,7 +97,7 @@ describe('AuthApp', () => {
     const user = userEvent.setup();
     const api = gateway();
     render(<AuthApp gateway={api} />);
-    await user.type(await screen.findByLabelText('Tên đăng nhập hoặc Email'), 'an@example.com');
+    await user.type(await screen.findByLabelText('Tên đăng nhập hoặc thư điện tử'), 'an@example.com');
     await user.type(screen.getByLabelText('Mật khẩu'), 'Password1');
     await user.click(screen.getByRole('button', { name: 'Đăng nhập' }));
     await waitFor(() => expect(api.login).toHaveBeenCalledWith('an@example.com', 'Password1', false));
@@ -106,7 +109,7 @@ describe('AuthApp', () => {
     const user = userEvent.setup();
     const api = gateway();
     render(<AuthApp gateway={api} />);
-    await user.type(await screen.findByLabelText('Tên đăng nhập hoặc Email'), 'an');
+    await user.type(await screen.findByLabelText('Tên đăng nhập hoặc thư điện tử'), 'an');
     await user.type(screen.getByLabelText('Mật khẩu'), 'Password1');
     await user.click(screen.getByRole('checkbox', { name: 'Ghi nhớ phiên làm việc' }));
     await user.click(screen.getByRole('button', { name: 'Đăng nhập' }));
@@ -121,7 +124,7 @@ describe('AuthApp', () => {
 
     const password = screen.getByLabelText('Mật khẩu');
     expect(password).toHaveAttribute('aria-invalid', 'true');
-    expect(password).toHaveAccessibleDescription('Vui lòng nhập mật khẩu');
+    expect(password).toHaveAccessibleDescription('Thiếu mật khẩu');
     expect(api.login).not.toHaveBeenCalled();
   });
 
@@ -143,7 +146,7 @@ describe('AuthApp', () => {
     const user = userEvent.setup();
     const api = gateway({ login: vi.fn().mockResolvedValue({ kind: 'restricted', displayName: 'An', permissions: [] }) });
     render(<AuthApp gateway={api} />);
-    await user.type(await screen.findByLabelText('Tên đăng nhập hoặc Email'), 'an');
+    await user.type(await screen.findByLabelText('Tên đăng nhập hoặc thư điện tử'), 'an');
     await user.type(screen.getByLabelText('Mật khẩu'), 'TempPass1');
     await user.click(screen.getByRole('button', { name: 'Đăng nhập' }));
     expect(await screen.findByRole('heading', { name: 'Đổi mật khẩu lần đầu' })).toBeInTheDocument();
@@ -154,7 +157,7 @@ describe('AuthApp', () => {
     const user = userEvent.setup();
     const api = gateway({ currentSession: vi.fn().mockResolvedValue({ kind: 'restricted', displayName: 'An', permissions: [] }) });
     render(<AuthApp gateway={api} />);
-    await user.type(await screen.findByLabelText('Mật khẩu hiện tại (mật khẩu tạm do Admin cấp)'), 'TempPass1');
+    await user.type(await screen.findByLabelText('Mật khẩu hiện tại'), 'TempPass1');
     await user.type(screen.getByLabelText('Mật khẩu mới'), 'weak');
     await user.type(screen.getByLabelText('Xác nhận mật khẩu mới'), 'weak');
     await user.click(screen.getByRole('button', { name: 'Xác nhận đổi mật khẩu' }));
@@ -166,24 +169,24 @@ describe('AuthApp', () => {
     const user = userEvent.setup();
     const api = gateway({
       currentSession: vi.fn().mockResolvedValue(adminSession),
-      logout: vi.fn().mockRejectedValue(new Error('Máy chủ chưa xác nhận đăng xuất.')),
+      logout: vi.fn().mockRejectedValue(new Error('INTERNAL_SERVER_ERROR')),
     });
     render(<AuthApp gateway={api} />);
     await user.click(await screen.findByRole('button', { name: 'Đăng xuất' }));
     await user.click(screen.getByRole('button', { name: 'Xác nhận đăng xuất' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Máy chủ chưa xác nhận đăng xuất.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Không thể đăng xuất.');
     expect(screen.getByRole('heading', { name: 'Quản lý tài khoản người dùng' })).toBeInTheDocument();
   });
   it('shows logout failure inside the mandatory change dialog', async () => {
     const user = userEvent.setup();
     const api = gateway({
       currentSession: vi.fn().mockResolvedValue({ kind: 'restricted', displayName: 'An', permissions: [] }),
-      logout: vi.fn().mockRejectedValue(new Error('Chưa thể đăng xuất.')),
+      logout: vi.fn().mockRejectedValue(new Error('INTERNAL_SERVER_ERROR')),
     });
     render(<AuthApp gateway={api} />);
     await user.click(await screen.findByRole('button', { name: 'Đăng xuất' }));
     await user.click(screen.getByRole('button', { name: 'Xác nhận đăng xuất' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Chưa thể đăng xuất.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Không thể đăng xuất.');
     expect(screen.getByRole('heading', { name: 'Đổi mật khẩu lần đầu' })).toBeInTheDocument();
   });
   it('returns to login when the server no longer recognizes a previously active session', async () => {
@@ -197,8 +200,8 @@ describe('AuthApp', () => {
     expect(screen.getByRole('dialog', { name: 'Xác nhận đăng xuất' })).toBeInTheDocument();
     await act(async () => { window.dispatchEvent(new Event('focus')); });
     expect(await screen.findByRole('heading', { name: 'Đăng nhập hệ thống' })).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.');
-    await user.type(screen.getByLabelText('Tên đăng nhập hoặc Email'), 'an');
+    expect(screen.getByRole('status')).toHaveTextContent('Phiên làm việc đã hết hạn.');
+    await user.type(screen.getByLabelText('Tên đăng nhập hoặc thư điện tử'), 'an');
     await user.type(screen.getByLabelText('Mật khẩu'), 'Password1');
     await user.click(screen.getByRole('button', { name: 'Đăng nhập' }));
     expect(await screen.findByRole('heading', { name: 'Quản lý tài khoản người dùng' })).toBeInTheDocument();
@@ -220,17 +223,17 @@ describe('AuthApp', () => {
   it('keeps the password draft when mandatory logout confirmation is cancelled', async () => {
     const user = userEvent.setup();
     render(<AuthApp gateway={gateway({ currentSession: vi.fn().mockResolvedValue({ kind: 'restricted', displayName: 'An', permissions: [] }) })} />);
-    const current = await screen.findByLabelText('Mật khẩu hiện tại (mật khẩu tạm do Admin cấp)');
+    const current = await screen.findByLabelText('Mật khẩu hiện tại');
     await user.type(current, 'TempPass1');
     await user.click(screen.getByRole('button', { name: 'Đăng xuất' }));
     await user.click(screen.getByRole('button', { name: 'Hủy' }));
-    expect(screen.getByLabelText('Mật khẩu hiện tại (mật khẩu tạm do Admin cấp)')).toHaveValue('TempPass1');
+    expect(screen.getByLabelText('Mật khẩu hiện tại')).toHaveValue('TempPass1');
   });
 
   it('traps keyboard focus in the mandatory password dialog', async () => {
     const user = userEvent.setup();
     render(<AuthApp gateway={gateway({ currentSession: vi.fn().mockResolvedValue({ kind: 'restricted', displayName: 'An', permissions: [] }) })} />);
-    const first = await screen.findByLabelText('Mật khẩu hiện tại (mật khẩu tạm do Admin cấp)');
+    const first = await screen.findByLabelText('Mật khẩu hiện tại');
     await waitFor(() => expect(first).toHaveFocus());
     await user.tab({ shift: true });
     expect(screen.getByRole('button', { name: 'Xác nhận đổi mật khẩu' })).toHaveFocus();
@@ -241,23 +244,23 @@ describe('AuthApp', () => {
     expect(await screen.findByRole('heading', { name: 'Quản lý tài khoản người dùng' })).toBeInTheDocument();
     await act(async () => { window.dispatchEvent(new Event('auth:expired')); });
     expect(await screen.findByRole('heading', { name: 'Đăng nhập hệ thống' })).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.');
+    expect(screen.getByRole('status')).toHaveTextContent('Phiên làm việc đã hết hạn.');
   });
 
   it('clears an old logout error when the session expires', async () => {
     const user = userEvent.setup();
     render(<AuthApp gateway={gateway({
       currentSession: vi.fn().mockResolvedValue(adminSession),
-      logout: vi.fn().mockRejectedValue(new Error('Lỗi đăng xuất cũ.')),
+      logout: vi.fn().mockRejectedValue(new Error('INTERNAL_SERVER_ERROR')),
     })} />);
     await user.click(await screen.findByRole('button', { name: 'Đăng xuất' }));
     await user.click(screen.getByRole('button', { name: 'Xác nhận đăng xuất' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Lỗi đăng xuất cũ.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Không thể đăng xuất.');
     await act(async () => { window.dispatchEvent(new Event('auth:expired')); });
-    await user.type(screen.getByLabelText('Tên đăng nhập hoặc Email'), 'an');
+    await user.type(screen.getByLabelText('Tên đăng nhập hoặc thư điện tử'), 'an');
     await user.type(screen.getByLabelText('Mật khẩu'), 'Password1');
     await user.click(screen.getByRole('button', { name: 'Đăng nhập' }));
     expect(await screen.findByRole('heading', { name: 'Quản lý tài khoản người dùng' })).toBeInTheDocument();
-    expect(screen.queryByText('Lỗi đăng xuất cũ.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Không thể đăng xuất.')).not.toBeInTheDocument();
   });
 });

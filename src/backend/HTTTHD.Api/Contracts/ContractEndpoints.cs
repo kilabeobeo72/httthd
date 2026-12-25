@@ -62,15 +62,15 @@ public static class ContractEndpoints
         {
             var (outcome, file) = await service.DownloadAsync(context.GetActor().AccountId, id, fileId, cancellationToken);
             return outcome == AttachmentOutcome.Success
-                ? Results.File(file!.Content, file.ContentType, file.FileName)
+                ? Results.File(file!.Content, file.ContentType, context.Request.Query["preview"] == "true" ? null : file.FileName)
                 : AttachmentFailure(new AttachmentResult(outcome));
         }).RequirePermission("CONTRACT_VIEW");
 
-        group.MapPost("/{id:guid}/attachments", async (Guid id, IFormFile? file, HttpContext context,
+        group.MapPost("/{id:guid}/attachments", async (Guid id, IFormFile? file, int? paperVersion, HttpContext context,
             ContractAttachmentService service, CancellationToken cancellationToken) =>
         {
             var result = await service.AddAsync(context.GetActor().AccountId, id,
-                await ReadAsync(file, cancellationToken), cancellationToken);
+                (await ReadAsync(file, cancellationToken)) with { PaperVersion = paperVersion }, cancellationToken);
             return result.Outcome == AttachmentOutcome.Success
                 ? Results.Json(result.Value, statusCode: StatusCodes.Status201Created)
                 : AttachmentFailure(result);
@@ -119,6 +119,7 @@ public static class ContractEndpoints
         AttachmentOutcome.Forbidden => Error(StatusCodes.Status403Forbidden, "FORBIDDEN"),
         AttachmentOutcome.CustomerSuspended => Error(StatusCodes.Status409Conflict, "CUSTOMER_SUSPENDED"),
         AttachmentOutcome.NotEditable => Error(StatusCodes.Status409Conflict, "CONTRACT_NOT_EDITABLE"),
+        AttachmentOutcome.ConcurrentUpdate => Error(StatusCodes.Status409Conflict, "CONCURRENT_UPDATE"),
         AttachmentOutcome.LimitReached => Error(StatusCodes.Status409Conflict, "ATTACHMENT_LIMIT"),
         _ => Error(StatusCodes.Status500InternalServerError, "UNEXPECTED")
     };

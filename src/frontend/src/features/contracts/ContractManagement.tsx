@@ -1,3 +1,8 @@
+import { ActionDialog } from '../../shared/ui/ActionDialog';
+import type { WorkItem } from '../workflow/PersonalTasks';
+import { ContractChangeDetail } from './ContractChangeDetail';
+import { Notification } from '../../shared/ui/Notification';
+import { errorText } from '../userError';
 import { useCallback, useEffect, useState } from 'react';
 import { AppSidebar } from '../../shared/ui/AppSidebar';
 import { Icon } from '../../shared/ui/Icon';
@@ -20,8 +25,10 @@ import './contractManagement.css';
 
 type SubView =
   | { kind: 'list' }
+  | { kind: 'opening'; id: string }
+  | { kind: 'change'; id: string; type: 'ContractAddendum' | 'ContractCancellation' }
   | { kind: 'create' }
-  | { kind: 'edit'; contract: ContractItem }
+
   | { kind: 'detail'; contract: ContractItem };
 
 function formatDate(isoDate: string): string {
@@ -47,6 +54,7 @@ function buildPageNumbers(current: number, total: number): (number | 'ellipsis')
 }
 
 export function ContractManagement({
+  initialWork,
   gateway = httpContractGateway,
   customerGateway = httpCustomerGateway,
   sessionControls,
@@ -55,6 +63,7 @@ export function ContractManagement({
   visibleNavItems,
   accountId,
 }: {
+  initialWork?: WorkItem;
   gateway?: ContractGateway;
   customerGateway?: CustomerGateway;
   sessionControls?: SessionControls;
@@ -67,7 +76,14 @@ export function ContractManagement({
   const canCreate = allowed('CONTRACT_CREATE');
   const canUpdate = allowed('CONTRACT_UPDATE');
 
-  const [view, setView] = useState<SubView>({ kind: 'list' });
+  const [editing, setEditing] = useState<ContractItem>();
+  const [view, setView] = useState<SubView>(() => {
+    if (initialWork?.type === 'Contract') return { kind: 'opening', id: initialWork.id };
+    if (initialWork?.type === 'ContractAddendum' || initialWork?.type === 'ContractCancellation') {
+      return { kind: 'change', id: initialWork.id, type: initialWork.type };
+    }
+    return { kind: 'list' };
+  });
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [customerFilter, setCustomerFilter] = useState('all');
@@ -84,7 +100,7 @@ export function ContractManagement({
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const displayName = sessionControls?.displayName ?? 'Nhân viên Kinh doanh';
-  const roleTitle = canCreate || canUpdate ? 'Kinh doanh · Sales' : 'Chế độ chỉ đọc';
+  const roleTitle = canCreate || canUpdate ? 'Kinh doanh' : '';
 
   const loadContracts = useCallback(async () => {
     setLoading(true);
@@ -99,16 +115,30 @@ export function ContractManagement({
       });
       setData(result);
     } catch (err) {
-      setListError(err instanceof Error ? err.message : 'Không thể tải danh sách hợp đồng.');
+      setListError(errorText(err, 'Không thể tải danh sách hợp đồng.'));
       setData(null);
     } finally {
       setLoading(false);
     }
   }, [gateway, page, pageSize, query, statusFilter, customerFilter]);
 
+  const opening = view.kind === 'opening' ? view.id : undefined;
   useEffect(() => {
-    loadContracts();
-  }, [loadContracts]);
+    if (!opening) return;
+    let active = true;
+    gateway.get(opening).then(contract => {
+      if (active) setView({ kind: 'detail', contract });
+    }).catch(cause => {
+      if (!active) return;
+      setBanner({ type: 'error', message: errorText(cause, 'Không thể mở hợp đồng.') });
+      setView({ kind: 'list' });
+    });
+    return () => { active = false; };
+  }, [gateway, opening]);
+
+  useEffect(() => {
+    if (view.kind === 'list') void loadContracts();
+  }, [loadContracts, view.kind]);
 
   useEffect(() => {
     let current = true;
@@ -148,44 +178,23 @@ export function ContractManagement({
   async function openEdit(item: ContractItem) {
     try {
       const fresh = await gateway.get(item.id);
-      setView({ kind: 'edit', contract: fresh });
+      setEditing(fresh);
     } catch {
-      setView({ kind: 'edit', contract: item });
+      setEditing(item);
     }
   }
 
   async function refreshCurrentContract(id: string) {
     const fresh = await gateway.get(id);
     setView((prev) =>
-      prev.kind === 'detail' || prev.kind === 'edit' ? { kind: prev.kind, contract: fresh } : prev,
+      prev.kind === 'detail' ? { kind: prev.kind, contract: fresh } : prev,
     );
     await loadContracts();
   }
 
-  async function handleCreateDraft(input: ContractInputData, queuedFiles: File[]) {
+  async function handleCreateDraft(input: ContractInputData) {
     const created = await gateway.create(input);
-    const failedUploads: string[] = [];
-    for (const file of queuedFiles) {
-      try {
-        await gateway.uploadAttachment(created.id, file);
-      } catch (err) {
-        failedUploads.push(
-          `${file.name} (${err instanceof Error ? err.message : 'lỗi tải lên'})`,
-        );
-      }
-    }
-
-    if (failedUploads.length > 0) {
-      setBanner({
-        type: 'error',
-        message: `Đã lưu hợp đồng nháp ${created.code}, nhưng một số tệp PDF không tải lên được: ${failedUploads.join('; ')}`,
-      });
-    } else {
-      setBanner({
-        type: 'success',
-        message: `Đã lập hợp đồng nháp ${created.code}.`,
-      });
-    }
+    setBanner({ type: 'success', message: 'Đã lập hợp đồng nháp ' + created.code + '.' });
     await loadContracts();
     setView({ kind: 'detail', contract: created });
   }
@@ -196,8 +205,11 @@ export function ContractManagement({
       type: 'success',
       message: `Đã cập nhật hợp đồng ${updated.code}.`,
     });
-    await loadContracts();
-    setView({ kind: 'detail', contract: updated });
+    setEditing(undefined);
+    setView(prev => prev.kind === 'detail' && prev.contract.id === id ? { ...prev, contract: updated } : prev);
+    setData(current => current && {
+      ...current, items: current.items.map(item => item.id === id ? updated : item),
+    });
   }
 
   const total = data?.totalCount ?? 0;
@@ -239,52 +251,6 @@ export function ContractManagement({
               <Icon name="menu" size={20} />
             </button>
 
-            <nav className="ctr-topbar__crumb" aria-label="Đường dẫn">
-              <span>Không gian làm việc</span>
-              <span className="ctr-topbar__sep">/</span>
-              {view.kind === 'list' ? (
-                <strong>Hợp đồng</strong>
-              ) : view.kind === 'create' ? (
-                <>
-                  <button
-                    type="button"
-                    className="ctr-topbar__crumb-link"
-                    onClick={() => setView({ kind: 'list' })}
-                  >
-                    Hợp đồng
-                  </button>
-                  <span className="ctr-topbar__sep">/</span>
-                  <strong>Lập hợp đồng nháp</strong>
-                </>
-              ) : view.kind === 'edit' ? (
-                <>
-                  <button
-                    type="button"
-                    className="ctr-topbar__crumb-link"
-                    onClick={() => setView({ kind: 'list' })}
-                  >
-                    Hợp đồng
-                  </button>
-                  <span className="ctr-topbar__sep">/</span>
-                  <span>{view.contract.code}</span>
-                  <span className="ctr-topbar__sep">/</span>
-                  <strong>Chỉnh sửa</strong>
-                </>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    className="ctr-topbar__crumb-link"
-                    onClick={() => setView({ kind: 'list' })}
-                  >
-                    Hợp đồng
-                  </button>
-                  <span className="ctr-topbar__sep">/</span>
-                  <strong>{view.contract.code}</strong>
-                </>
-              )}
-            </nav>
-
             {sessionControls ? (
               <div className="ctr-topbar__session">
                 <span className="ctr-topbar__session-name">{displayName}</span>
@@ -313,25 +279,7 @@ export function ContractManagement({
           </header>
 
           <main className="ctr-content">
-            {banner && (
-              <div
-                className={`ctr-banner ctr-banner--${banner.type}`}
-                role={banner.type === 'success' ? 'status' : 'alert'}
-              >
-                <div className="ctr-banner__body">
-                  <Icon name={banner.type === 'success' ? 'check' : 'triangleAlert'} size={17} />
-                  <span>{banner.message}</span>
-                </div>
-                <button
-                  type="button"
-                  className="ctr-banner__close"
-                  aria-label="Đóng thông báo"
-                  onClick={() => setBanner(null)}
-                >
-                  <Icon name="close" size={15} />
-                </button>
-              </div>
-            )}
+            {banner && <Notification {...banner} onClose={() => setBanner(null)} />}
 
             {sessionControls?.logoutError && (
               <div className="ctr-banner ctr-banner--error" role="alert">
@@ -339,7 +287,24 @@ export function ContractManagement({
               </div>
             )}
 
-            {view.kind === 'create' ? (
+            {editing && <ActionDialog title="Sửa hợp đồng" ownHeading onClose={() => setEditing(undefined)}>
+              <ContractFormView
+                key={`${editing.id}:${editing.version}`}
+                mode="edit"
+                contract={editing}
+                activeCustomers={activeCustomers}
+                currencies={currencies}
+                onCancel={() => setEditing(undefined)}
+                onUpdate={handleUpdateDraft}
+                onReloadContract={async id => setEditing(await gateway.get(id))}
+              />
+            </ActionDialog>}
+            {view.kind === 'opening' ? (
+              <p role="status">Đang mở hợp đồng…</p>
+            ) : view.kind === 'change' ? (
+              <ContractChangeDetail id={view.id} type={view.type} accountId={accountId}
+                permissions={permissions ?? []} onBack={() => setView({ kind: 'list' })} />
+            ) : view.kind === 'create' ? (
               <ContractFormView
                 mode="create"
                 activeCustomers={activeCustomers}
@@ -352,33 +317,21 @@ export function ContractManagement({
                 }}
                 onCreate={handleCreateDraft}
               />
-            ) : view.kind === 'edit' ? (
-              <ContractFormView
-                key={`${view.contract.id}:${view.contract.version}`}
-                mode="edit"
-                contract={view.contract}
-                activeCustomers={activeCustomers}
-                currencies={currencies}
-                onCancel={() => setView({ kind: 'detail', contract: view.contract })}
-                onUpdate={handleUpdateDraft}
-                onReloadContract={refreshCurrentContract}
-              />
             ) : view.kind === 'detail' ? (
-              <ContractDetailView
+              <ContractDetailView key={view.contract.id} customerGateway={customerGateway}
                 contract={view.contract}
-                canUpdate={canUpdate}
+                canUpdate={canUpdate && (!accountId || accountId === view.contract.ownerAccountId)}
                 accountId={accountId}
                 permissions={permissions}
                 gateway={gateway}
                 onBack={() => {
                   setView({ kind: 'list' });
-                  void loadContracts();
                 }}
                 onEdit={() => void openEdit(view.contract)}
                 onOpenContract={(link) => void gateway.get(link.id).then((contract) => {
                   setView({ kind: 'detail', contract });
                   void loadContracts();
-                }).catch((error: Error) => setBanner({ type: 'error', message: error.message }))}
+                }).catch((error: Error) => setBanner({ type: 'error', message: errorText(error) }))}
                 onRefreshContract={() => refreshCurrentContract(view.contract.id)}
                 onBanner={setBanner}
               />
@@ -386,7 +339,7 @@ export function ContractManagement({
               <>
                 <div className="ctr-heading">
                   <div>
-                    <h1>Quản lý Hợp đồng</h1>
+                    <h1 className="sr-only">Quản lý Hợp đồng</h1>
                     <span className="ctr-heading__mobile-total">{total} hợp đồng</span>
                   </div>
                   {canCreate && (
@@ -436,7 +389,7 @@ export function ContractManagement({
                       <input
                         type="search"
                         aria-label="Tìm mã hợp đồng"
-                        placeholder="Tìm mã HĐ (VD: HD-2026-000001)..."
+                        placeholder="Tìm theo số hợp đồng"
                         value={query}
                         onChange={(e) => {
                           setQuery(e.target.value);
@@ -455,14 +408,14 @@ export function ContractManagement({
                       }}
                     >
                       <option value="all">Trạng thái: Tất cả</option>
-                      <option value="Draft">Draft</option>
+                      <option value="Draft">{contractStatusLabel('Draft')}</option>
                       <option value="RevisionRequested">{contractStatusLabel('RevisionRequested')}</option>
-                      <option value="Submitted">Submitted</option>
-                      <option value="Approved">Approved</option>
-                      <option value="Active">Active</option>
-                      <option value="Rejected">Rejected</option>
-                      <option value="Cancelled">Cancelled</option>
-                      <option value="Expired">Expired</option>
+                      <option value="Submitted">{contractStatusLabel('Submitted')}</option>
+                      <option value="Approved">{contractStatusLabel('Approved')}</option>
+                      <option value="Active">{contractStatusLabel('Active')}</option>
+                      <option value="Rejected">{contractStatusLabel('Rejected')}</option>
+                      <option value="Cancelled">{contractStatusLabel('Cancelled')}</option>
+                      <option value="Expired">{contractStatusLabel('Expired')}</option>
                     </select>
 
                     <input
@@ -523,11 +476,6 @@ export function ContractManagement({
                           ? 'Không tìm thấy hợp đồng'
                           : 'Chưa có hợp đồng'}
                       </h3>
-                      {query.trim() || statusFilter !== 'all' || customerFilter !== 'all' ? (
-                        <p>Thử từ khóa hoặc bộ lọc khác.</p>
-                      ) : canCreate ? (
-                        <p>Lập hợp đồng nháp đầu tiên cho khách hàng đang hoạt động.</p>
-                      ) : null}
                       {canCreate && !query.trim() && statusFilter === 'all' && customerFilter === 'all' && (
                         <button
                           type="button"
@@ -581,7 +529,7 @@ export function ContractManagement({
                                     {formatMoney(item.value, item.currencyCode)}
                                   </td>
                                   <td>{item.paymentPeriods}</td>
-                                  <td>{item.ownerUserName ?? '—'}</td>
+                                  <td>{(item.ownerFullName || item.ownerUserName) ?? '—'}</td>
                                   <td>
                                     <div className="ctr-status-stack">
                                       <span
@@ -591,7 +539,7 @@ export function ContractManagement({
                                       </span>
                                       {item.onHold && (
                                         <span className="ctr-badge ctr-badge--hold">
-                                          Tạm dừng (KH Suspended)
+                                          Tạm dừng (KH tạm ngưng)
                                         </span>
                                       )}
                                     </div>

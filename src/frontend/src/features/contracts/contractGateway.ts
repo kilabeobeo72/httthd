@@ -1,3 +1,4 @@
+import { UserError } from '../userError';
 export type ContractStatus =
   | 'Draft'
   | 'RevisionRequested'
@@ -24,6 +25,7 @@ export type ContractItem = {
   status: ContractStatus;
   onHold: boolean;
   ownerAccountId: string;
+  ownerFullName?: string | null;
   ownerUserName: string | null;
   createdAtUtc: string;
   updatedAtUtc: string;
@@ -81,9 +83,10 @@ export type AttachmentItem = {
   uploadedAtUtc: string;
   uploadedByAccountId: string;
   uploadedByUserName: string | null;
+  paperVersion?: number | null;
 };
 
-export class ContractApiError extends Error {
+export class ContractApiError extends UserError {
   readonly code?: string;
   readonly fields?: Record<string, string>;
   readonly status?: number;
@@ -104,7 +107,7 @@ export interface ContractGateway {
   create(data: ContractInputData): Promise<ContractItem>;
   update(id: string, data: UpdateContractData): Promise<ContractItem>;
   listAttachments(contractId: string): Promise<AttachmentItem[]>;
-  uploadAttachment(contractId: string, file: File): Promise<AttachmentItem>;
+  uploadAttachment(contractId: string, file: File, paperVersion?: number): Promise<AttachmentItem>;
   replaceAttachment(contractId: string, fileId: string, file: File): Promise<AttachmentItem>;
   deleteAttachment(contractId: string, fileId: string): Promise<void>;
   downloadAttachmentUrl(contractId: string, fileId: string): string;

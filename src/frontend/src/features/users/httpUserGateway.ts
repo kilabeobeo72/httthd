@@ -12,7 +12,7 @@ async function request(path: string, method = 'GET', body?: object): Promise<Res
       body: body ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new UserApiError('Không thể kết nối máy chủ. Vui lòng kiểm tra kết nối mạng và thử lại.');
+    throw new UserApiError('Không thể kết nối máy chủ.');
   }
 }
 
@@ -24,10 +24,10 @@ const fieldErrorMessages: Record<string, Record<string, string>> = {
     DUPLICATE: 'Tên đăng nhập này đã được sử dụng.',
   },
   email: {
-    REQUIRED: 'Email không được để trống.',
-    TOO_LONG: 'Email không được vượt quá 254 ký tự.',
-    INVALID_FORMAT: 'Email không đúng định dạng hợp lệ.',
-    DUPLICATE: 'Email này đã được sử dụng.',
+    REQUIRED: 'Thư điện tử không được để trống.',
+    TOO_LONG: 'Thư điện tử không được vượt quá 254 ký tự.',
+    INVALID_FORMAT: 'Thư điện tử không đúng định dạng hợp lệ.',
+    DUPLICATE: 'Thư điện tử này đã được sử dụng.',
   },
   fullName: {
     REQUIRED: 'Họ và tên không được để trống.',
@@ -58,17 +58,17 @@ const fieldErrorMessages: Record<string, Record<string, string>> = {
 };
 
 export function translateFieldError(field: string, code: string): string {
-  return fieldErrorMessages[field]?.[code] ?? `Lỗi không hợp lệ (${code})`;
+  return fieldErrorMessages[field]?.[code] ?? 'Thông tin không hợp lệ.';
 }
 
 async function parseError(response: Response): Promise<UserApiError> {
   if (response.status === 401) {
     window.dispatchEvent(new Event('auth:expired'));
-    return new UserApiError('Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.', 'SESSION_INVALID', undefined, 401);
+    return new UserApiError('Phiên làm việc đã hết hạn.', 'SESSION_INVALID', undefined, 401);
   }
   if (response.status === 423) {
     window.dispatchEvent(new Event('auth:expired'));
-    return new UserApiError('Tài khoản của bạn đã bị khóa. Vui lòng liên hệ Quản trị hệ thống.', 'ACCOUNT_LOCKED', undefined, 423);
+    return new UserApiError('Tài khoản của bạn đã bị khóa.', 'ACCOUNT_LOCKED', undefined, 423);
   }
   if (response.status === 403) {
     const payload = (await response.json().catch(() => null)) as { code?: string } | null;
@@ -91,13 +91,13 @@ async function parseError(response: Response): Promise<UserApiError> {
     if (payload?.code === 'DUPLICATE_FIELD') {
       return new UserApiError('Thông tin tài khoản bị trùng lặp với người dùng khác.', payload.code, payload.fields, 409);
     }
-    return new UserApiError('Xung đột trạng thái dữ liệu. Vui lòng thử lại.', payload?.code ?? 'CONFLICT', payload?.fields, 409);
+    return new UserApiError('Xung đột trạng thái dữ liệu.', payload?.code ?? 'CONFLICT', payload?.fields, 409);
   }
   if (response.status === 400) {
     const payload = (await response.json().catch(() => null)) as { code?: string; fields?: Record<string, string> } | null;
-    return new UserApiError('Dữ liệu nhập vào chưa hợp lệ. Vui lòng kiểm tra lại các trường thông tin.', payload?.code ?? 'INVALID_INPUT', payload?.fields, 400);
+    return new UserApiError('Dữ liệu nhập vào chưa hợp lệ.', payload?.code ?? 'INVALID_INPUT', payload?.fields, 400);
   }
-  return new UserApiError(`Lỗi máy chủ (${response.status}). Vui lòng thử lại sau.`, 'SERVER_ERROR', undefined, response.status);
+  return new UserApiError('Máy chủ không xử lý được yêu cầu.', 'SERVER_ERROR', undefined, response.status);
 }
 
 export const httpUserGateway: UserGateway = {

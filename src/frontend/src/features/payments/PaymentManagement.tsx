@@ -1,8 +1,11 @@
+import type { WorkItem } from '../workflow/PersonalTasks';
+import { StepBar } from '../../shared/ui/StepBar';
+import { errorText } from '../userError';
 import { useEffect, useState } from 'react';
 import { httpContractGateway } from '../contracts/httpContractGateway';
 import type { ContractItem } from '../contracts/contractGateway';
 import { useWorkflowCommand } from '../workflow/useWorkflowCommand';
-import { PaymentDetail, PaymentLines } from './PaymentDetail';
+import { CancellationDetail, PaymentDetail, PaymentLines } from './PaymentDetail';
 import {
   paymentGateway,
   formatDecimal,
@@ -12,9 +15,11 @@ import {
 } from './paymentGateway';
 
 export function PaymentManagement({
+  initialWork,
   accountId,
   permissions,
 }: {
+  initialWork?: WorkItem;
   accountId?: string;
   permissions: readonly string[];
 }) {
@@ -23,11 +28,16 @@ export function PaymentManagement({
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
   const [reload, setReload] = useState(0);
-  const [selected, setSelected] = useState<string | null>(null);
-  const [creating, setCreating] = useState(false);
+  const [selected, setSelected] = useState(
+    initialWork?.type === 'PaymentStatement' || initialWork?.type === 'PaymentAdjustment' ? initialWork.id : null);
+  const [cancelId, setCancelId] = useState(initialWork?.type === 'PaymentCancellation' ? initialWork.id : null);
+  const [assigned, setAssigned] = useState(initialWork?.type === 'PaymentInput' ? initialWork : undefined);
+  const [creating, setCreating] = useState(!!assigned);
+  const showList = !selected && !creating && !cancelId;
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   useEffect(() => {
+    if (!showList) return;
     let active = true;
     setLoading(true);
     setError('');
@@ -41,7 +51,7 @@ export function PaymentManagement({
         }
       })
       .catch((cause) => {
-        if (active) setError(cause.message);
+        if (active) setError(errorText(cause));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -49,10 +59,13 @@ export function PaymentManagement({
     return () => {
       active = false;
     };
-  }, [page, query, reload]);
+  }, [page, query, reload, showList]);
+  if (cancelId) return <CancellationDetail id={cancelId} accountId={accountId}
+    permissions={permissions} onBack={() => setCancelId(null)} />;
   if (selected)
     return (
       <PaymentDetail
+        openApproval={initialWork?.id === selected && !['Reconcile', 'Complete'].includes(initialWork.action)}
         key={selected}
         id={selected}
         accountId={accountId}
@@ -66,9 +79,10 @@ export function PaymentManagement({
     );
   if (creating)
     return (
-      <CreatePayment
-        onBack={() => setCreating(false)}
+      <CreatePayment assigned={assigned}
+        onBack={() => { setAssigned(undefined); setCreating(false); }}
         onCreated={(id) => {
+          setAssigned(undefined);
           setCreating(false);
           setSelected(id);
         }}
@@ -76,14 +90,6 @@ export function PaymentManagement({
     );
   return (
     <section className="wf-panel">
-      <div className="wf-panel__heading">
-        <h2>Bảng thanh toán</h2>
-        {permissions.includes('PAYMENT_CREATE') && (
-          <button className="wf-primary" onClick={() => setCreating(true)}>
-            Lập bảng thanh toán
-          </button>
-        )}
-      </div>
       <form
         className="wf-actions"
         onSubmit={(event) => {
@@ -101,6 +107,11 @@ export function PaymentManagement({
         <button type="button" disabled={loading} onClick={() => setReload((value) => value + 1)}>
           Tải lại
         </button>
+        {permissions.includes('PAYMENT_CREATE') && (
+          <button type="button" className="wf-primary" onClick={() => setCreating(true)}>
+            Lập bảng thanh toán
+          </button>
+        )}
       </form>
       {error && <p role="alert">{error}</p>}
       {loading && <p role="status">Đang tải bảng thanh toán…</p>}
@@ -114,12 +125,12 @@ export function PaymentManagement({
                 {row.customerName} · {row.contractCode}
               </p>
               <p>
-                {paymentStatus[row.status] ?? row.status} · {formatDecimal(row.total, 2)}{' '}
+                {paymentStatus[row.status] ?? 'Chưa xác định'} · {formatDecimal(row.total, 2)}{' '}
                 {row.currencyCode}
               </p>
             </div>
-            <button disabled={loading} onClick={() => setSelected(row.id)}>
-              Mở {row.code}
+            <button disabled={loading} aria-label={'Mở ' + row.code} onClick={() => setSelected(row.id)}>
+              Mở
             </button>
           </li>
         ))}
@@ -144,16 +155,19 @@ export function PaymentManagement({
   );
 }
 
-function CreatePayment({
+export function CreatePayment({
+  assigned,
   onBack,
   onCreated,
 }: {
   onBack: () => void;
   onCreated: (id: string) => void;
+  assigned?: { id: string; code: string; subject: string };
 }) {
+  const [page, setPage] = useState(0);
   const [contracts, setContracts] = useState<ContractItem[]>([]);
   const [search, setSearch] = useState('');
-  const [contractId, setContractId] = useState('');
+  const [contractId, setContractId] = useState(assigned?.id ?? '');
   const [periodStart, setStart] = useState('');
   const [periodEnd, setEnd] = useState('');
   const [preview, setPreview] = useState<BillingPreview | null>(null);
@@ -172,14 +186,14 @@ function CreatePayment({
       });
       setContracts(result.items);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Không tải được hợp đồng.');
+      setError(errorText(cause, 'Không tải được hợp đồng.'));
     } finally {
       setLoading(false);
     }
   }
   useEffect(() => {
-    void findContracts();
-  }, []);
+    if (!assigned) void findContracts();
+  }, [assigned]);
   const input = { contractId, periodStart, periodEnd };
   return (
     <section className="wf-panel">
@@ -189,7 +203,12 @@ function CreatePayment({
           Quay lại
         </button>
       </div>
-      <form
+      <StepBar current={page} onChange={setPage} disabled={loading || command.busy} steps={[
+        { title: 'Kỳ thanh toán' },
+        { title: 'Nguồn tính phí', disabled: !preview },
+      ]} />
+      <div className="step-page" hidden={page !== 0}>
+      {!assigned && <form
         className="wf-actions"
         onSubmit={(event) => {
           event.preventDefault();
@@ -201,7 +220,7 @@ function CreatePayment({
           <input value={search} onChange={(e) => setSearch(e.target.value)} />
         </label>
         <button disabled={loading}>Tìm hợp đồng</button>
-      </form>
+      </form>}
       <form
         onSubmit={async (event) => {
           event.preventDefault();
@@ -210,8 +229,9 @@ function CreatePayment({
           setPreview(null);
           try {
             setPreview(await paymentGateway.preview(input));
+            setPage(1);
           } catch (cause) {
-            setError(cause instanceof Error ? cause.message : 'Không tải được nguồn tính phí.');
+            setError(errorText(cause, 'Không tải được nguồn tính phí.'));
           } finally {
             setLoading(false);
           }
@@ -222,13 +242,15 @@ function CreatePayment({
             Hợp đồng
             <select
               required
+              disabled={!!assigned}
               value={contractId}
               onChange={(e) => {
                 setContractId(e.target.value);
                 setPreview(null);
               }}
             >
-              <option value="">Chọn hợp đồng</option>
+              {assigned ? <option value={assigned.id}>{assigned.code} · {assigned.subject}</option>
+                : <option value="">Chọn hợp đồng</option>}
               {contracts.map((row) => (
                 <option key={row.id} value={row.id}>
                   {row.code} · {row.customerName}
@@ -264,8 +286,10 @@ function CreatePayment({
         </fieldset>
         <button disabled={loading || command.busy}>Lấy nguồn tính phí</button>
       </form>
-      {preview && (
+      </div>
+      {preview && page === 1 && (
         <>
+          <p>{assigned?.code ?? contracts.find(row => row.id === contractId)?.code} · {periodStart} – {periodEnd}</p>
           <PaymentLines lines={preview.lines} currency={preview.currencyCode} />
           <p>
             Tổng dự kiến {formatDecimal(preview.total, 2)} {preview.currencyCode}

@@ -34,13 +34,14 @@ public sealed class AuditService(AppDbContext db)
         var accountIds = rows.SelectMany(row => new[] { row.ActorAccountId, row.TargetAccountId })
             .Where(id => id.HasValue).Select(id => id!.Value).Distinct().ToList();
         var userNames = await db.UserAccounts.AsNoTracking().Where(account => accountIds.Contains(account.Id))
-            .Select(account => new { account.Id, account.UserName })
-            .ToDictionaryAsync(account => account.Id, account => account.UserName, cancellationToken);
-        string? NameOf(Guid? id) => id is { } value && userNames.TryGetValue(value, out var name) ? name : null;
+            .Select(account => new { account.Id, account.UserName, account.FullName })
+            .ToDictionaryAsync(account => account.Id, cancellationToken);
+        string? NameOf(Guid? id) => id is { } value && userNames.TryGetValue(value, out var name) ? name.UserName : null;
+        string? FullNameOf(Guid? id) => id is { } value && userNames.TryGetValue(value, out var name) ? name.FullName : null;
 
         var items = rows.Select(row => new AuditItem(row.Id, row.OccurredAtUtc, row.Action, row.ActorAccountId,
             NameOf(row.ActorAccountId), row.TargetType, row.TargetId, row.TargetAccountId,
-            NameOf(row.TargetAccountId), row.BeforeJson, row.AfterJson, row.Reason, row.ActorDisplayName,
+            NameOf(row.TargetAccountId), row.BeforeJson, row.AfterJson, row.Reason, row.ActorDisplayName ?? FullNameOf(row.ActorAccountId),
             row.DocumentType, row.DocumentId, row.WorkflowInstanceId, row.CorrelationId, row.SigningSessionId)).ToList();
         return new AuditPage(items, query.Page, query.PageSize, total);
     }

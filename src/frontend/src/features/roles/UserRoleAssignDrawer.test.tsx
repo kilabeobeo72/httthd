@@ -64,10 +64,10 @@ describe('UserRoleAssignDrawer Component', () => {
     );
 
     expect(screen.getByText('Gán vai trò: Nguyễn Văn A (nguyen.van.a)')).toBeInTheDocument();
-    expect(screen.getByText('Active')).toBeInTheDocument();
-    expect(screen.getByText('Kinh doanh (SALES)')).toBeInTheDocument();
-    expect(screen.getByText('Khai thác (OPERATIONS)')).toBeInTheDocument();
-    expect(screen.queryByText('Quản trị hệ thống (ADMIN)')).not.toBeInTheDocument();
+    expect(screen.getByText('Hoạt động')).toBeInTheDocument();
+    expect(screen.getByText('Kinh doanh')).toBeInTheDocument();
+    expect(screen.getByText('Khai thác')).toBeInTheDocument();
+    expect(screen.queryByText('Quản trị hệ thống')).not.toBeInTheDocument();
   });
 
   it('updates union permission preview when toggling roles', async () => {
@@ -84,17 +84,18 @@ describe('UserRoleAssignDrawer Component', () => {
       />,
     );
 
+    expect(screen.queryByText(/CUSTOMER_VIEW|CONTRACT_CREATE|SALES/)).not.toBeInTheDocument();
     // Initial role is SALES -> CUSTOMER_VIEW and CONTRACT_CREATE
-    expect(screen.getByText('CONTRACT_CREATE')).toBeInTheDocument();
-    expect(screen.getByText('CUSTOMER_VIEW')).toBeInTheDocument();
-    expect(screen.queryByText('VOLUME_INPUT')).not.toBeInTheDocument();
+    expect(screen.getByText('Tạo hợp đồng')).toBeInTheDocument();
+    expect(screen.getByText('Xem khách hàng')).toBeInTheDocument();
+    expect(screen.queryByText('Nhập sản lượng')).not.toBeInTheDocument();
 
     // Check OPERATIONS role
-    const opsCheckbox = screen.getByLabelText(/Khai thác \(OPERATIONS\)/);
+    const opsCheckbox = screen.getByLabelText(/Khai thác/);
     await user.click(opsCheckbox);
 
     // Now union includes VOLUME_INPUT as well
-    expect(screen.getByText('VOLUME_INPUT')).toBeInTheDocument();
+    expect(screen.getByText('Nhập sản lượng')).toBeInTheDocument();
     expect(screen.getByText('Đã chọn 2 vai trò')).toBeInTheDocument();
   });
 
@@ -112,7 +113,7 @@ describe('UserRoleAssignDrawer Component', () => {
       />,
     );
 
-    const opsCheckbox = screen.getByLabelText(/Khai thác \(OPERATIONS\)/);
+    const opsCheckbox = screen.getByLabelText(/Khai thác/);
     await user.click(opsCheckbox);
 
     const saveBtn = screen.getByRole('button', { name: 'Lưu gán vai trò' });

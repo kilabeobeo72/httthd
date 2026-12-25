@@ -1,3 +1,6 @@
+import type { WorkItem } from '../workflow/PersonalTasks';
+import { errorText } from '../userError';
+import { personName } from '../displayText';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Icon } from '../../shared/ui/Icon';
 import { BrandPanel } from './BrandPanel';
@@ -40,7 +43,8 @@ export function AuthApp({
   const [logoutError, setLogoutError] = useState('');
   const [confirmingLogout, setConfirmingLogout] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
-  const [currentTab, setCurrentTab] = useState<AppTab>('users');
+  const [work, setWork] = useState<WorkItem>();
+  const [currentTab, setCurrentTab] = useState<AppTab>('approvals');
 
   useEffect(() => {
     let active = true;
@@ -60,7 +64,7 @@ export function AuthApp({
           setConfirmingLogout(false);
           setLoggingOut(false);
           setLogoutError('');
-          setNotice('Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.');
+          setNotice('Phiên làm việc đã hết hạn.');
         } else if (value.kind !== session.kind || value.displayName !== session.displayName ||
                    value.permissions.join(',') !== session.permissions.join(',')) {
           setSession(value);
@@ -78,7 +82,7 @@ export function AuthApp({
       setConfirmingLogout(false);
       setLoggingOut(false);
       setLogoutError('');
-      setNotice('Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.');
+      setNotice('Phiên làm việc đã hết hạn.');
     };
     window.addEventListener('auth:expired', expired);
     return () => window.removeEventListener('auth:expired', expired);
@@ -88,7 +92,7 @@ export function AuthApp({
     setLogoutError('');
     setLoggingOut(true);
     try { await gateway.logout(); setSession(null); setChanging(false); setNotice('Đã đăng xuất.'); }
-    catch (cause) { setLogoutError(cause instanceof Error ? cause.message : 'Không thể đăng xuất. Vui lòng thử lại.'); }
+    catch (cause) { setLogoutError(errorText(cause, 'Không thể đăng xuất.')); }
     finally { setLoggingOut(false); setConfirmingLogout(false); }
   }
 
@@ -102,7 +106,7 @@ export function AuthApp({
   const canViewPrices = permissions.includes('PRICELIST_VIEW');
   const canViewVolume = permissions.includes('VOLUME_VIEW');
   const canUseAssistant = canViewContracts || canViewPayments;
-  const canViewApprovals = permissions.includes('APPROVAL_ACTION') && canUseAssistant;
+  const canViewApprovals = canViewContracts || canViewPayments || canViewPrices || canViewVolume;
   const visibleItems = [
     canViewCustomers && 'customers',
     canViewContracts && 'contracts',
@@ -128,7 +132,7 @@ export function AuthApp({
     (tab === 'workflow' && canConfigureWorkflow) ||
     (tab === 'approvals' && canViewApprovals);
 
-  const fallbackTab: AppTab = canViewUsers
+  const fallbackTab: AppTab = canViewApprovals ? 'approvals' : canViewUsers
     ? 'users'
     : canViewRoles
       ? 'roles'
@@ -148,7 +152,7 @@ export function AuthApp({
       users: 'Quản lý người dùng | ABC Logistics',
       roles: 'Vai trò & phân quyền | ABC Logistics',
       workflow: 'Cấu hình phê duyệt | ABC Logistics',
-      approvals: 'Việc cần duyệt | ABC Logistics',
+      approvals: 'Công việc của tôi | ABC Logistics',
       payments: 'Thanh toán | ABC Logistics',
       prices: 'Bảng giá | ABC Logistics',
       volume: 'Sản lượng | ABC Logistics',
@@ -161,7 +165,8 @@ export function AuthApp({
   const modalOpen = !!session && (session.kind === 'restricted' || changing || confirmingLogout);
   const UsersComponent = userGateway ? RealUsers : (DemoUsers ?? RealUsers);
 
-  const handleNavigateTab = (tab: string) => {
+  const handleNavigateTab = (tab: string, item?: WorkItem) => {
+    setWork(item);
     if (tab === 'users' && canViewUsers) setCurrentTab('users');
     else if (tab === 'roles' && canViewRoles) setCurrentTab('roles');
     else if (tab === 'customers' && canViewCustomers) setCurrentTab('customers');
@@ -176,7 +181,7 @@ export function AuthApp({
 
   const sessionControls = session
     ? {
-        displayName: session.displayName,
+        displayName: personName(session.displayName),
         onChangePassword: () => { setLogoutError(''); setChanging(true); },
         onLogout: () => setConfirmingLogout(true),
         logoutError,
@@ -191,12 +196,12 @@ export function AuthApp({
         <button type="button" onClick={() => setConfirmingLogout(true)}>Đăng xuất</button>
       </main> : activeTab === 'workflow' || activeTab === 'approvals' || activeTab === 'payments' || activeTab === 'assistant' || activeTab === 'prices' || activeTab === 'volume' ? (
         <Suspense fallback={<div className="app-loading" role="status">Đang mở quy trình phê duyệt...</div>}>
-          <RealWorkflow mode={activeTab} accountId={session.accountId} permissions={permissions}
+          <RealWorkflow initialWork={work} key={session.accountId + ':' + activeTab + ':' + (work?.id ?? '')} mode={activeTab} accountId={session.accountId} permissions={permissions}
             visibleNavItems={visibleItems} sessionControls={sessionControls} onNavigateTab={handleNavigateTab} />
         </Suspense>
       ) : activeTab === 'contracts' ? (
         <Suspense fallback={<div className="app-loading" role="status">Đang mở màn quản lý hợp đồng...</div>}>
-          <RealContracts
+          <RealContracts initialWork={work}
             gateway={contractGateway}
             customerGateway={customerGateway}
             permissions={permissions}
@@ -240,12 +245,12 @@ export function AuthApp({
       )}
     </div> : <div className="auth-shell__layout" inert={modalOpen} aria-hidden={modalOpen}>
       <BrandPanel/>
-      {session === null ? <LoginForm gateway={gateway} onSession={value => { setNotice(''); setLogoutError(''); setConfirmingLogout(false); setSession(value); }} notice={notice}/>
+      {session === null ? <LoginForm gateway={gateway} onSession={value => { setNotice(''); setLogoutError(''); setConfirmingLogout(false); setWork(undefined); setCurrentTab('approvals'); setSession(value); }} notice={notice}/>
         : <main className="auth-main"/>}
     </div>}
     {session && (session.kind === 'restricted' || changing) &&
       <ChangePassword gateway={gateway} forced={session.kind === 'restricted'} logoutError={logoutError} suspended={confirmingLogout}
-        onComplete={() => { setChanging(false); setSession(null); setNotice('Đổi mật khẩu thành công. Vui lòng đăng nhập lại.'); }}
+        onComplete={() => { setChanging(false); setSession(null); setNotice('Đổi mật khẩu thành công.'); }}
         onLogout={() => setConfirmingLogout(true)} onClose={() => { setChanging(false); setLogoutError(''); }}/>}
     {session && confirmingLogout && <ConfirmLogout busy={loggingOut} onCancel={() => setConfirmingLogout(false)} onConfirm={logout}/>}
   </div>;

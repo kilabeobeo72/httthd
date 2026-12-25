@@ -69,7 +69,7 @@ function createMockGateway(overrides: Partial<RoleGateway> = {}): RoleGateway {
 describe('RoleManagement Component', () => {
   it('shows role data without mutations when the session only has ROLE_VIEW', async () => {
     render(<RoleManagement gateway={createMockGateway()} grantedPermissions={['ROLE_VIEW']} />);
-    expect(await screen.findByText('Phòng Kinh doanh (SALES)')).toBeInTheDocument();
+    expect(await screen.findByText('Phòng Kinh doanh')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Tạo vai trò mới/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Cấu hình phân quyền' })).not.toBeInTheDocument();
     expect(screen.queryByTitle('Sửa thông tin vai trò Phòng Kinh doanh')).not.toBeInTheDocument();
@@ -82,8 +82,8 @@ describe('RoleManagement Component', () => {
       expect(screen.getByText('Quản lý Vai trò Hệ thống')).toBeInTheDocument();
     });
 
-    expect(screen.getByText('Quản trị hệ thống (ADMIN)')).toBeInTheDocument();
-    expect(screen.getByText('Phòng Kinh doanh (SALES)')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Quản trị hệ thống' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Phòng Kinh doanh' })).toBeInTheDocument();
     expect(screen.getByText('1 nhân sự | 7 quyền')).toBeInTheDocument();
     expect(screen.getByText('5 nhân sự | 5 quyền')).toBeInTheDocument();
   });
@@ -97,11 +97,11 @@ describe('RoleManagement Component', () => {
       expect(screen.getByText('Quản lý Vai trò Hệ thống')).toBeInTheDocument();
     });
 
-    const searchInput = screen.getByLabelText('Tìm theo tên hoặc mã vai trò');
-    await user.type(searchInput, 'SALES');
+    const searchInput = screen.getByLabelText('Tìm theo tên vai trò');
+    await user.type(searchInput, 'Kinh doanh');
 
-    expect(screen.getByText('Phòng Kinh doanh (SALES)')).toBeInTheDocument();
-    expect(screen.queryByText('Quản trị hệ thống (ADMIN)')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Phòng Kinh doanh' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Quản trị hệ thống' })).not.toBeInTheDocument();
   });
 
   it('opens and submits create role modal with validation', async () => {
@@ -117,12 +117,11 @@ describe('RoleManagement Component', () => {
 
     expect(screen.getByRole('dialog', { name: 'Tạo vai trò mới' })).toBeInTheDocument();
 
-    const codeInput = screen.getByLabelText(/Mã vai trò/);
+    expect(screen.queryByLabelText(/Mã vai trò/)).not.toBeInTheDocument();
     const nameInput = screen.getByLabelText(/Tên vai trò/);
     const descInput = screen.getByLabelText('Mô tả chức năng');
 
     // Fill form
-    await user.type(codeInput, 'WAREHOUSE_LEAD');
     await user.type(nameInput, 'Điều phối kho bãi');
     await user.type(descInput, 'Quản lý nghiệp vụ kho');
 
@@ -130,27 +129,27 @@ describe('RoleManagement Component', () => {
 
     await waitFor(() => {
       expect(gateway.createRole).toHaveBeenCalledWith({
-        code: 'WAREHOUSE_LEAD',
+        code: expect.stringMatching(/^R[A-F0-9]{32}$/),
         name: 'Điều phối kho bãi',
         description: 'Quản lý nghiệp vụ kho',
       });
     });
   });
 
-  it('opens edit role modal with read-only code', async () => {
+  it('opens edit role modal without exposing its code', async () => {
     const user = userEvent.setup();
     const gateway = createMockGateway();
     render(<RoleManagement gateway={gateway} />);
 
     await waitFor(() => {
-      expect(screen.getByText('Phòng Kinh doanh (SALES)')).toBeInTheDocument();
+      expect(screen.getByText('Phòng Kinh doanh')).toBeInTheDocument();
     });
 
     const editBtn = screen.getByTitle('Sửa thông tin vai trò Phòng Kinh doanh');
     await user.click(editBtn);
 
     expect(screen.getByRole('dialog', { name: 'Sửa vai trò' })).toBeInTheDocument();
-    expect(screen.getByText('Mã vai trò không thể thay đổi sau khi tạo.')).toBeInTheDocument();
+    expect(screen.queryByText('SALES')).not.toBeInTheDocument();
 
     const nameInput = screen.getByLabelText(/Tên vai trò/);
     await user.clear(nameInput);
@@ -178,8 +177,9 @@ describe('RoleManagement Component', () => {
     await user.click(screen.getByText('Cấu hình phân quyền'));
 
     // Matrix view rendered
-    expect(screen.getByText('Cấu hình Phân quyền Vai trò SALES')).toBeInTheDocument();
-    expect(screen.getByText('Quản trị hệ thống (US)')).toBeInTheDocument();
+    expect(screen.getByText('Cấu hình Phân quyền · Phòng Kinh doanh')).toBeInTheDocument();
+    expect(screen.getByText('Quản trị hệ thống', { selector: '.role-accordion-title' })).toBeInTheDocument();
+    expect(screen.queryByText(/CUSTOMER_VIEW|USER_VIEW|\(US\)/)).not.toBeInTheDocument();
     expect(screen.getAllByText('Khách hàng').length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText('Hợp đồng & Phụ lục')).toBeInTheDocument();
 
@@ -189,7 +189,7 @@ describe('RoleManagement Component', () => {
 
     // Confirmation modal should appear
     expect(screen.getByRole('dialog', { name: 'Xác nhận lưu phân quyền' })).toBeInTheDocument();
-    expect(screen.getByText('Áp dụng ngay cho 5 tài khoản đang giữ vai trò SALES?')).toBeInTheDocument();
+    expect(screen.getByText('Áp dụng ngay cho 5 tài khoản đang giữ vai trò Phòng Kinh doanh?')).toBeInTheDocument();
 
     // Confirm save
     await user.click(screen.getByRole('button', { name: 'Xác nhận áp dụng' }));
@@ -209,7 +209,7 @@ describe('RoleManagement Component', () => {
     });
 
     await user.click(screen.getByText('Cấu hình phân quyền'));
-    expect(screen.getByText('Cấu hình Phân quyền Vai trò SALES')).toBeInTheDocument();
+    expect(screen.getByText('Cấu hình Phân quyền · Phòng Kinh doanh')).toBeInTheDocument();
 
     // Click back button
     const backBtn = screen.getByRole('button', { name: 'Quay lại danh mục vai trò' });

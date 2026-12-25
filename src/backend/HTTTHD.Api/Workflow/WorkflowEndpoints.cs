@@ -62,6 +62,9 @@ public static class WorkflowEndpoints
                 return Results.File(file.Content, file.ContentType, file.FileName);
             }).RequirePermission("CONTRACT_VIEW");
 
+        endpoints.MapGet("/api/work-items", PersonalWork.ListAsync)
+            .RequireAnyPermission("CONTRACT_VIEW", "PAYMENT_VIEW", "PRICELIST_VIEW", "VOLUME_VIEW");
+
         var approvals = endpoints.MapGroup("/api/approvals");
         approvals.AddEndpointFilter<WorkflowErrorFilter>();
         approvals.MapGet("/inbox", async (int? page, int? pageSize, HttpContext http, WorkflowService service, CancellationToken ct) =>

@@ -780,78 +780,12 @@
 }
 
 /* Dropzone */
-.ctr-dropzone {
-  background-color: #f4f7fc;
-  border: 1px dashed #dce0e5;
-  border-radius: 8px;
-  padding: 17px;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  cursor: pointer;
-}
-
-.ctr-dropzone:hover:not(.ctr-dropzone--readonly) {
-  border-color: #3049ad;
-  background-color: #eef2fb;
-}
-
-.ctr-dropzone--readonly {
-  cursor: default;
-}
-
-.ctr-pdf-badge {
-  background-color: #e9edf9;
-  color: #3049ad;
-  font-size: 12px;
-  font-weight: 700;
-  padding: 10px 12px;
-  border-radius: 6px;
-  flex-shrink: 0;
-}
-
-.ctr-dropzone__copy {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.ctr-dropzone__copy strong {
-  font-size: 13px;
-  font-weight: 600;
-  color: #3049ad;
-}
-
-.ctr-dropzone__copy span {
-  font-size: 12px;
-  color: #657187;
-}
-
 .ctr-sr-file {
   position: absolute;
   width: 1px;
   height: 1px;
   opacity: 0;
   overflow: hidden;
-}
-
-.ctr-queued-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.ctr-queued-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 14px;
-  border: 1px solid #dce0e5;
-  border-radius: 7px;
-  font-size: 13px;
 }
 
 .ctr-form-actions {
@@ -967,41 +901,6 @@
   font-weight: 400;
 }
 
-.ctr-terms-box {
-  background-color: #f4f7fc;
-  border-radius: 7px;
-  padding: 16px;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
-}
-
-.ctr-attachments-head {
-  padding: 20px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-
-.ctr-attachments-head h2 {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: #172238;
-}
-
-.ctr-attachments-head p {
-  margin: 4px 0 0;
-  font-size: 12px;
-  color: #657187;
-}
-
-.ctr-att-name {
-  font-weight: 500;
-}
-
 .ctr-att-empty {
   padding: 28px 20px;
   text-align: center;
@@ -1113,7 +1012,6 @@
   color: #3049ad;
 }
 
-.ctr-pdf-picker__hint,
 .ctr-pdf-picker__selected {
   font-size: 12px;
   color: #657187;
@@ -1206,9 +1104,7 @@
   }
 
   .ctr-grid-3,
-  .ctr-grid-2,
-  .ctr-info-grid,
-  .ctr-terms-box {
+  .ctr-grid-2 {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -1508,47 +1404,59 @@
     justify-content: flex-end;
   }
 
-  .ctr-card--attachments {
-    order: 1;
-  }
-
-  .ctr-card--contract-info {
-    order: 2;
-  }
-
-  .ctr-attachments-head > div,
-  .ctr-attachments-head .ctr-btn {
-    width: 100%;
-  }
-
-  .ctr-table--att {
-    display: block;
-    min-width: 0;
-    padding: 0 12px 12px;
-  }
-
-  .ctr-table--att tbody {
-    display: grid;
-    gap: 8px;
-  }
-
-  .ctr-table--att tbody tr {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-    padding: 10px 12px;
-    border-radius: 6px;
-    background: #f4f7fc;
-  }
-
-  .ctr-table--att tbody td {
-    display: block;
-    padding: 0;
-    border: 0;
-    overflow-wrap: anywhere;
-  }
-
-  .ctr-table--att .ctr-row-actions {
-    flex-wrap: wrap;
-  }
 }
+
+.ctr-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+
+@media (max-width: 650px) {
+  .ctr-tools { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ctr-tools .ctr-btn { padding: 0 4px; white-space: normal; }
+}
+
+.ctr-contract-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(300px, 3fr);
+  gap: 20px;
+  align-items: start;
+}
+.ctr-contract-layout .ctr-info-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.ctr-contract-layout .ctr-info-item dt { font-size: 13px; }
+.ctr-contract-layout .ctr-info-item dd { line-height: 1.5; white-space: pre-line; }
+.ctr-contract-layout .ctr-info-item .record-amount { color: #254596; font-weight: 650; }
+.ctr-contract-work { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.ctr-contract-work .wf-panel { margin: 0; min-width: 0; }
+.ctr-contract-layout .ctr-table--att { display: block; min-width: 0; padding: 0 12px 12px; }
+.ctr-contract-layout .ctr-table--att thead { display: none; }
+.ctr-contract-layout .ctr-table--att tbody { display: grid; gap: 8px; }
+.ctr-contract-layout .ctr-table--att tbody tr {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 6px;
+  background: #f4f7fc;
+}
+.ctr-contract-layout .ctr-table--att tbody td {
+  display: block;
+  padding: 0;
+  border: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.ctr-contract-layout .ctr-table--att .ctr-row-actions { flex-wrap: wrap; }
+@media (max-width: 1080px) {
+  .ctr-contract-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 540px) {
+  .ctr-contract-layout .ctr-info-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+}
+
+.ctr-detail__header a.ctr-btn { text-decoration: none; }
+.ctr-contract-work .wf-panel[aria-label="Xử lý hợp đồng"] { background: none; border: 0; padding: 0; }
+.ctr-contract-work .ctr-documents { margin-block: 12px; }
+.ctr-contract-work .contract-change-list { padding-left: 0; list-style: none; overflow-wrap: anywhere; }
+.ctr-contract-work .wf-button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.ctr-contract-work .approval-steps button { min-width: 0; flex: 1; font-size: 13px; align-items: baseline; }
+.ctr-contract-work .approval-steps button:not(:last-child)::after { margin: 0 4px 0 0; min-width: 12px; }

@@ -1,3 +1,4 @@
+import { errorText } from '../userError';
 import { useMemo, useState } from 'react';
 import { Icon } from '../../shared/ui/Icon';
 import type { PermissionItem, RoleItem } from './roleGateway';
@@ -30,7 +31,7 @@ export function RolePermissionsMatrix({
       map.set(p.module, list);
     }
     return Array.from(map.entries()).map(([moduleName, items]) => ({
-      name: moduleName,
+      name: moduleName.replace(/ \((US|BTT)\)$/, ''),
       items,
     }));
   }, [permissions]);
@@ -45,7 +46,6 @@ export function RolePermissionsMatrix({
         const filteredItems = mod.items.filter(
           (item) =>
             matchesModName ||
-            item.code.toLowerCase().includes(q) ||
             item.name.toLowerCase().includes(q),
         );
         return { name: mod.name, items: filteredItems };
@@ -97,13 +97,13 @@ export function RolePermissionsMatrix({
       setShowConfirm(false);
       setBanner({
         type: 'success',
-        message: `Đã lưu phân quyền cho vai trò ${role.code} thành công. Hiệu lực tức thì toàn hệ thống.`,
+        message: `Đã lưu phân quyền cho vai trò ${role.name} thành công. Hiệu lực tức thì toàn hệ thống.`,
       });
     } catch (err) {
       setShowConfirm(false);
       setBanner({
         type: 'error',
-        message: err instanceof Error ? err.message : 'Không thể lưu phân quyền.',
+        message: errorText(err, 'Không thể lưu phân quyền.'),
       });
     } finally {
       setBusy(false);
@@ -124,35 +124,17 @@ export function RolePermissionsMatrix({
             <Icon name="chevronLeft" size={18} />
             <span>Quay lại danh mục vai trò</span>
           </button>
-          <nav className="role-breadcrumb" aria-label="Đường dẫn phân quyền">
-            <span className="role-breadcrumb__link">
-              <Icon name="shield" size={15} />
-              <span>Vai trò</span>
-            </span>
-            <span className="role-breadcrumb__separator">/</span>
-            <span className="role-breadcrumb__current">Phân quyền {role.code}</span>
-          </nav>
         </div>
 
         {/* Header */}
         <div className="role-matrix-header">
           <div className="role-matrix-header__info">
             <h1 className="role-matrix-header__title">
-              Cấu hình Phân quyền Vai trò {role.code}
+              Cấu hình Phân quyền · {role.name}
             </h1>
-            <p className="role-matrix-header__subtitle">
-              {role.name} {role.description ? `· ${role.description}` : ''}
-            </p>
+            {role.description && <p className="role-matrix-header__subtitle">{role.description}</p>}
           </div>
           <div className="role-matrix-header__actions">
-            <button
-              type="button"
-              className="role-btn role-btn--secondary"
-              onClick={onBack}
-            >
-              <Icon name="chevronLeft" size={16} />
-              <span>Quay lại</span>
-            </button>
             <button
               type="button"
               className="role-btn role-btn--primary"
@@ -169,7 +151,7 @@ export function RolePermissionsMatrix({
         <div className="role-matrix-warning" role="note">
           <Icon name="info" size={18} />
           <span>
-            ⚠️ Thay đổi quyền có HIỆU LỰC TỨC THÌ với tất cả người dùng thuộc vai trò này.
+              Thay đổi có hiệu lực ngay với mọi tài khoản giữ vai trò này.
           </span>
         </div>
 
@@ -196,8 +178,8 @@ export function RolePermissionsMatrix({
             <Icon name="search" size={16} />
             <input
               type="search"
-              aria-label="Tìm theo mã hoặc nhóm quyền"
-              placeholder="Tìm theo mã hoặc nhóm quyền"
+              aria-label="Tìm theo tên hoặc nhóm quyền"
+              placeholder="Tìm theo tên hoặc nhóm quyền"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -264,7 +246,7 @@ export function RolePermissionsMatrix({
                           <label
                             key={perm.code}
                             className={`role-perm-checkbox-item${isChecked ? ' is-checked' : ''}`}
-                            title={`${perm.name} (${perm.code})${perm.requiresContext ? ' [Yêu cầu kiểm tra ngữ cảnh/assignee]' : ''}`}
+                            title={perm.name}
                           >
                             <input
                               type="checkbox"
@@ -273,7 +255,6 @@ export function RolePermissionsMatrix({
                               onChange={() => togglePermission(perm.code)}
                             />
                             <div className="role-perm-checkbox-item__text">
-                              <span className="role-perm-code">{perm.code}</span>
                               <span className="role-perm-name">{perm.name}</span>
                             </div>
                           </label>

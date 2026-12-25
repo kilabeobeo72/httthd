@@ -1,3 +1,6 @@
+import { PaperButton } from '../papers/PaperButton';
+import { customerPaper } from '../papers/businessPapers';
+import { errorText } from '../userError';
 import { useEffect, useState } from 'react';
 import { Icon } from '../../shared/ui/Icon';
 import type { CustomerAuditItem, CustomerGateway, CustomerItem } from './customerGateway';
@@ -34,11 +37,11 @@ const AUDIT_ACTION_LABELS: Record<string, string> = {
 };
 
 function summarizeAuditChange(item: CustomerAuditItem): string {
-  if (item.action === 'CUSTOMER_CREATE') return '— → Active';
-  if (item.action === 'CUSTOMER_SUSPEND') return 'Active → Suspended';
-  if (item.action === 'CUSTOMER_REACTIVATE') return 'Suspended → Active';
+  if (item.action === 'CUSTOMER_CREATE') return '— → Đang hoạt động';
+  if (item.action === 'CUSTOMER_SUSPEND') return 'Đang hoạt động → Tạm ngưng';
+  if (item.action === 'CUSTOMER_REACTIVATE') return 'Tạm ngưng → Đang hoạt động';
   if (item.action === 'CUSTOMER_UPDATE') return 'Cập nhật trường hồ sơ';
-  return item.action;
+  return '—';
 }
 
 export function CustomerDetailView({
@@ -72,7 +75,7 @@ export function CustomerDetailView({
       })
       .catch((err) => {
         if (active) {
-          setAuditError(err instanceof Error ? err.message : 'Không thể tải lịch sử thay đổi.');
+          setAuditError(errorText(err, 'Không thể tải lịch sử thay đổi.'));
         }
       })
       .finally(() => {
@@ -99,11 +102,12 @@ export function CustomerDetailView({
           <div className="cust-detail__meta-row">
             <span className="cust-detail__code">{customer.code}</span>
             <span className={`cust-badge cust-badge--${isSuspended ? 'suspended' : 'active'}`}>
-              {customer.status}
+              {isSuspended ? 'Tạm ngưng' : 'Đang hoạt động'}
             </span>
           </div>
         </div>
 
+        <PaperButton paper={() => customerPaper(customer)} />
         {canManage && (
           <div className="cust-detail__actions">
             <button type="button" className="cust-btn cust-btn--secondary" onClick={onEdit}>
@@ -127,33 +131,13 @@ export function CustomerDetailView({
       </div>
 
       {/* Status Banner */}
-      {isSuspended ? (
+      {isSuspended && (
         <div className="cust-status-banner cust-status-banner--suspended" role="note">
           <span className="cust-status-banner__icon cust-status-banner__icon--suspended" aria-hidden="true">
             !
           </span>
           <span>
-            Khách hàng đang tạm ngưng: chặn tạo hợp đồng mới; các hợp đồng liên quan đang tạm dừng
-            sử dụng.
-          </span>
-        </div>
-      ) : canManage ? (
-        <div className="cust-status-banner cust-status-banner--active" role="note">
-          <span className="cust-status-banner__icon cust-status-banner__icon--active" aria-hidden="true">
-            <Icon name="check" size={16} />
-          </span>
-          <span>
-            Khách hàng đang hoạt động. Chỉ chủ hồ sơ có CUSTOMER_MANAGE được thay đổi trạng thái.
-          </span>
-        </div>
-      ) : (
-        <div className="cust-status-banner cust-status-banner--readonly" role="note">
-          <span className="cust-status-banner__icon cust-status-banner__icon--readonly" aria-hidden="true">
-            <Icon name="info" size={16} />
-          </span>
-          <span>
-            Chế độ chỉ đọc. Bạn có quyền xem hồ sơ (CUSTOMER_VIEW) nhưng không có quyền chỉnh sửa
-            hoặc đổi trạng thái.
+            Khách hàng đang tạm ngưng. Các hợp đồng hiện có tạm dừng và chưa thể lập hợp đồng mới.
           </span>
         </div>
       )}
@@ -162,27 +146,12 @@ export function CustomerDetailView({
       <section className="cust-card" aria-labelledby="cust-info-heading">
         <div className="cust-card__header">
           <h2 id="cust-info-heading">Thông tin khách hàng</h2>
-          <span className="cust-card__caption">Hồ sơ doanh nghiệp</span>
         </div>
 
         <dl className="cust-info-grid">
           <div className="cust-info-item">
-            <dt>Mã KH</dt>
-            <dd>{customer.code}</dd>
-          </div>
-          <div className="cust-info-item">
-            <dt>Tên KH</dt>
-            <dd>{customer.name}</dd>
-          </div>
-          <div className="cust-info-item">
             <dt>Mã số thuế</dt>
             <dd className="cust-mono">{customer.taxCode}</dd>
-          </div>
-          <div className="cust-info-item">
-            <dt>Trạng thái</dt>
-            <dd className={isSuspended ? 'cust-text--danger' : 'cust-text--success'}>
-              {isSuspended ? 'Suspended · Tạm ngưng' : 'Active · Đang hoạt động'}
-            </dd>
           </div>
           <div className="cust-info-item">
             <dt>Địa chỉ</dt>
@@ -193,7 +162,7 @@ export function CustomerDetailView({
             <dd>{customer.representative || '—'}</dd>
           </div>
           <div className="cust-info-item">
-            <dt>Email</dt>
+            <dt>Thư điện tử</dt>
             <dd>{customer.contactEmail || '—'}</dd>
           </div>
           <div className="cust-info-item">
@@ -202,7 +171,7 @@ export function CustomerDetailView({
           </div>
           <div className="cust-info-item">
             <dt>Người phụ trách · Chỉ đọc</dt>
-            <dd>{customer.ownerUserName || '—'}</dd>
+            <dd>{(customer.ownerFullName || customer.ownerUserName) || '—'}</dd>
           </div>
           <div className="cust-info-item">
             <dt>Ngày tạo / Cập nhật</dt>
@@ -244,9 +213,9 @@ export function CustomerDetailView({
                 <tbody>
                   {auditItems.map((entry) => (
                     <tr key={entry.id}>
-                      <td>{entry.actorUserName ?? 'Hệ thống'}</td>
+                      <td>{entry.actorDisplayName ?? entry.actorUserName ?? 'Hệ thống'}</td>
                       <td>{formatDateTime(entry.occurredAtUtc)}</td>
-                      <td>{AUDIT_ACTION_LABELS[entry.action] ?? entry.action}</td>
+                      <td>{AUDIT_ACTION_LABELS[entry.action] ?? 'Thao tác khác'}</td>
                       <td>{summarizeAuditChange(entry)}</td>
                       <td>{entry.reason || '—'}</td>
                     </tr>
@@ -255,11 +224,7 @@ export function CustomerDetailView({
               </table>
             </div>
           )
-        ) : (
-          <p className="cust-audit-note">
-            Tài khoản có quyền AUDIT_VIEW có thể xem lịch sử thay đổi chi tiết.
-          </p>
-        )}
+          ) : null}
       </section>
     </div>
   );

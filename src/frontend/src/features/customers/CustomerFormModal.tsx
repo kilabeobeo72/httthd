@@ -1,3 +1,4 @@
+import { errorText } from '../userError';
 import { useRef, useState } from 'react';
 import { Icon } from '../../shared/ui/Icon';
 import { useDialogFocus } from '../../shared/ui/useDialogFocus';
@@ -79,19 +80,19 @@ export function CustomerFormModal({
       if (err instanceof CustomerApiError) {
         if (err.code === 'CONCURRENT_UPDATE') {
           setIsConflict(true);
-          setGeneralError(err.message);
+          setGeneralError(errorText(err));
         } else if (err.fields && Object.keys(err.fields).length > 0) {
           const mapped: Record<string, string> = {};
           for (const [field, code] of Object.entries(err.fields)) {
             mapped[field] = translateCustomerFieldError(field, code);
           }
           setFieldErrors(mapped);
-          setGeneralError(err.message);
+          setGeneralError(errorText(err));
         } else {
-          setGeneralError(err.message);
+          setGeneralError(errorText(err));
         }
       } else {
-        setGeneralError(err instanceof Error ? err.message : 'Không thể lưu thông tin khách hàng.');
+        setGeneralError(errorText(err, 'Không thể lưu thông tin khách hàng.'));
       }
     } finally {
       setBusy(false);
@@ -143,9 +144,6 @@ export function CustomerFormModal({
         <div className="cust-modal__header">
           <div>
             <h2 id={titleId}>{isEdit ? 'Cập nhật khách hàng' : 'Tạo khách hàng'}</h2>
-            <p className="cust-modal__subtitle">
-              {isEdit ? 'UC01-04 · Thông tin khách hàng' : 'UC01-03 · Hồ sơ khách hàng mới'}
-            </p>
           </div>
           <button
             type="button"
@@ -160,11 +158,6 @@ export function CustomerFormModal({
 
         <form className="cust-modal__form" onSubmit={handleSubmit} noValidate>
           <div className="cust-modal__body">
-            {!isEdit && (
-              <div className="cust-info-box">
-                <p>Mã KH-YYYY-000001 tự sinh; người tạo là phụ trách ban đầu.</p>
-              </div>
-            )}
 
             {isEdit && customer && (
               <>
@@ -189,7 +182,7 @@ export function CustomerFormModal({
                     <input
                       id="cust-ro-owner"
                       type="text"
-                      value={customer.ownerUserName ?? '—'}
+                      value={(customer.ownerFullName || customer.ownerUserName) ?? '—'}
                       readOnly
                       disabled
                       className="cust-input cust-input--readonly"
@@ -221,7 +214,7 @@ export function CustomerFormModal({
                 id="cust-name"
                 type="text"
                 className={`cust-input${fieldErrors.name ? ' is-error' : ''}`}
-                placeholder="VD: Công ty TNHH An Phát"
+
                 value={name}
                 maxLength={200}
                 disabled={busy}
@@ -247,22 +240,17 @@ export function CustomerFormModal({
                 id="cust-tax-code"
                 type="text"
                 className={`cust-input${fieldErrors.taxCode ? ' is-error' : ''}`}
-                placeholder="VD: 0102345678"
+
                 value={taxCode}
                 maxLength={50}
                 disabled={busy}
                 aria-invalid={Boolean(fieldErrors.taxCode)}
-                aria-describedby={
-                  fieldErrors.taxCode ? 'cust-tax-hint cust-tax-error' : 'cust-tax-hint'
-                }
+                aria-describedby={fieldErrors.taxCode ? 'cust-tax-error' : undefined}
                 onChange={(e) => {
                   setTaxCode(e.target.value);
                   clearFieldError('taxCode');
                 }}
               />
-              <p id="cust-tax-hint" className="cust-field__hint">
-                Giữ số 0 đầu, bỏ khoảng trắng khi so trùng.
-              </p>
               {fieldErrors.taxCode && (
                 <p id="cust-tax-error" className="cust-field__error" role="alert">
                   {fieldErrors.taxCode}
@@ -276,7 +264,7 @@ export function CustomerFormModal({
                 id="cust-address"
                 type="text"
                 className={`cust-input${fieldErrors.address ? ' is-error' : ''}`}
-                placeholder="VD: 125 Nguyễn Văn Linh, Hà Nội"
+
                 value={address}
                 maxLength={500}
                 disabled={busy}
@@ -299,7 +287,7 @@ export function CustomerFormModal({
                 id="cust-representative"
                 type="text"
                 className={`cust-input${fieldErrors.representative ? ' is-error' : ''}`}
-                placeholder="VD: Trần Hoàng Nam"
+
                 value={representative}
                 maxLength={200}
                 disabled={busy}
@@ -318,12 +306,12 @@ export function CustomerFormModal({
 
             <div className="cust-form-row-2">
               <div className="cust-field">
-                <label htmlFor="cust-email">Email</label>
+                <label htmlFor="cust-email">Thư điện tử</label>
                 <input
                   id="cust-email"
                   type="email"
                   className={`cust-input${fieldErrors.contactEmail ? ' is-error' : ''}`}
-                  placeholder="VD: nam@anphat.vn"
+
                   value={contactEmail}
                   maxLength={254}
                   disabled={busy}
@@ -347,7 +335,7 @@ export function CustomerFormModal({
                   id="cust-phone"
                   type="text"
                   className={`cust-input${fieldErrors.contactPhone ? ' is-error' : ''}`}
-                  placeholder="VD: 0912 345 678"
+
                   value={contactPhone}
                   maxLength={30}
                   disabled={busy}

@@ -42,7 +42,6 @@ export function ContractChangeForm({ type, initial, busy, onSave, onCancel }: {
         <label>Ngày dự kiến áp dụng
           <input name="requestedDate" type="date" required defaultValue={initial?.requestedDate} />
         </label>
-        <small>Ngày áp dụng chính thức được xác định khi duyệt xong.</small>
         {addendum ? (
           <>
             <label>Ngày kết thúc mới
@@ -51,7 +50,6 @@ export function ContractChangeForm({ type, initial, busy, onSave, onCancel }: {
             <label>Điều khoản thanh toán mới
               <textarea name="paymentTerms" maxLength={4000} defaultValue={initial?.paymentTerms ?? ''} />
             </label>
-            <p>Điền ngày kết thúc mới để gia hạn. Để trống trường không thay đổi.</p>
             {rows.map((row, index) => (
               <fieldset className="contract-change-service" key={row.key}>
                 <legend>Dịch vụ {index + 1}</legend>
@@ -93,7 +91,7 @@ export function ContractChangeForm({ type, initial, busy, onSave, onCancel }: {
         )}
         <div className="contract-change-actions">
           <button className="wf-button" type="submit">{busy ? 'Đang lưu…' : 'Lưu hồ sơ'}</button>
-          <button className="wf-button" type="button" onClick={onCancel}>Quay lại</button>
+          <button className="wf-button" type="button" onClick={onCancel}>Hủy</button>
         </div>
       </fieldset>
     </form>

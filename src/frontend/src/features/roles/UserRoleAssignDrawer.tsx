@@ -1,3 +1,7 @@
+import { Notification } from '../../shared/ui/Notification';
+import { errorText } from '../userError';
+import { personName } from '../displayText';
+import { permissionLabel } from './permissionLabel';
 import { useMemo, useState } from 'react';
 import { Icon } from '../../shared/ui/Icon';
 import type { RoleItem } from './roleGateway';
@@ -67,7 +71,7 @@ export function UserRoleAssignDrawer({
         onClose();
       }, 1200);
     } catch (err) {
-      setError(err instanceof RoleApiError ? err.message : 'Không thể lưu gán vai trò. Vui lòng thử lại.');
+      setError(err instanceof RoleApiError ? errorText(err) : 'Không thể lưu gán vai trò.');
     } finally {
       setBusy(false);
     }
@@ -79,7 +83,7 @@ export function UserRoleAssignDrawer({
         <div className="role-drawer__header">
           <div className="role-drawer__header-top">
             <h2 id="drawer-title" className="role-drawer__title">
-              Gán vai trò: {user.fullName} ({user.userName})
+              Gán vai trò: {personName(user.fullName)} ({user.userName})
             </h2>
             <button
               type="button"
@@ -93,7 +97,7 @@ export function UserRoleAssignDrawer({
           </div>
           <div className={`role-drawer__status-pill role-drawer__status-pill--${user.status.toLowerCase()}`}>
             <span className="role-drawer__status-dot" />
-            <span>{user.status === 'Active' ? 'Active' : 'Locked'}</span>
+            <span>{user.status === 'Active' ? 'Hoạt động' : 'Đã khóa'}</span>
           </div>
         </div>
 
@@ -130,7 +134,7 @@ export function UserRoleAssignDrawer({
                     />
                     <div className="role-option-card__info">
                       <strong className="role-option-card__name">
-                        {role.name} ({role.code})
+                        {role.name}
                       </strong>
                       {role.description && (
                         <p className="role-option-card__desc">{role.description}</p>
@@ -145,13 +149,13 @@ export function UserRoleAssignDrawer({
           <div className="role-drawer__section">
             <div className="role-drawer__section-header">
               <h3 className="role-drawer__section-title">
-                Xem trước quyền hợp nhất (Real-time Preview)
+              Quyền được cấp
               </h3>
             </div>
             <p className="role-drawer__section-subtitle">
               {unionPermissions.length > 0
                 ? `${unionPermissions.length} quyền hợp nhất từ ${selectedRoleNames.join(' và ') || 'các vai trò đã chọn'}.`
-                : 'Chưa có quyền nào được cấp khi chưa chọn vai trò.'}
+                : 'Chưa có quyền nào.'}
             </p>
 
             {unionPermissions.length > 0 && (
@@ -159,19 +163,14 @@ export function UserRoleAssignDrawer({
                 {unionPermissions.map((permCode) => (
                   <div key={permCode} className="role-perm-chip">
                     <Icon name="check" size={12} />
-                    <span>{permCode}</span>
+                    <span>{permissionLabel(permCode)}</span>
                   </div>
                 ))}
               </div>
             )}
           </div>
 
-          {success && (
-            <div className="role-drawer__toast-success" role="status">
-              <Icon name="check" size={18} />
-              <span>Cập nhật thành công! Hiệu lực tức thì với phiên đăng nhập.</span>
-            </div>
-          )}
+          {success && <Notification message="Cập nhật thành công! Hiệu lực tức thì với phiên đăng nhập." onClose={() => setSuccess(false)} />}
         </div>
 
         <div className="role-drawer__footer">
