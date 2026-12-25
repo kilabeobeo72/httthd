@@ -13,6 +13,7 @@ using HTTTHD.Api.Identity.Authorization;
 using HTTTHD.Api.Identity.Roles;
 using HTTTHD.Api.Workflow;
 using HTTTHD.Api.Payments;
+using HTTTHD.Api.Pricing;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -44,6 +45,7 @@ builder.Services.AddScoped<ContractAttachmentService>();
 builder.Services.AddWorkflowServices();
 builder.Services.AddPaymentServices(
     builder.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("Payments:SampleBillingSource:Enabled"));
+builder.Services.AddPricingServices();
 builder.Services.AddBusinessAssistantServices();
 builder.Services.AddHostedService<WorkflowOutboxWorker>();
 builder.Services.AddAuthCors(builder.Configuration);
@@ -85,6 +87,7 @@ app.MapCustomerEndpoints();
 app.MapContractEndpoints();
 app.MapWorkflowEndpoints();
 app.MapPaymentEndpoints();
+app.MapPricingEndpoints();
 app.MapBusinessAssistantEndpoints();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));

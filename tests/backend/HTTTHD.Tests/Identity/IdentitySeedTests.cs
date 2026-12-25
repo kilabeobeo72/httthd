@@ -185,8 +185,8 @@ public sealed class IdentitySeedTests
             await new IdentitySeeder(db).SeedAsync(Bootstrap);
 
             Assert.Equal(6, await db.Roles.CountAsync());
-            Assert.Equal(35, await db.Permissions.CountAsync());
-            Assert.Equal(73, await db.RolePermissions.CountAsync());
+            Assert.Equal(36, await db.Permissions.CountAsync());
+            Assert.Equal(75, await db.RolePermissions.CountAsync());
             Assert.Equal(1, await db.UserAccounts.CountAsync());
             var account = await db.UserAccounts.SingleAsync();
             Assert.True(account.IsBootstrapAdmin);
@@ -232,7 +232,7 @@ public sealed class IdentitySeedTests
             await new IdentitySeeder(rerun).SeedAsync(new IdentityBootstrapOptions(
                 null, null, null, null, null, null));
             Assert.Equal(6, await rerun.Roles.CountAsync());
-            Assert.Equal(35, await rerun.Permissions.CountAsync());
+            Assert.Equal(36, await rerun.Permissions.CountAsync());
             Assert.Equal(1, await rerun.UserAccounts.CountAsync());
             Assert.Equal("changed-hash", (await rerun.UserAccounts.SingleAsync()).PasswordHash);
             Assert.False(await rerun.RolePermissions.AnyAsync(link =>

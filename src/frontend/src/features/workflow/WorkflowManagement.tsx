@@ -11,6 +11,7 @@ import './workflow.css';
 import { PaymentManagement } from '../payments/PaymentManagement';
 import { PaymentDetail, CancellationDetail } from '../payments/PaymentDetail';
 import { BusinessAssistant } from '../business-assistant/BusinessAssistant';
+import { BPackageManagement, PriceListReview } from '../pricing/BPackageManagement';
 
 export function WorkflowManagement({
   mode,
@@ -20,7 +21,7 @@ export function WorkflowManagement({
   visibleNavItems,
   onNavigateTab,
 }: {
-  mode: 'workflow' | 'approvals' | 'payments' | 'assistant';
+  mode: 'workflow' | 'approvals' | 'payments' | 'assistant' | 'prices' | 'volume';
   accountId?: string;
   permissions: readonly string[];
   sessionControls?: SessionControls;
@@ -33,6 +34,8 @@ export function WorkflowManagement({
     approvals: 'Việc cần duyệt',
     payments: 'Thanh toán',
     assistant: 'Trợ lý tiến độ',
+    prices: 'Bảng giá',
+    volume: 'Sản lượng',
   }[mode];
   return (
     <div className="wf-page">
@@ -77,7 +80,9 @@ export function WorkflowManagement({
               {sessionControls.logoutError}
             </p>
           )}
-          {mode === 'payments' ? (
+          {mode === 'prices' || mode === 'volume' ? (
+            <BPackageManagement mode={mode} permissions={permissions} />
+          ) : mode === 'payments' ? (
             <PaymentManagement accountId={accountId} permissions={permissions} />
           ) : mode === 'assistant' ? (
             <BusinessAssistant accountId={accountId} permissions={permissions} />
@@ -160,7 +165,9 @@ function ApprovalInbox({
       {notice && <p role="status">{notice}</p>}
       {loading && <p role="status">Đang tải hồ sơ…</p>}
       {otherDocument ? (
-        otherDocument.type === 'PaymentCancellation' ? (
+        otherDocument.type === 'PriceList' ? (
+          <PriceListReview id={otherDocument.id} onBack={() => { setOtherDocument(null); setReload(value => value + 1); }} />
+        ) : otherDocument.type === 'PaymentCancellation' ? (
           <CancellationDetail
             key={otherDocument.id}
             id={otherDocument.id}

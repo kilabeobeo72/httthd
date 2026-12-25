@@ -29,8 +29,8 @@ Audit được thêm cùng từng module, không dồn thành một bước cu�
 ## Quyết định cần chốt trước phần code liên quan
 
 - Workflow: định nghĩa bước và người được giao cho từng loại hồ sơ; khi Reject quay về Revision hay kết thúc; cách thay đổi cấu hình khi hồ sơ đang chạy.
-- Bảng giá: phạm vi áp dụng và quy tắc chọn version khi có nhiều bảng giá; có cho sửa/resubmit `Rejected` theo PRC-06 hay không.
-- Sản lượng/thanh toán: ai xác nhận đối soát, kỳ thanh toán, người được tạo BTT, VAT và điểm làm tròn hai chữ số.
+- Bảng giá: đã chốt phạm vi hợp đồng/khách hàng, ưu tiên hợp đồng, giá Draft/Submitted/Approved và version mới thay cho giá đã dùng.
+- Sản lượng/thanh toán: Operations nhập/xác nhận/khóa; F6 nhận volume Confirmed/Locked đúng kỳ, VAT và làm tròn tiếp tục theo PaymentCalculator.
 - Ký điện tử: mô phỏng hay tích hợp nhà cung cấp; người được gửi ký; callback, retry và xử lý trạng thái lỗi.
 - Tệp và AI: nơi lưu tệp, giới hạn loại/kích thước; dữ liệu nào được gửi tới nhà cung cấp AI và cách hiển thị nguồn trả lời.
 
