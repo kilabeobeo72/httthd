@@ -3,6 +3,7 @@ using HTTTHD.Api.Identity.Audit;
 using HTTTHD.Api.Identity.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using HTTTHD.Api.Pricing;
 
 namespace HTTTHD.Api.Workflow;
 

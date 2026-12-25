@@ -103,6 +103,15 @@ export type DecisionInput = {
 };
 
 const messages: Record<string, string> = {
+  VOLUME_NOT_ASSIGNED: 'Bạn chưa được giao nhập sản lượng cho hợp đồng này.',
+  VOLUME_SPLIT_REQUIRED: 'Tách sản lượng theo kỳ thanh toán và ngày đổi giá, rồi xác nhận riêng từng đoạn.',
+  VOLUME_OUTSIDE_CONTRACT: 'Kỳ sản lượng nằm ngoài thời hạn hợp đồng.',
+  VOLUME_NOT_CONFIRMED: 'Chưa có sản lượng được xác nhận trong kỳ này.',
+  VOLUME_ALREADY_BILLED: 'Sản lượng đã được dùng để lập thanh toán.',
+  PRICELIST_NOT_FOUND: 'Chưa có bảng giá được duyệt phù hợp với dịch vụ và kỳ này.',
+  PRICELIST_UNIT_MISMATCH: 'Đơn vị của sản lượng khác với đơn vị trên bảng giá.',
+  PRICELIST_EFFECTIVE_OVERLAP: 'Thời hạn này trùng với bảng giá đã duyệt hoặc đang trình duyệt.',
+  PRICELIST_VERSION_INVALID: 'Kiểm tra phiên bản kế tiếp, phạm vi, dịch vụ, đơn vị và ngày bắt đầu sau khi giá cũ hết hạn.',
   BILLING_SOURCE_UNAVAILABLE: 'Nguồn hợp đồng, giá và sản lượng đang chờ tích hợp từ gói A/B.',
   BILLING_SOURCE_STALE: 'Nguồn tính phí vừa thay đổi. Hãy lấy lại nguồn.',
   BILLING_SOURCE_INVALID: 'Nguồn tính phí chưa đủ điều kiện hoặc chưa xác nhận sản lượng.',

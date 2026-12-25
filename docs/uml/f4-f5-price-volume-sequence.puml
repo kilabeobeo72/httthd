@@ -1,0 +1,27 @@
+@startuml
+actor Sales
+actor Operations
+actor Accounting
+participant "PriceList API" as Price
+participant "Volume API" as Volume
+participant "F1 Workflow" as F1
+participant "PricingBillingSource" as Source
+participant "Payment F6" as Pay
+database PostgreSQL as DB
+Sales -> Price: POST Draft bảng giá
+Price -> DB: PriceList + audit
+Sales -> Price: submit
+Price -> F1: ApprovalInstance(PriceList)
+F1 -> Price: Transition Approved
+Operations -> Volume: POST Draft sản lượng
+Volume -> DB: VolumeEntry + audit
+Operations -> Volume: confirm / lock
+Volume -> DB: Confirmed / Locked + audit
+Accounting -> Pay: preview/create payment
+Pay -> Source: Read(contract, period)
+Source -> DB: giá Approved + volume Confirmed/Locked
+Source --> Pay: BillingSourceSnapshot
+Pay -> Source: Reserve(snapshot, paymentId)
+Source -> DB: giữ volume + đánh dấu giá đã dùng
+Pay -> DB: lưu snapshot thanh toán
+@enduml

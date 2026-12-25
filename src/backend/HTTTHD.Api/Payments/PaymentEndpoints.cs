@@ -3,6 +3,7 @@ using HTTTHD.Api.Identity.Audit;
 using HTTTHD.Api.Identity.Authorization;
 using HTTTHD.Api.Workflow;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using HTTTHD.Api.Pricing;
 
 namespace HTTTHD.Api.Payments;
 
@@ -10,8 +11,8 @@ public static class PaymentEndpoints
 {
     public static IServiceCollection AddPaymentServices(this IServiceCollection services, bool enableDevelopmentSampleSource = false)
     {
-        if (enableDevelopmentSampleSource) services.TryAddScoped<IBillingSource, DevelopmentSampleBillingSource>();
-        services.TryAddScoped<IBillingSource, UnavailableBillingSource>();
+        services.TryAddScoped<IBillingSource, PricingBillingSource>();
+        if (enableDevelopmentSampleSource) services.AddScoped<IBillingSource, DevelopmentSampleBillingSource>();
         services.AddScoped<PaymentDocumentStore>();
         services.AddScoped<PaymentService>();
         services.AddScoped<IWorkflowDocumentHandler>(provider => new PaymentWorkflowDocument("PaymentStatement",

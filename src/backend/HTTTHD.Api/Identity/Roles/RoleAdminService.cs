@@ -400,7 +400,7 @@ public sealed class RoleAdminService(AppDbContext db, TimeProvider clock)
         "CONTRACT_VIEW" or "CONTRACT_CREATE" or "CONTRACT_UPDATE" or "CONTRACT_SUBMIT" or
         "ANNEX_CREATE" or "CONTRACT_CANCEL" => "Hợp đồng & Phụ lục",
         "PRICELIST_VIEW" or "PRICELIST_CREATE" or "PRICELIST_UPDATE" or "PRICELIST_SUBMIT" => "Bảng giá",
-        "VOLUME_VIEW" or "VOLUME_INPUT" or "VOLUME_LOCK" or "VOLUME_CONFIRM_SUBMIT" => "Sản lượng",
+        "VOLUME_VIEW" or "VOLUME_INPUT" or "VOLUME_LOCK" or "VOLUME_UNLOCK" or "VOLUME_CONFIRM_SUBMIT" => "Sản lượng",
         "PAYMENT_VIEW" or "PAYMENT_CREATE" or "PAYMENT_UPDATE" or "PAYMENT_SUBMIT" or "PAYMENT_ADJUST" => "Bảng thanh toán (BTT)",
         "APPROVAL_ACTION" => "Quy trình Phê duyệt",
         "ESIGN_REQUEST" => "Ký điện tử",
@@ -416,7 +416,7 @@ public sealed class RoleAdminService(AppDbContext db, TimeProvider clock)
         "CONTRACT_VIEW" or "CONTRACT_CREATE" or "CONTRACT_UPDATE" or "CONTRACT_SUBMIT" or
         "ANNEX_CREATE" or "CONTRACT_CANCEL" => 3,
         "PRICELIST_VIEW" or "PRICELIST_CREATE" or "PRICELIST_UPDATE" or "PRICELIST_SUBMIT" => 4,
-        "VOLUME_VIEW" or "VOLUME_INPUT" or "VOLUME_LOCK" or "VOLUME_CONFIRM_SUBMIT" => 5,
+        "VOLUME_VIEW" or "VOLUME_INPUT" or "VOLUME_LOCK" or "VOLUME_UNLOCK" or "VOLUME_CONFIRM_SUBMIT" => 5,
         "PAYMENT_VIEW" or "PAYMENT_CREATE" or "PAYMENT_UPDATE" or "PAYMENT_SUBMIT" or "PAYMENT_ADJUST" => 6,
         "APPROVAL_ACTION" => 7,
         "ESIGN_REQUEST" => 8,

@@ -13,7 +13,9 @@ public static class WorkflowConfiguration
             entity.Property(row => row.Code).HasMaxLength(40);
             entity.Property(row => row.Name).HasMaxLength(200);
             entity.Property(row => row.Version).IsConcurrencyToken();
-            entity.HasData(new WorkflowDocumentType { Code = "Contract", Name = "Hợp đồng" });
+            entity.HasData(
+                new WorkflowDocumentType { Code = "Contract", Name = "Hợp đồng" },
+                new WorkflowDocumentType { Code = "PriceList", Name = "Bảng giá" });
         });
         model.Entity<WorkflowDefinition>(entity =>
         {

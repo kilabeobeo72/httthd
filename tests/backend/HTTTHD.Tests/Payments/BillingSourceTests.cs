@@ -1,4 +1,5 @@
 using HTTTHD.Api.Payments;
+using HTTTHD.Api.Pricing;
 using HTTTHD.Api.Workflow;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -7,17 +8,17 @@ namespace HTTTHD.Tests.Payments;
 public sealed class BillingSourceTests
 {
     [Fact]
-    public void Payment_services_default_to_unavailable_billing_source_unless_explicitly_enabled()
+    public void Payment_services_default_to_package_b_source_and_allow_development_sample_override()
     {
         var defaultServices = new ServiceCollection();
         defaultServices.AddPaymentServices();
-        Assert.Equal(typeof(UnavailableBillingSource),
-            defaultServices.Single(descriptor => descriptor.ServiceType == typeof(IBillingSource)).ImplementationType);
+        Assert.Equal(typeof(PricingBillingSource),
+            defaultServices.Last(descriptor => descriptor.ServiceType == typeof(IBillingSource)).ImplementationType);
 
         var enabledServices = new ServiceCollection();
         enabledServices.AddPaymentServices(enableDevelopmentSampleSource: true);
         Assert.Equal(typeof(DevelopmentSampleBillingSource),
-            enabledServices.Single(descriptor => descriptor.ServiceType == typeof(IBillingSource)).ImplementationType);
+            enabledServices.Last(descriptor => descriptor.ServiceType == typeof(IBillingSource)).ImplementationType);
     }
 
     [Fact]

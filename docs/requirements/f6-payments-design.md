@@ -10,7 +10,7 @@ Ngày 21/12/2026. Phạm vi của Cường theo tài liệu phân chia gói côn
 - `output/binh-chon-4-goi-cong-viec.html`, yêu cầu làm phép tính với hợp đồng mẫu trước, sau đó nối nguồn gói A/B.
 - `role-permission-matrix.md`, WS2 và các quyền `PAYMENT_*`.
 
-Source hiện có hợp đồng Draft và workflow F1, lưu audit/outbox chung. Các module bảng giá, sản lượng, hiệu lực phụ lục và ký điện tử do các gói khác phụ trách đang chờ bàn giao. F6 cần có hợp đồng dữ liệu nguồn ổn định cùng dữ liệu kiểm thử mẫu để chứng minh phép tính và quy trình.
+Source hiện có hợp đồng Draft và workflow F1, lưu audit/outbox chung. Gói B đã bàn giao module bảng giá/sản lượng và `PricingBillingSource`; phụ lục và ký điện tử vẫn do các gói khác phụ trách. F6 dùng nguồn B thật khi dữ liệu đủ, còn fixture mẫu vẫn được giữ cho test độc lập.
 
 ## Mục tiêu và phạm vi
 

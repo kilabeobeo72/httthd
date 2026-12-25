@@ -34,6 +34,7 @@ internal static class IdentitySeedCatalog
         new("VOLUME_VIEW", "Xem sản lượng", true),
         new("VOLUME_INPUT", "Nhập sản lượng", true),
         new("VOLUME_LOCK", "Khóa kỳ sản lượng", true),
+        new("VOLUME_UNLOCK", "Mở lại kỳ sản lượng đã khóa", true),
         new("VOLUME_CONFIRM_SUBMIT", "Đối soát và gửi duyệt sản lượng", true),
         new("PAYMENT_VIEW", "Xem bảng thanh toán", true),
         new("PAYMENT_CREATE", "Tạo bảng thanh toán", true),
@@ -48,7 +49,7 @@ internal static class IdentitySeedCatalog
     [
         "AUTH_CHANGE_PASSWORD", "USER_VIEW", "USER_CREATE", "USER_RESET_PASSWORD", "USER_LOCK",
         "ROLE_VIEW", "ROLE_MANAGE", "ROLE_ASSIGN", "PERM_ASSIGN", "AUDIT_VIEW", "WORKFLOW_CONFIG",
-        "NOTIFICATION_VIEW", "CUSTOMER_VIEW", "CONTRACT_VIEW", "PRICELIST_VIEW", "VOLUME_VIEW",
+            "NOTIFICATION_VIEW", "CUSTOMER_VIEW", "CONTRACT_VIEW", "PRICELIST_VIEW", "VOLUME_VIEW", "VOLUME_UNLOCK",
         "PAYMENT_VIEW"
     ];
 
@@ -65,7 +66,7 @@ internal static class IdentitySeedCatalog
         new("OPERATIONS", "Phòng Khai thác", "Sản lượng và đối soát",
         [
             "AUTH_CHANGE_PASSWORD", "NOTIFICATION_VIEW", "CUSTOMER_VIEW", "CONTRACT_VIEW",
-            "PRICELIST_VIEW", "VOLUME_VIEW", "VOLUME_INPUT", "VOLUME_LOCK",
+            "PRICELIST_VIEW", "VOLUME_VIEW", "VOLUME_INPUT", "VOLUME_LOCK", "VOLUME_UNLOCK",
             "VOLUME_CONFIRM_SUBMIT", "PAYMENT_VIEW", "APPROVAL_ACTION"
         ]),
         new("ACCOUNTING", "Phòng Kế toán", "Bảng thanh toán và ký điện tử",

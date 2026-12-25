@@ -17,6 +17,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using HTTTHD.Api.Workflow;
 using HTTTHD.Api.Payments;
+using HTTTHD.Api.Pricing;
 
 namespace HTTTHD.Tests.Customers;
 
@@ -154,6 +155,7 @@ internal static class ApiHarness
             builder.Services.AddWorkflowServices();
             builder.Services.AddContractLifecycle();
             builder.Services.AddPaymentServices();
+            builder.Services.AddPricingServices();
             builder.Services.AddBusinessAssistantServices();
             configureServices?.Invoke(builder.Services);
             await using var app = builder.Build();
@@ -163,6 +165,7 @@ internal static class ApiHarness
             app.MapContractChangeEndpoints();
             app.MapWorkflowEndpoints();
             app.MapPaymentEndpoints();
+            app.MapPricingEndpoints();
             app.MapBusinessAssistantEndpoints();
             await app.StartAsync();
             using var client = app.GetTestClient();

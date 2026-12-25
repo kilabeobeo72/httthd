@@ -41,7 +41,7 @@ Tài liệu này tổng hợp các hợp đồng code, sự kiện, quy tắc kh
   - `snapshot.ContractVersion` và `snapshot.CurrencyCode` phải khớp bản hợp đồng đang khóa.
   - Mỗi dòng phải có `VolumeConfirmed = true`, `PriceFrom <= ChargeFrom <= ChargeTo <= PriceTo`, `VolumeFrom == ChargeFrom`, `VolumeTo == ChargeTo`, `[ChargeFrom, ChargeTo]` nằm trong `[periodStart, periodEnd]`, không trùng `Line.Id`, `1..200` dòng.
   - `snapshot.Id` ổn định theo tập nguồn đã xác nhận để unique index `(SourceSnapshotId) WHERE Kind = 'Original'` chặn lập trùng.
-- Trong thời gian chờ gói A/B, mặc định hệ thống dùng `UnavailableBillingSource` (`409 BILLING_SOURCE_UNAVAILABLE`). Riêng môi trường `Development`, có thể bật adapter mẫu `DevelopmentSampleBillingSource` bằng `Payments__SampleBillingSource__Enabled=true` để thử nghiệm UI/API; Production không bao giờ đăng ký adapter mẫu.
+- Gói B đã bàn giao module `Pricing` gồm `PriceList`, `VolumeEntry`, route `/api/pricelists`, `/api/volumes` và `PricingBillingSource` đăng ký mặc định cho `IBillingSource`. Khi dữ liệu B chưa đủ, F6 trả lỗi cụ thể `PRICELIST_NOT_FOUND` hoặc `VOLUME_NOT_CONFIRMED`. Riêng môi trường `Development`, có thể bật adapter mẫu `DevelopmentSampleBillingSource` bằng `Payments__SampleBillingSource__Enabled=true` để thử nghiệm UI/API; Production không đăng ký adapter mẫu.
 
 ### 2.3 Nhận sự kiện bất đồng bộ từ Outbox (cho gói C, D)
 
