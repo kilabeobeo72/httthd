@@ -215,7 +215,9 @@ public sealed class ContractService(AppDbContext db, RecordScopeService scopes, 
             RevisedFrom = source is null ? null : new(source.Id, source.Code),
             RevisedBy = revision is null ? null : new(revision.Id, revision.Code),
             EffectiveFrom = hasTerm ? terms.EffectiveFrom : null,
-            EffectiveTo = hasTerm ? terms.EffectiveTo : null
+            EffectiveTo = hasTerm ? terms.EffectiveTo : null,
+            EffectivePaymentTerms = contract.Status == ContractStatus.Active && !item.OnHold && terms.IsEffective
+                ? terms.PaymentTerms : null
         };
     }
 

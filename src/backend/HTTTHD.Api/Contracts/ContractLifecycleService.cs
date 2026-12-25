@@ -16,8 +16,9 @@ public sealed class ContractLifecycleService(AppDbContext db, EffectiveContractT
         var ids = await db.Contracts.AsNoTracking().Where(row =>
                 (row.Status == ContractStatus.Approved && (row.EffectiveStartDate ?? row.StartDate) <= day) ||
                 (row.Status == ContractStatus.Active && (row.EndDate < day || db.ContractChanges.Any(change =>
-                    change.ContractId == row.Id && change.DocumentType == ContractChange.Cancellation &&
-                    change.Status == ContractStatus.Approved && change.EffectiveDate <= day))))
+                    change.ContractId == row.Id && change.Status == ContractStatus.Approved &&
+                    change.EffectiveDate <= day && (change.DocumentType == ContractChange.Cancellation ||
+                        (change.DocumentType == ContractChange.Addendum && change.EndDate < day))))))
             .Select(row => row.Id).ToListAsync(ct);
         foreach (var id in ids)
         {

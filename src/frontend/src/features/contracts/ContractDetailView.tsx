@@ -229,7 +229,7 @@ export function ContractDetailView({
           </div>
 
           <div className="ctr-info-item">
-            <dt>Ngày hiệu lực</dt>
+            <dt>{contract.effectiveTo ? 'Thời hạn trên hợp đồng gốc' : 'Ngày hiệu lực'}</dt>
             <dd>
               {formatDate(contract.startDate)} – {formatDate(contract.endDate)}
             </dd>
@@ -261,8 +261,14 @@ export function ContractDetailView({
         </dl>
 
         <div className="ctr-terms-box">
+          {contract.effectivePaymentTerms && contract.effectivePaymentTerms !== contract.paymentTerms && (
+            <div className="ctr-info-item">
+              <dt>Điều khoản thanh toán đang áp dụng</dt>
+              <dd>{contract.effectivePaymentTerms}</dd>
+            </div>
+          )}
           <div className="ctr-info-item">
-            <dt>Điều khoản thanh toán</dt>
+            <dt>{contract.effectiveFrom ? 'Điều khoản thanh toán trên hợp đồng gốc' : 'Điều khoản thanh toán'}</dt>
             <dd>{contract.paymentTerms}</dd>
           </div>
           <div className="ctr-info-item">

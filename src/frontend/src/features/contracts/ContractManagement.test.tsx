@@ -150,6 +150,20 @@ function createContractGatewayMock(overrides: Partial<ContractGateway> = {}): Co
 }
 
 describe('ContractManagement (US-03)', () => {
+  it('distinguishes current payment terms from the original contract', async () => {
+    const user = userEvent.setup();
+    const gw = createContractGatewayMock({
+      get: vi.fn().mockResolvedValue({
+        ...draftContract, status: 'Active', effectiveFrom: draftContract.startDate,
+        effectiveTo: draftContract.endDate, paymentTerms: '30 ngày', effectivePaymentTerms: '45 ngày',
+      }),
+    });
+    render(<ContractManagement gateway={gw} customerGateway={createCustomerGatewayMock()} permissions={['CONTRACT_VIEW']} />);
+    await user.click(await screen.findByRole('button', { name: draftContract.code }));
+    expect((await screen.findByText('Điều khoản thanh toán đang áp dụng')).nextElementSibling).toHaveTextContent('45 ngày');
+    expect(screen.getByText('Điều khoản thanh toán trên hợp đồng gốc').nextElementSibling).toHaveTextContent('30 ngày');
+  });
+
   it('renders contract list with KPI counts, onHold badge, and hides edit on held contract', async () => {
     const gw = createContractGatewayMock();
     const custGw = createCustomerGatewayMock();

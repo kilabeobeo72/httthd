@@ -10,6 +10,7 @@ public sealed record ContractItem(
     public ContractVersionLink? RevisedBy { get; init; }
     public DateOnly? EffectiveFrom { get; init; }
     public DateOnly? EffectiveTo { get; init; }
+    public string? EffectivePaymentTerms { get; init; }
 }
 
 public sealed record ContractVersionLink(Guid Id, string Code);

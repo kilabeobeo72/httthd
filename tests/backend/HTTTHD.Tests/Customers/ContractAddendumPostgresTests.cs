@@ -10,6 +10,52 @@ namespace HTTTHD.Tests.Customers;
 public sealed class ContractAddendumPostgresTests
 {
     [PostgresFact]
+    public Task Scheduled_processing_observes_shortened_term_and_preserves_original_payment_terms()
+    {
+        var clock = new ContractTestClock();
+        return ApiHarness.WithApiAsync(async api =>
+        {
+            var owner = await api.LoginAsync("sales1");
+            var admin = await api.LoginAsync("admin");
+            var reviewer = await AddRole(api, "sales2", "LEGAL");
+            await Publish(api, admin, ContractChange.Addendum, ("LEGAL", reviewer));
+            var legal = await api.LoginAsync("sales2");
+            var id = await CreateContract(api, owner, new(2026, 12, 1), new(2027, 1, 31));
+            var contractId = Guid.Parse(id);
+            await api.Db.Contracts.Where(row => row.Id == contractId)
+                .ExecuteUpdateAsync(set => set.SetProperty(row => row.Status, ContractStatus.Active));
+            var route = $"/api/contracts/{id}";
+            var change = await api.CallAsync(HttpMethod.Post, $"{route}/addenda", owner,
+                new { requestedDate = "2026-12-26", endDate = "2026-12-28", paymentTerms = "45 ngày" },
+                idempotencyKey: Key());
+            var round = await Submit(api, $"/api/contract-addenda/{change.Str("id")}", owner, 1);
+            Assert.Equal("Approved", (await Decide(api, round, legal, "Approve")).Str("status"));
+            var before = await api.CallAsync(HttpMethod.Get, route, owner);
+            Assert.Equal("30 ngày", before.Str("effectivePaymentTerms"));
+            clock.Now = clock.Now.AddMinutes(1);
+            var applied = await api.CallAsync(HttpMethod.Get, route, owner);
+            Assert.Equal("45 ngày", applied.Str("effectivePaymentTerms"));
+            Assert.Equal("30 ngày", applied.Str("paymentTerms"));
+            Assert.Equal("2026-12-28", applied.Str("effectiveTo"));
+
+            var lifecycle = new ContractLifecycleService(api.Db, new(api.Db), new AuditWriter(api.Db, clock), clock);
+            clock.Now = new DateTimeOffset(2026, 12, 28, 23, 59, 0, TimeSpan.FromHours(7));
+            await lifecycle.AdvanceDueAsync(default);
+            Assert.Equal(ContractStatus.Active, await api.Db.Contracts.AsNoTracking()
+                .Where(row => row.Id == contractId).Select(row => row.Status).SingleAsync());
+            clock.Now = clock.Now.AddMinutes(1);
+            await lifecycle.AdvanceDueAsync(default);
+            await lifecycle.AdvanceDueAsync(default);
+            Assert.Equal(ContractStatus.Expired, await api.Db.Contracts.AsNoTracking()
+                .Where(row => row.Id == contractId).Select(row => row.Status).SingleAsync());
+            Assert.Equal(1, await api.Db.AuditRecords.CountAsync(row =>
+                row.TargetId == contractId && row.Action == "CONTRACT_EXPIRED"));
+            Assert.Equal(1, await api.Db.OutboxMessages.CountAsync(row =>
+                row.DocumentId == contractId && row.EventType == "ContractExpired"));
+        }, testClock: clock);
+    }
+
+    [PostgresFact]
     public Task Configured_review_preserves_history_and_applies_contiguous_renewal_and_services()
     {
         var clock = new ContractTestClock();
