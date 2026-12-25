@@ -10,6 +10,7 @@
 | **US-01 & US-03** Khách hàng, hợp đồng Draft & tệp PDF | API, UI và kiểm thử quản lý khách hàng, hợp đồng nháp, tải/thay/xóa PDF. | [US-01](docs/requirements/us01-customer-management.md), [US-03](docs/requirements/us03-contract-draft.md) |
 | **F1 & F11 (phần ghi)** Workflow phê duyệt, Audit & Outbox | Cấu hình loại hồ sơ/phiên bản quy trình, trình duyệt snapshot, inbox, duyệt/từ chối/yêu cầu sửa, đổi assignee, tải tệp lịch sử, `AuditWriter` trong transaction, `OutboxMessages` + `WorkflowOutboxWorker` (`IWorkflowEventConsumer`). | [Thiết kế F1/F11](docs/requirements/f1-workflow-audit-design.md), [Sequence F1/F11](docs/uml/f1-approval-workflow-sequence.puml) |
 | **F6** Bảng thanh toán & xử lý sai sót | Hợp đồng nguồn `IBillingSource`, bộ tính `decimal`, đối soát có lý do, trình duyệt F1, hồ sơ điều chỉnh thay thế/yêu cầu hủy sau duyệt và UI tương ứng. Đang chờ adapter thật từ gói A/B; có tùy chọn nguồn mẫu riêng cho `Development`. | [Thiết kế F6](docs/requirements/f6-payments-design.md), [Sequence F6](docs/uml/f6-payment-lifecycle-sequence.puml) |
+| **F2/F3** Vòng đời hợp đồng và phụ lục | Tạo bản sửa sau từ chối, kích hoạt/hết hạn tự động, duyệt phụ lục và yêu cầu hủy bằng F1, tra điều khoản theo ngày. | [Thiết kế Gói A](docs/requirements/f2-f3-contract-lifecycle-design.md), [Kịch bản nghiệm thu](tests/manual/f2-f3-test-cases.md) |
 | **F12** Trợ lý tra cứu tiến độ (AI Agent nghiệp vụ) | API `GET /api/business-assistant/context`, `POST /api/business-assistant/ask` và UI chỉ đọc theo phạm vi quyền hiện hành cho Hợp đồng & Bảng thanh toán, chống bịa nguồn, giới hạn ngữ cảnh 12.000 ký tự. | [Thiết kế F12](docs/requirements/f12-business-assistant-design.md), [Sequence F12](docs/uml/f12-business-assistant-sequence.puml) |
 
 - **Bàn giao liên gói cho A, B, C, D:** xem [Hợp đồng tích hợp giai đoạn đầu](docs/requirements/phase1-integration-handoff.md) và bộ sơ đồ UML mới tại [Use Case](docs/uml/f1-f6-f12-use-cases.puml) / [Class](docs/uml/f1-f6-f11-domain-classes.puml).
@@ -63,7 +64,7 @@ Email tương ứng có dạng `<username>@example.test`. Seed chỉ tạo usern
   ```powershell
   $env:Payments__SampleBillingSource__Enabled = "true"
   ```
-  Tùy chọn này **chỉ có hiệu lực trong `Development`** (Production luôn bỏ qua). Lưu ý: theo quy tắc `PAY-01`, bảng thanh toán chỉ lập trên hợp đồng ở trạng thái `Active` và bởi chủ hợp đồng có quyền `PAYMENT_CREATE` (có thể gán thêm vai trò Kế toán cho tài khoản lập hợp đồng). Trước khi gói A triển khai chuyển trạng thái `Approved → Active` theo ngày hiệu lực (`CTR-05`), có thể cập nhật trạng thái hợp đồng mẫu trong DB phát triển để thử nghiệm cục bộ.
+  Tùy chọn này chỉ có hiệu lực trong `Development`. Theo `PAY-01`, chủ hợp đồng có quyền `PAYMENT_CREATE` lập bảng thanh toán trên hợp đồng `Active`. Có thể gán thêm vai trò Kế toán cho tài khoản lập hợp đồng để demo. Sau khi duyệt và đến ngày hiệu lực, tác vụ vòng đời chuyển trạng thái trong chu kỳ tối đa 30 giây khi API đang chạy bình thường.
 - **F12 Trợ lý tiến độ:** Cần cấu hình `Agent__ApiKey`, `Agent__Model` và tùy chọn `Agent__BaseUrl` (hoặc `AGENT_*` trong `.env` của Compose). Khi chưa cấu hình, `POST /api/business-assistant/ask` (và `/api/agent/chat`) trả `503`, giao diện báo rõ trạng thái và cho thử lại.
 
 ### Chạy bằng Docker Compose

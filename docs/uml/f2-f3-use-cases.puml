@@ -1,0 +1,28 @@
+@startuml
+left to right direction
+actor "Kinh doanh" as Sales
+actor "Pháp chế" as Legal
+actor "Ban Giám đốc" as Board
+actor "Quản trị" as Admin
+actor "Bảng thanh toán (F6)" as F6
+rectangle "Gói A — Hợp đồng và phụ lục" {
+  usecase "Tạo bản sửa từ hợp đồng bị từ chối" as Revise
+  usecase "Lập và trình phụ lục" as Addendum
+  usecase "Gia hạn bằng phụ lục" as Renew
+  usecase "Lập và trình yêu cầu hủy" as Cancel
+  usecase "Rà soát và ghi góp ý" as Review
+  usecase "Duyệt hồ sơ được giao" as Approve
+  usecase "Cấu hình quy trình theo loại hồ sơ (F1)" as Configure
+  usecase "Tra điều khoản có hiệu lực theo ngày" as Terms
+}
+Sales --> Revise
+Sales --> Addendum
+Sales --> Renew
+Sales --> Cancel
+Renew ..> Addendum : <<include>>
+Legal --> Review
+Review ..> Approve : <<extend>>
+Board --> Approve
+Admin --> Configure
+F6 --> Terms
+@enduml
