@@ -14,6 +14,7 @@ import { ContractApproval } from '../workflow/ContractApproval';
 import { ContractChangeDetail } from './ContractChangeDetail';
 import type { ContractChangeItem } from './contractChangeGateway';
 import { ContractLifecycleActions } from './ContractLifecycleActions';
+import { DocumentSigningPanel } from '../signing/DocumentSigningPanel';
 
 type Props = {
   contract: ContractItem;
@@ -333,6 +334,16 @@ export function ContractDetailView({
           {hasWorkflow && (
             <ContractLifecycleActions key={contract.id} contract={contract} accountId={accountId}
               permissions={permissions} onOpenContract={onOpenContract} onSelect={setChange} />
+          )}
+          {hasWorkflow && (
+            <DocumentSigningPanel
+              documentType="Contract"
+              documentId={contract.id}
+              documentCode={contract.code}
+              documentStatus={contract.status}
+              permissions={permissions}
+              onChanged={onRefreshContract}
+            />
           )}
         </div>
       </div>

@@ -6,6 +6,7 @@ import { errorText } from '../userError';
 import { useEffect, useState } from 'react';
 import { ApprovalProgress } from '../workflow/ApprovalProgress';
 import { useWorkflowCommand } from '../workflow/useWorkflowCommand';
+import { DocumentSigningPanel } from '../signing/DocumentSigningPanel';
 import {
   formatDecimal,
   paymentApprovalGateway,
@@ -350,6 +351,14 @@ export function PaymentDetail({
         gateway={approvalGateway}
       />
       </div>
+      <DocumentSigningPanel
+        documentType={payment.kind === 'Original' ? 'PaymentStatement' : 'PaymentAdjustment'}
+        documentId={payment.id}
+        documentCode={payment.code}
+        documentStatus={payment.status}
+        permissions={editing ? [] : permissions}
+        onChanged={refresh}
+      />
     </>
   );
 }

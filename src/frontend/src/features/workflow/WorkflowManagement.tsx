@@ -13,6 +13,7 @@ import './workflow.css';
 import { PaymentManagement } from '../payments/PaymentManagement';
 import { BusinessAssistant } from '../business-assistant/BusinessAssistant';
 import { BPackageManagement } from '../pricing/BPackageManagement';
+import { SigningManagement } from '../signing/SigningManagement';
 
 export function WorkflowManagement({
   initialWork,
@@ -24,7 +25,7 @@ export function WorkflowManagement({
   onNavigateTab,
 }: {
   initialWork?: WorkItem;
-  mode: 'workflow' | 'approvals' | 'payments' | 'assistant' | 'prices' | 'volume';
+  mode: 'workflow' | 'approvals' | 'payments' | 'signing' | 'assistant' | 'prices' | 'volume';
   accountId?: string;
   permissions: readonly string[];
   sessionControls?: SessionControls;
@@ -81,6 +82,8 @@ export function WorkflowManagement({
             <BPackageManagement initialWork={initialWork} key={mode} accountId={accountId} mode={mode} permissions={permissions} />
           ) : mode === 'payments' ? (
             <PaymentManagement initialWork={initialWork} accountId={accountId} permissions={permissions} />
+          ) : mode === 'signing' ? (
+            <SigningManagement permissions={permissions} />
           ) : mode === 'assistant' ? (
             <BusinessAssistant accountId={accountId} permissions={permissions} />
           ) : mode === 'workflow' ? (

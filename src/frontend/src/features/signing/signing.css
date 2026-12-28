@@ -1,0 +1,122 @@
+.sign-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  border: 1px solid #d5dde9;
+  background: #f4f7fb;
+  color: #33435a;
+}
+
+.sign-badge--WaitingToSend {
+  background: #fff8e6;
+  border-color: #f3d796;
+  color: #8a5b00;
+}
+
+.sign-badge--Signing {
+  background: #e8f1ff;
+  border-color: #b7d2ff;
+  color: #154fa3;
+}
+
+.sign-badge--Signed,
+.sign-badge--Issued {
+  background: #e7f6ee;
+  border-color: #b0dfc3;
+  color: #13683b;
+}
+
+.sign-badge--Failed {
+  background: #fdecec;
+  border-color: #f5bcbc;
+  color: #9f2020;
+}
+
+.sign-badge--Cancelled {
+  background: #f1f3f6;
+  border-color: #d6dce5;
+  color: #556174;
+}
+
+.sign-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px 18px;
+  margin: 14px 0;
+}
+
+.sign-grid dt {
+  font-size: 12px;
+  color: #5c6b80;
+  margin-bottom: 3px;
+}
+
+.sign-grid dd {
+  margin: 0;
+  font-weight: 500;
+  word-break: break-word;
+}
+
+.sign-hash {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+
+.sign-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin: 14px 0;
+}
+
+.sign-toolbar input,
+.sign-toolbar select {
+  padding: 8px 10px;
+  border: 1px solid #d5dde9;
+  border-radius: 7px;
+  background: white;
+  font: inherit;
+}
+
+.sign-table-wrap {
+  overflow-x: auto;
+  margin-top: 12px;
+}
+
+.sign-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.sign-table th,
+.sign-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #e9eef5;
+  text-align: left;
+  vertical-align: top;
+}
+
+.sign-table th {
+  font-size: 13px;
+  color: #4f5f75;
+  background: #f8fafd;
+}
+
+.sign-note {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #f7f9fc;
+  border: 1px solid #e3e9f2;
+  color: #36475e;
+}
+
+.sign-note--error {
+  background: #fdf0f0;
+  border-color: #f3c4c4;
+  color: #962222;
+}

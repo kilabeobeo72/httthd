@@ -5,6 +5,7 @@ using HTTTHD.Api.Identity.Data;
 using HTTTHD.Api.Workflow;
 using HTTTHD.Api.Payments;
 using HTTTHD.Api.Pricing;
+using HTTTHD.Api.Signing;
 using Microsoft.EntityFrameworkCore;
 
 namespace HTTTHD.Api.Data;
@@ -41,6 +42,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<PriceList> PriceLists => Set<PriceList>();
     public DbSet<VolumeAssignment> VolumeAssignments => Set<VolumeAssignment>();
     public DbSet<VolumeEntry> VolumeEntries => Set<VolumeEntry>();
+    public DbSet<SigningSession> SigningSessions => Set<SigningSession>();
+    public DbSet<SigningCallbackReceipt> SigningCallbackReceipts => Set<SigningCallbackReceipt>();
+    public DbSet<DocumentIssuance> DocumentIssuances => Set<DocumentIssuance>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -49,6 +53,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         modelBuilder.ConfigurePayments();
         modelBuilder.ConfigurePricing();
         modelBuilder.ConfigureContractChanges();
+        modelBuilder.ConfigureSigning();
 
         modelBuilder.Entity<Conversation>(entity =>
         {

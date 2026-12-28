@@ -21,6 +21,7 @@ export const APP_NAV_SECTIONS: NavSection[] = [
       { id: 'customers', label: 'Khách hàng', icon: 'building' },
       { id: 'contracts', label: 'Hợp đồng', icon: 'file' },
       { id: 'payments', label: 'Thanh toán', icon: 'calculator' },
+      { id: 'signing', label: 'Ký & phát hành', icon: 'save' },
       { id: 'assistant', label: 'Trợ lý tiến độ', icon: 'file' },
       { id: 'prices', label: 'Bảng giá', icon: 'calculator' },
       { id: 'volume', label: 'Sản lượng', icon: 'box' },

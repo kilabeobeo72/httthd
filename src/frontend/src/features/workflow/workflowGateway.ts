@@ -153,6 +153,21 @@ const messages: Record<string, string> = {
   FORBIDDEN: 'Bạn chưa đủ quyền hoặc hồ sơ đang được giao cho người khác.',
   IDEMPOTENCY_KEY_REUSED: 'Yêu cầu đã được dùng cho một thao tác khác.',
   INVALID_INPUT: 'Thông tin chưa đầy đủ hoặc không hợp lệ.',
+  DOCUMENT_NOT_APPROVED: 'Hồ sơ phải ở trạng thái đã duyệt nội bộ mới được gửi ký điện tử.',
+  UNSUPPORTED_DOCUMENT_TYPE: 'Loại hồ sơ này chưa hỗ trợ ký điện tử.',
+  UNSUPPORTED_SIGNING_PROVIDER: 'Nhà cung cấp ký điện tử không được hỗ trợ.',
+  SIGNING_ALREADY_ACTIVE: 'Hồ sơ đang có một phiên ký đang chờ hoặc đang xử lý.',
+  SIGNING_ALREADY_SIGNED: 'Hồ sơ này đã được ký điện tử thành công.',
+  SIGNING_RETRY_REQUIRES_FAILED: 'Chỉ được gửi lại đối với phiên ký bị thất bại.',
+  SIGNING_CANNOT_CANCEL: 'Chỉ được hủy phiên ký đang chờ gửi hoặc đang ký.',
+  SIGNING_NOT_COMPLETED: 'Chỉ được phát hành chính thức khi hồ sơ đã ký điện tử thành công.',
+  ISSUANCE_ALREADY_EXISTS: 'Hồ sơ này đã được phát hành và lưu trữ bản chính thức.',
+  ESIGN_PROVIDER_UNAVAILABLE: 'Dịch vụ ký điện tử tạm thời gián đoạn, hồ sơ đã duyệt vẫn được bảo toàn.',
+  INVALID_SIGNER_NAME: 'Tên người ký không hợp lệ hoặc vượt quá độ dài cho phép.',
+  INVALID_SIGNER_EMAIL: 'Email người ký không hợp lệ.',
+  SIGNER_INFO_INCOMPLETE: 'Vui lòng nhập đầy đủ tên và email người ký.',
+  REASON_REQUIRED: 'Vui lòng nhập lý do trước khi thực hiện thao tác.',
+  SIGNING_ALREADY_COMPLETED: 'Phiên ký đã ở trạng thái kết thúc.',
 };
 
 export class WorkflowApiError extends UserError {

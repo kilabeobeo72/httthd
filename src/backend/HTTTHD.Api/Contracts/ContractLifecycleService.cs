@@ -2,13 +2,14 @@
 using HTTTHD.Api.Customers;
 using HTTTHD.Api.Data;
 using HTTTHD.Api.Identity.Audit;
+using HTTTHD.Api.Signing;
 using HTTTHD.Api.Workflow;
 using Microsoft.EntityFrameworkCore;
 
 namespace HTTTHD.Api.Contracts;
 
 public sealed class ContractLifecycleService(AppDbContext db, EffectiveContractTermsService terms,
-    AuditWriter audit, TimeProvider clock)
+    AuditWriter audit, TimeProvider clock, SigningDocumentStore? signing = null)
 {
     public async Task AdvanceDueAsync(CancellationToken ct)
     {
@@ -62,6 +63,11 @@ public sealed class ContractLifecycleService(AppDbContext db, EffectiveContractT
         };
         var reason = status == ContractStatus.Cancelled ?
             changes.Single(row => row.DocumentType == ContractChange.Cancellation).Reason : null;
+        if (status == ContractStatus.Cancelled && signing is not null)
+        {
+            await signing.CancelOpenSessionsForDocumentAsync(
+                SigningDocumentTypes.Contract, contract.Id, null, reason ?? "Hợp đồng đã hủy.", now, ct);
+        }
         await audit.WriteAsync(null, transition.Action, "Contract", contract.Id, before, Snapshot(contract),
             reason, ct, "Contract", contract.Id);
         var eventId = Guid.NewGuid();

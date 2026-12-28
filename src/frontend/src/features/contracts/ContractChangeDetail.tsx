@@ -5,6 +5,7 @@ import { errorText } from '../userError';
 import { useEffect, useState } from 'react';
 import { ApprovalProgress } from '../workflow/ApprovalProgress';
 import { useWorkflowCommand } from '../workflow/useWorkflowCommand';
+import { DocumentSigningPanel } from '../signing/DocumentSigningPanel';
 import { ContractChangeForm } from './ContractChangeForm';
 import {
   contractChangeApprovals, contractChangeGateway, contractChangeTitle,
@@ -99,6 +100,16 @@ export function ContractChangeDetail({ id, type, accountId, permissions, onBack 
           {editable && <button type="button" className="wf-button" onClick={() => setEditing(true)}>Chỉnh sửa hồ sơ</button>}
           <ApprovalProgress contract={item} submitPermission={permission} accountId={accountId} permissions={permissions}
             gateway={contractChangeApprovals[type]} onRefresh={refresh} />
+          {type === 'ContractAddendum' && (
+            <DocumentSigningPanel
+              documentType="ContractAddendum"
+              documentId={item.id}
+              documentCode={item.code}
+              documentStatus={item.status}
+              permissions={permissions}
+              onChanged={refresh}
+            />
+          )}
 
     </>}
   </section>;

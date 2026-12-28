@@ -1,5 +1,6 @@
 using HTTTHD.Api.Data;
 using HTTTHD.Api.Identity.Audit;
+using HTTTHD.Api.Signing;
 using HTTTHD.Api.Workflow;
 using Microsoft.EntityFrameworkCore;
 
@@ -94,7 +95,11 @@ public sealed class PaymentWorkflowDocument(string documentType, AppDbContext db
     private static WorkflowDocument ToDocument(PaymentStatement row) => new(row.Id, row.Code, row.OwnerAccountId, row.Status, row.Version);
 }
 
-public sealed class PaymentCancellationWorkflowDocument(AppDbContext db, PaymentDocumentStore store, AuditWriter audit) : IWorkflowDocumentHandler
+public sealed class PaymentCancellationWorkflowDocument(
+    AppDbContext db,
+    PaymentDocumentStore store,
+    AuditWriter audit,
+    SigningDocumentStore? signing = null) : IWorkflowDocumentHandler
 {
     public string DocumentType => "PaymentCancellation";
     public string ViewPermission => "PAYMENT_VIEW";
@@ -125,7 +130,17 @@ public sealed class PaymentCancellationWorkflowDocument(AppDbContext db, Payment
             PaymentWorkflowDocument.RequirePendingChange(original, request.Id);
             var before = PaymentWorkflowDocument.ChangeSnapshot(original);
             original.OpenChangeId = null;
-            if (status == "Approved") original.Status = "Cancelled";
+            if (status == "Approved")
+            {
+                original.Status = "Cancelled";
+                var originalDocType = original.Kind == "Original"
+                    ? SigningDocumentTypes.PaymentStatement
+                    : SigningDocumentTypes.PaymentAdjustment;
+                if (signing is not null)
+                {
+                    await signing.CancelOpenSessionsForDocumentAsync(originalDocType, original.Id, actor, request.Reason, now, ct);
+                }
+            }
             original.Version++;
             original.UpdatedAtUtc = now;
             await audit.WriteAsync(actor, status == "Approved" ? "PAYMENT_CANCELLED" : "PAYMENT_CHANGE_CLOSED",

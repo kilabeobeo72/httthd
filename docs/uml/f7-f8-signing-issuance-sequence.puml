@@ -1,0 +1,70 @@
+@startuml
+title F7 & F8 - Vòng đời Ký điện tử (KS) và Phát hành Lưu trữ (PH)
+skinparam shadowing false
+
+actor "Nhân sự có quyền\n(ESIGN_REQUEST)" as User
+participant "API / SigningEndpoints" as API
+participant "SigningService" as Svc
+participant "SigningDocumentStore" as Store
+participant "SigningOutboxConsumer\n(Outbox Background)" as Outbox
+participant "IESignProvider\n(MockESign)" as Provider
+participant "AuditWriter (F11)" as Audit
+database "PostgreSQL" as DB
+
+== 1. F7 - Tạo yêu cầu ký điện tử (WaitingToSend) ==
+User -> API : POST /api/signing-sessions (Idempotency-Key)
+API -> Svc : CreateSessionAsync(actorId, key, input)
+Svc -> DB : BEGIN TRANSACTION\nKhóa Customer SHARE -> Contract UPDATE -> Hồ sơ con UPDATE
+Svc -> Store : Kiểm tra hồ sơ đã Approved/Active,\nchưa có phiên mở/đã ký & đồng bộ File PDF
+Svc -> Svc : SignedDocumentPdfBuilder.Build() -> PayloadSha256
+Svc -> DB : INSERT SigningSessions (Status = WaitingToSend, Code = KS-YYYY-XXXXXX)
+Svc -> Audit : WriteAsync("SIGNING_REQUESTED")
+Svc -> DB : INSERT OutboxMessages ("SigningRequested") & WorkflowCommands -> COMMIT
+API --> User : 201 Created (WaitingToSend)
+
+== 2. Gửi bất đồng bộ qua Outbox (WaitingToSend -> Signing / Failed) ==
+Outbox -> Svc : Consume("SigningRequested") -> DispatchSessionInternalAsync(sessionId)
+Svc -> Provider : DispatchAsync(context)
+alt Nhà cung cấp nhận hồ sơ
+  Provider --> Svc : Accepted = true, ExternalTransactionId, SigningUrl
+  Svc -> DB : Status = Signing, ghi SentAtUtc, Audit("SIGNING_DISPATCHED"),\nOutbox("DocumentSigningStarted")
+else Lỗi nghiệp vụ từ nhà cung cấp (+fail-dispatch)
+  Provider --> Svc : Accepted = false, FailureReason
+  Svc -> DB : Status = Failed, FailureReason, Audit("SIGNING_FAILED"),\nOutbox("DocumentSigningFailed")
+else Lỗi mạng/tạm thời (+transient-error)
+  Provider --x Svc : HttpRequestException
+  note over Outbox, DB : Outbox tự động backoff & retry,\nhồ sơ gốc đã duyệt không bị hỏng (APR-07)
+end
+
+== 3. Thử lại khi Failed hoặc nhận Webhook / Giả lập kết quả ký ==
+opt Phiên đang Failed -> Gửi lại
+  User -> API : POST /api/signing-sessions/{id}/retry (Idempotency-Key)
+  API -> Svc : RetrySessionAsync(...)
+  Svc -> DB : AttemptCount++, Status = WaitingToSend,\nAudit("SIGNING_RETRIED"), Outbox("SigningRequested")
+end
+
+Provider -> API : POST /api/signing/webhook (X-ESign-Signature HMAC-SHA256)
+API -> Svc : HandleWebhookAsync(payload, rawBody, signature)
+Svc -> Provider : VerifyWebhookSignature(rawBody, signature)
+Svc -> DB : Kiểm tra SigningCallbackReceipts chống trùng lặp
+alt Outcome = Signed
+  Svc -> DB : Status = Signed, SignedArtifactHash, CompletedAtUtc,\nAudit("SIGNING_COMPLETED"), Outbox("DocumentSigned")
+else Outcome = Failed / Cancelled
+  Svc -> DB : Status = Failed / Cancelled, cập nhật lý do & Audit/Outbox
+end
+
+== 4. F8 - Phát hành chính thức & Lưu trữ (PH) ==
+User -> API : POST /api/issuances (Idempotency-Key, signingSessionId)
+API -> Svc : IssueAsync(actorId, key, input)
+Svc -> DB : BEGIN TRANSACTION -> Kiểm tra SigningSession.Status == Signed\nvà chưa phát hành trước đó
+Svc -> Svc : SignedDocumentPdfBuilder.Build() -> PDF chính thức + ArtifactSha256
+Svc -> DB : INSERT DocumentIssuances (IssuanceNumber = PH-YYYY-XXXXXX)
+Svc -> Audit : WriteAsync("DOCUMENT_ISSUED")
+Svc -> DB : INSERT OutboxMessages ("DocumentIssued") & WorkflowCommands -> COMMIT
+API --> User : 201 Created (PH-YYYY-XXXXXX)
+
+User -> API : GET /api/issuances/{id}/download?preview=true|false
+API -> Svc : DownloadIssuanceAsync(actorId, id)
+Svc -> DB : Kiểm tra quyền xem hồ sơ & đọc file từ ArchiveStorageKey
+API --> User : 200 OK (application/pdf, Cache-Control: no-store)
+@enduml
